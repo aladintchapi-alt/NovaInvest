@@ -1,9 +1,13 @@
 import { Link } from 'react-router-dom';
+import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import BrandLogo from './BrandLogo.jsx';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Footer() {
+  const { settings } = useSiteSettings();
+  const siteName = settings?.siteName || 'NovaInvest';
+
   return (
     <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 space-y-6">
@@ -39,7 +43,7 @@ export default function Footer() {
             Avertissement : tout placement comporte un risque de perte en capital. Les échéanciers
             et conditions sont régis par les termes contractuels du pack souscrit.
           </p>
-          <p className="shrink-0">© {CURRENT_YEAR} NovaInvest</p>
+          <p className="shrink-0">© {CURRENT_YEAR} {siteName}</p>
         </div>
       </div>
     </footer>

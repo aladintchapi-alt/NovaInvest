@@ -1,0 +1,19 @@
+import { createContext } from 'react';
+
+export const DEFAULT_SITE_SETTINGS = {
+  siteName: 'NovaInvest',
+  logoUrl: null,
+  announcementBanner: null,
+  maintenanceMode: false,
+  minWithdrawal: '1000',
+  maxWithdrawalsPerDay: 2,
+  withdrawalFeePercent: '0',
+  paymentAggregator: 'SANDBOX',
+};
+
+export const SiteSettingsContext = createContext({
+  settings: DEFAULT_SITE_SETTINGS,
+  loading: false,
+  refreshSettings: async () => DEFAULT_SITE_SETTINGS,
+  updateLocalSettings: () => {},
+});

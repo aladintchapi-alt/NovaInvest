@@ -225,6 +225,21 @@ export async function executeTaskClick(userId, subscriptionId) {
   const now = new Date();
   const windowStart = new Date(now.getTime() - HOURS_24_MS);
 
+  const [settings, userRecord] = await Promise.all([
+    prisma.siteSetting.findUnique({
+      where: { id: 1 },
+      select: { maintenanceMode: true },
+    }),
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    }),
+  ]);
+
+  if (settings?.maintenanceMode && userRecord?.role !== 'ADMIN') {
+    throw new AppError('Platform is currently in maintenance mode.', 503, 'MAINTENANCE_MODE');
+  }
+
   return prisma.$transaction(async (tx) => {
     // Row-level lock on the subscription to serialize concurrent click attempts
     const lockedRows = await tx.$queryRaw`

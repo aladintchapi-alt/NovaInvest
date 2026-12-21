@@ -106,6 +106,7 @@ export async function requestWithdrawal(req, res) {
       select: {
         minWithdrawal: true,
         maxWithdrawalsPerDay: true,
+        withdrawalFeePercent: true,
         maintenanceMode: true,
       },
     });
@@ -116,6 +117,9 @@ export async function requestWithdrawal(req, res) {
 
     const minWithdrawal = toDecimal(settings?.minWithdrawal ?? 1000);
     const maxWithdrawalsPerDay = settings?.maxWithdrawalsPerDay ?? 2;
+    const feePercent = toDecimal(settings?.withdrawalFeePercent ?? 0);
+    const feeAmount = amount.mul(feePercent).div(100).toDecimalPlaces(2);
+    const netAmount = amount.sub(feeAmount).toDecimalPlaces(2);
 
     if (amount.lt(minWithdrawal)) {
       throw new AppError(
@@ -177,6 +181,9 @@ export async function requestWithdrawal(req, res) {
           withdrawalRequestId: createdWithdrawal.id,
           recipientPhone,
           recipientAccountName: parsed.recipientAccountName,
+          feePercent: feePercent.toString(),
+          feeAmount: feeAmount.toString(),
+          netAmount: netAmount.toString(),
         },
       },
     });

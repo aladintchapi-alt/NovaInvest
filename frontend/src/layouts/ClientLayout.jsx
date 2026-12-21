@@ -1,19 +1,28 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AlertTriangle,
   ArrowUpRight,
   CheckSquare,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Package,
   Shield,
   Users,
   Wallet,
+  X,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import BrandLogo from '../components/ui/BrandLogo.jsx';
+import Card from '../components/ui/Card.jsx';
 import Footer from '../components/ui/Footer.jsx';
 import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { useSiteSettings } from '../hooks/useSiteSettings.js';
 import { formatFCFA } from '../utils/format.js';
+
+const DISMISSED_BANNER_KEY = 'novainvest_dismissed_banner';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Accueil', desktopLabel: 'Tableau de bord', icon: LayoutDashboard },
@@ -25,7 +34,29 @@ const NAV_ITEMS = [
 
 export default function ClientLayout() {
   const { user, isAdmin, isDemoMode, logout } = useAuth();
+  const { settings } = useSiteSettings();
   const navigate = useNavigate();
+
+  const [dismissedBanner, setDismissedBanner] = useState(() => {
+    try {
+      return localStorage.getItem(DISMISSED_BANNER_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const bannerText = (settings?.announcementBanner || '').trim();
+  const showBanner = Boolean(bannerText && dismissedBanner !== bannerText);
+  const inMaintenance = Boolean(settings?.maintenanceMode && !isAdmin);
+
+  function handleDismissBanner() {
+    setDismissedBanner(bannerText);
+    try {
+      localStorage.setItem(DISMISSED_BANNER_KEY, bannerText);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
 
   function handleLogout() {
     logout();
@@ -49,7 +80,7 @@ export default function ClientLayout() {
             <div className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-emerald-400/20 blur-xl" />
             <div className="relative flex items-center justify-between gap-2">
               <span className="truncate text-xs font-medium text-slate-300">
-                @{user?.username}
+                {user?.username}
               </span>
               <span
                 className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
@@ -171,8 +202,54 @@ export default function ClientLayout() {
           </div>
         )}
 
-        <main className="flex-1 mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:py-9">
-          <Outlet />
+        <main className="flex-1 mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:py-9 space-y-6">
+          <AnimatePresence>
+            {showBanner && !inMaintenance && (
+              <motion.div
+                key={bannerText}
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8, transition: { duration: 0.18 } }}
+                role="status"
+                className="rounded-2xl border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] px-4 py-3 flex items-start justify-between gap-3 text-sm shadow-xs"
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="h-8 w-8 shrink-0 rounded-xl bg-amber-500/15 text-[var(--brand-gold)] flex items-center justify-center">
+                    <Megaphone className="h-4 w-4" />
+                  </span>
+                  <p className="text-[var(--text-primary)] font-medium leading-relaxed pt-1 break-words">
+                    {bannerText}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDismissBanner}
+                  aria-label="Fermer l'annonce"
+                  title="Fermer l'annonce"
+                  className="shrink-0 h-8 w-8 rounded-lg flex items-center justify-center text-[var(--brand-gold)] hover:bg-amber-500/15 transition-colors cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {inMaintenance ? (
+            <Card className="p-8 text-center max-w-xl mx-auto my-8 border-[var(--brand-gold-border)]">
+              <div className="mx-auto h-12 w-12 rounded-2xl bg-[var(--brand-gold-soft)] text-[var(--brand-gold)] flex items-center justify-center">
+                <AlertTriangle className="h-6 w-6" />
+              </div>
+              <h1 className="mt-4 font-display text-2xl font-bold text-[var(--text-primary)]">
+                Maintenance en cours
+              </h1>
+              <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                {bannerText ||
+                  'Une intervention de maintenance est en cours. Les services seront rétablis prochainement.'}
+              </p>
+            </Card>
+          ) : (
+            <Outlet />
+          )}
         </main>
 
         <div className="hidden lg:block">

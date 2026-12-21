@@ -1,13 +1,11 @@
 import { animate, motion } from 'framer-motion';
 import {
-  AlertTriangle,
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
   Coins,
   Layers,
-  Megaphone,
   Package,
   TrendingUp,
   Wallet,
@@ -20,8 +18,10 @@ import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
+import PackIcon from '../../components/ui/PackIcon.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
-import { DEMO_SETTINGS, DEMO_TASK_PACKS, DEMO_TRANSACTIONS } from '../../utils/demoData.js';
+import { useSiteSettings } from '../../hooks/useSiteSettings.js';
+import { DEMO_TASK_PACKS, DEMO_TRANSACTIONS } from '../../utils/demoData.js';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
 
 function AnimatedBalance({ value }) {
@@ -57,9 +57,9 @@ const TX_STATUS_META = {
 };
 
 export default function DashboardPage() {
-  const { user, isAdmin, isDemoMode, refreshUser } = useAuth();
+  const { user, isDemoMode, refreshUser } = useAuth();
+  const { settings } = useSiteSettings();
   const [loading, setLoading] = useState(() => !isDemoMode);
-  const [settings, setSettings] = useState(() => (isDemoMode ? DEMO_SETTINGS : null));
   const [taskPacks, setTaskPacks] = useState(() => (isDemoMode ? DEMO_TASK_PACKS : []));
   const [todayEarned, setTodayEarned] = useState(() => (isDemoMode ? '125.00' : '0'));
   const [transactions, setTransactions] = useState(() => (isDemoMode ? DEMO_TRANSACTIONS : []));
@@ -71,15 +71,13 @@ export default function DashboardPage() {
 
     async function fetchDashboard() {
       try {
-        const [settingsRes, tasksRes, txRes] = await Promise.all([
-          api.get('/settings/public'),
+        const [tasksRes, txRes] = await Promise.all([
           api.get('/tasks/my-packs'),
           api.get('/transactions?limit=8'),
           refreshUser(),
         ]);
 
         if (!active) return;
-        setSettings(settingsRes.data.data.settings);
         setTaskPacks(tasksRes.data.data.packs || []);
         setTodayEarned(txRes.data.data.todayEarned || '0');
         setTransactions(txRes.data.data.transactions || []);
@@ -101,41 +99,8 @@ export default function DashboardPage() {
   const activePacks = taskPacks.filter((p) => p.status === 'ACTIVE');
   const readyTasks = activePacks.filter((p) => p.canClick);
 
-  if (settings?.maintenanceMode && !isAdmin) {
-    return (
-      <Card className="p-8 text-center max-w-xl mx-auto my-8 border-[var(--brand-gold-border)]">
-        <div className="mx-auto h-12 w-12 rounded-2xl bg-[var(--brand-gold-soft)] text-[var(--brand-gold)] flex items-center justify-center">
-          <AlertTriangle className="h-6 w-6" />
-        </div>
-        <h1 className="mt-4 font-display text-2xl font-bold text-[var(--text-primary)]">
-          Maintenance en cours
-        </h1>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          {settings.announcementBanner ||
-            'Une intervention de maintenance est en cours. Les services seront rétablis prochainement.'}
-        </p>
-      </Card>
-    );
-  }
-
   return (
     <div className="space-y-6">
-      {/* Announcement Banner */}
-      {settings?.announcementBanner && (
-        <motion.div
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] px-4 py-3 flex items-start gap-3 text-sm"
-        >
-          <span className="h-7 w-7 shrink-0 rounded-lg bg-amber-500/15 text-[var(--brand-gold)] flex items-center justify-center">
-            <Megaphone className="h-4 w-4" />
-          </span>
-          <p className="text-[var(--text-primary)] font-medium leading-relaxed pt-0.5">
-            {settings.announcementBanner}
-          </p>
-        </motion.div>
-      )}
-
       {/* Hero Wallet Card */}
       <motion.section
         initial={{ opacity: 0, y: 12 }}
@@ -156,7 +121,7 @@ export default function DashboardPage() {
               <AnimatedBalance value={user?.balance} />
             </h1>
             <p className="mt-2 text-sm text-slate-300">
-              Bonjour <strong className="text-white font-semibold">@{user?.username}</strong> •
+              Bonjour <strong className="text-white font-semibold">{user?.username}</strong> •
               Total déjà retiré :{' '}
               <span className="font-semibold text-emerald-300 tabular-nums">
                 {formatFCFA(user?.totalWithdrawn)}
@@ -172,10 +137,7 @@ export default function DashboardPage() {
               </Button>
             </Link>
             <Link to="/withdrawals">
-              <Button
-                size="lg"
-                className="!bg-white !text-slate-900 hover:!bg-slate-100 !border-transparent shadow-md"
-              >
+              <Button size="lg" variant="light">
                 Retirer
                 <ArrowUpRight className="h-4 w-4" />
               </Button>
@@ -365,10 +327,7 @@ export default function DashboardPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: item.pack.badgeColor || '#059669' }}
-                      />
+                      <PackIcon pack={item.pack} size="sm" />
                       <span className="truncate text-sm font-bold text-[var(--text-primary)]">
                         {item.pack.name}
                       </span>

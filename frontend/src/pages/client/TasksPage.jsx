@@ -8,6 +8,7 @@ import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
+import PackIcon from '../../components/ui/PackIcon.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { DEMO_TASK_PACKS } from '../../utils/demoData.js';
 import { formatFCFA, getApiErrorMessage } from '../../utils/format.js';
@@ -397,39 +398,36 @@ export default function TasksPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredPacks.map((item) => {
             const isClickingThis = clickingId === item.subscriptionId;
-            const accent = item.pack.badgeColor || '#059669';
 
             return (
               <Card
                 key={item.subscriptionId}
                 interactive
-                className={`overflow-hidden flex flex-col justify-between ${
+                className={`p-6 flex flex-col justify-between ${
                   item.isReady ? 'border-[var(--brand-gold-border)]' : ''
                 }`}
               >
                 <div>
-                  <div
-                    className="h-1.5 w-full"
-                    style={{ backgroundColor: item.isReady ? '#f59e0b' : accent }}
-                  />
-                  <div className="p-6">
-                    <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
-                      <div>
+                  <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <PackIcon pack={item.pack} size="sm" />
+                      <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                          <h2 className="truncate font-display text-xl font-bold text-[var(--text-primary)]">
                             {item.pack.name}
                           </h2>
                           {item.duplicateBadge && (
                             <Badge tone="blue">{item.duplicateBadge}</Badge>
                           )}
                         </div>
-                        <p className="mt-1 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+                        <p className="mt-0.5 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
                           Jour {item.currentDay}/{item.pack.durationDays} •{' '}
                           <span className="text-[var(--gain)] font-semibold">
                             {formatFCFA(item.dailyReward)}/jour
                           </span>
                         </p>
                       </div>
+                    </div>
 
                       {item.isCompleted ? (
                         <Badge tone="gold">Terminé</Badge>
@@ -491,10 +489,9 @@ export default function TasksPage() {
                       </div>
                     </div>
                   </div>
-                </div>
 
                 {/* Action */}
-                <div className="px-6 pb-6 pt-4 border-t border-[var(--border-subtle)]">
+                <div className="mt-6 pt-4 border-t border-[var(--border-subtle)]">
                   {item.isCompleted ? (
                     <div className="min-h-[48px] rounded-xl border border-[var(--gain-border)] bg-[var(--gain-bg)] px-4 flex items-center justify-center gap-2 text-xs font-bold text-[var(--gain)]">
                       <Check className="h-4 w-4" />

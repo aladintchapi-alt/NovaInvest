@@ -20,6 +20,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
+import OperatorLogo from '../../components/ui/OperatorLogo.jsx';
 import { exportToCsv } from '../../utils/csv.js';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
 
@@ -272,22 +273,18 @@ export default function AdminWithdrawalsPage() {
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2.5">
+                    <OperatorLogo operator={w.operator} size="sm" />
                     <span className="font-display text-2xl font-bold text-[var(--text-primary)] tabular-nums">
                       {formatFCFA(w.amount)}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
                         w.operator === 'ORANGE_MONEY'
                           ? 'bg-orange-500/10 text-orange-600 border-orange-500/25'
                           : 'bg-yellow-500/10 text-yellow-700 border-yellow-500/30'
                       }`}
                     >
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          w.operator === 'ORANGE_MONEY' ? 'bg-[#F97316]' : 'bg-[#EAB308]'
-                        }`}
-                      />
-                      {w.operator === 'ORANGE_MONEY' ? 'Orange Money' : 'MTN MoMo'}
+                      {w.operator === 'ORANGE_MONEY' ? 'OM • Orange Money' : 'MoMo • MTN'}
                     </span>
                     <Badge tone={w.whatsappNotified ? 'gain' : 'gold'}>
                       <MessageCircle className="h-3 w-3" />

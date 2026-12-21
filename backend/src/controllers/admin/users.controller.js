@@ -66,8 +66,10 @@ export async function listAdminUsers(req, res) {
     }),
   };
 
-  const [total, users] = await Promise.all([
+  const [total, clientsCount, adminsCount, users] = await Promise.all([
     prisma.user.count({ where }),
+    prisma.user.count({ where: { role: 'USER' } }),
+    prisma.user.count({ where: { role: 'ADMIN' } }),
     prisma.user.findMany({
       where,
       select: {
@@ -106,6 +108,11 @@ export async function listAdminUsers(req, res) {
         totalEarned: u.totalEarned.toString(),
         totalWithdrawn: u.totalWithdrawn.toString(),
       })),
+      counts: {
+        clients: clientsCount,
+        admins: adminsCount,
+        total: clientsCount + adminsCount,
+      },
       pagination: {
         page,
         limit,

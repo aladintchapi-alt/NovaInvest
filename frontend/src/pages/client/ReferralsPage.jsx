@@ -8,12 +8,14 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import { DEMO_REFERRALS } from '../../utils/demoData.js';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
 import { REFERENCE_PACKS } from '../../utils/packs.js';
 
 export default function ReferralsPage() {
   const { isDemoMode } = useAuth();
+  const { settings } = useSiteSettings();
   const [loading, setLoading] = useState(() => !isDemoMode);
   const [data, setData] = useState(() => (isDemoMode ? DEMO_REFERRALS : null));
   const [packs, setPacks] = useState(REFERENCE_PACKS);
@@ -74,7 +76,8 @@ export default function ReferralsPage() {
 
   function handleShareWhatsApp() {
     if (!data?.referralLink) return;
-    const text = `Rejoignez NovaInvest avec mon lien de parrainage : ${data.referralLink}`;
+    const siteName = settings?.siteName || 'NovaInvest';
+    const text = `Rejoignez ${siteName} avec mon lien de parrainage : ${data.referralLink}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   }
 

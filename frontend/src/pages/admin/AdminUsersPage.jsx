@@ -10,6 +10,7 @@ import {
   Search,
   Shield,
   ShieldAlert,
+  ShieldCheck,
   Unlock,
   Users,
   X,
@@ -22,10 +23,15 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
+import { useAuth } from '../../hooks/useAuth.js';
 import { exportToCsv } from '../../utils/csv.js';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
 
 export default function AdminUsersPage() {
+  const { user: currentUser } = useAuth();
+
+  const [roleTab, setRoleTab] = useState('USER');
+  const [counts, setCounts] = useState({ clients: 0, admins: 0, total: 0 });
   const [users, setUsers] = useState([]);
   const [packs, setPacks] = useState([]);
   const [search, setSearch] = useState('');
@@ -55,29 +61,39 @@ export default function AdminUsersPage() {
 
   const buildUsersQuery = useCallback(() => {
     const params = new URLSearchParams({
+      role: roleTab,
       page: String(page),
       limit: '15',
     });
     if (search.trim()) params.set('search', search.trim());
     if (blockedFilter === 'BLOCKED') params.set('isBlocked', 'true');
     if (blockedFilter === 'ACTIVE') params.set('isBlocked', 'false');
-    if (packFilter === 'WITH_PACK') params.set('hasPack', 'true');
-    if (packFilter === 'NO_PACK') params.set('hasPack', 'false');
+    if (roleTab === 'USER') {
+      if (packFilter === 'WITH_PACK') params.set('hasPack', 'true');
+      if (packFilter === 'NO_PACK') params.set('hasPack', 'false');
+    }
     return params.toString();
-  }, [page, search, blockedFilter, packFilter]);
+  }, [roleTab, page, search, blockedFilter, packFilter]);
+
+  const applyUsersPayload = useCallback((payload) => {
+    setUsers(payload.users || []);
+    setPagination(payload.pagination || { page: 1, totalPages: 1, total: 0 });
+    if (payload.counts) {
+      setCounts(payload.counts);
+    }
+  }, []);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
       const { data } = await api.get(`/admin/users?${buildUsersQuery()}`);
-      setUsers(data.data.users || []);
-      setPagination(data.data.pagination || { page: 1, totalPages: 1, total: 0 });
+      applyUsersPayload(data.data);
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Impossible de charger les utilisateurs.'));
     } finally {
       setLoading(false);
     }
-  }, [buildUsersQuery]);
+  }, [buildUsersQuery, applyUsersPayload]);
 
   useEffect(() => {
     let active = true;
@@ -86,8 +102,7 @@ export default function AdminUsersPage() {
       .get(`/admin/users?${buildUsersQuery()}`)
       .then(({ data }) => {
         if (!active) return;
-        setUsers(data.data.users || []);
-        setPagination(data.data.pagination || { page: 1, totalPages: 1, total: 0 });
+        applyUsersPayload(data.data);
       })
       .catch((err) => {
         if (active) toast.error(getApiErrorMessage(err, 'Impossible de charger les utilisateurs.'));
@@ -99,7 +114,7 @@ export default function AdminUsersPage() {
     return () => {
       active = false;
     };
-  }, [buildUsersQuery]);
+  }, [buildUsersQuery, applyUsersPayload]);
 
   useEffect(() => {
     api
@@ -111,6 +126,13 @@ export default function AdminUsersPage() {
       })
       .catch(() => {});
   }, []);
+
+  function switchRoleTab(nextRole) {
+    if (nextRole === roleTab) return;
+    setRoleTab(nextRole);
+    setPage(1);
+    setPackFilter('ALL');
+  }
 
   async function openUserDetail(userId) {
     setLoadingDetail(true);
@@ -126,6 +148,10 @@ export default function AdminUsersPage() {
   }
 
   async function handleToggleBlock(user) {
+    if (user.id === currentUser?.id) {
+      toast.error('Vous ne pouvez pas bloquer votre propre compte administrateur.');
+      return;
+    }
     try {
       await api.patch(`/admin/users/${user.id}/toggle-block`);
       toast.success(user.isBlocked ? 'Compte débloqué.' : 'Compte bloqué.');
@@ -198,11 +224,23 @@ export default function AdminUsersPage() {
   }
 
   async function handleToggleRole(u) {
+    if (u.id === currentUser?.id) {
+      toast.error('Vous ne pouvez pas retirer votre propre rôle administrateur.');
+      return;
+    }
     const nextRole = u.role === 'ADMIN' ? 'USER' : 'ADMIN';
-    if (!window.confirm(`Passer @${u.username} au rôle ${nextRole} ?`)) return;
+    const message =
+      nextRole === 'ADMIN'
+        ? `Promouvoir ${u.username} au rôle Administrateur ?`
+        : `Rétrograder ${u.username} en Client investisseur ?`;
+    if (!window.confirm(message)) return;
     try {
       await api.patch(`/admin/users/${u.id}/role`, { role: nextRole });
-      toast.success(`Rôle mis à jour : ${nextRole}`);
+      toast.success(
+        nextRole === 'ADMIN'
+          ? `${u.username} est désormais Administrateur.`
+          : `${u.username} a été déplacé vers les Clients investisseurs.`,
+      );
       await fetchUsers();
       if (drawerUser?.id === u.id) openUserDetail(u.id);
     } catch (err) {
@@ -219,7 +257,7 @@ export default function AdminUsersPage() {
     setSubmitting(true);
     try {
       await api.patch(`/admin/users/${passwordTarget.id}/reset-password`, { newPassword });
-      toast.success(`Mot de passe réinitialisé pour @${passwordTarget.username}.`);
+      toast.success(`Mot de passe réinitialisé pour ${passwordTarget.username}.`);
       setPasswordTarget(null);
       setNewPassword('');
     } catch (err) {
@@ -230,34 +268,51 @@ export default function AdminUsersPage() {
   }
 
   function handleExportCsv() {
-    exportToCsv(
-      `novainvest-users-${new Date().toISOString().slice(0, 10)}.csv`,
-      [
-        'ID',
-        'Username',
-        'Telephone',
-        'Role',
-        'Solde FCFA',
-        'Total Gagne FCFA',
-        'Packs',
-        'Filleuls',
-        'Bloque',
-        'Inscription',
-      ],
-      users.map((u) => [
-        u.id,
-        u.username,
-        u.phone,
-        u.role,
-        u.balance,
-        u.totalEarned,
-        u._count?.subscriptions ?? 0,
-        u._count?.referrals ?? 0,
-        u.isBlocked ? 'OUI' : 'NON',
-        u.createdAt,
-      ]),
-    );
+    const isClients = roleTab === 'USER';
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    if (isClients) {
+      exportToCsv(
+        `novainvest-clients-${dateStamp}.csv`,
+        [
+          'ID',
+          'Username',
+          'Telephone',
+          'Solde FCFA',
+          'Total Gagne FCFA',
+          'Packs',
+          'Filleuls',
+          'Bloque',
+          'Inscription',
+        ],
+        users.map((u) => [
+          u.id,
+          u.username,
+          u.phone,
+          u.balance,
+          u.totalEarned,
+          u._count?.subscriptions ?? 0,
+          u._count?.referrals ?? 0,
+          u.isBlocked ? 'OUI' : 'NON',
+          u.createdAt,
+        ]),
+      );
+    } else {
+      exportToCsv(
+        `novainvest-admins-${dateStamp}.csv`,
+        ['ID', 'Username', 'Telephone', 'Role', 'Bloque', 'Inscription'],
+        users.map((u) => [
+          u.id,
+          u.username,
+          u.phone,
+          u.role,
+          u.isBlocked ? 'OUI' : 'NON',
+          u.createdAt,
+        ]),
+      );
+    }
   }
+
+  const isClientsTab = roleTab === 'USER';
 
   return (
     <div className="space-y-6">
@@ -268,12 +323,74 @@ export default function AdminUsersPage() {
             Gestion des Utilisateurs
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Consultez les portefeuilles, ajustez les soldes, attribuez des packs ou gérez les accès.
+            Espaces séparés entre les clients investisseurs et l’équipe d’administration.
           </p>
         </div>
 
+        <Button variant="secondary" size="sm" onClick={handleExportCsv}>
+          <Download className="h-3.5 w-3.5 text-[var(--brand-secondary)]" />
+          {isClientsTab ? 'Export CSV clients' : 'Export CSV admins'}
+        </Button>
+      </div>
+
+      {/* Role Separation Tabs + Search/Filters */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div
+          role="tablist"
+          aria-label="Filtrer par type de compte"
+          className="inline-flex rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-xs self-start"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isClientsTab}
+            onClick={() => switchRoleTab('USER')}
+            className={`relative inline-flex items-center gap-2 rounded-xl px-4 min-h-[40px] text-xs font-bold transition-all cursor-pointer ${
+              isClientsTab
+                ? 'bg-[var(--brand-primary)] text-white shadow-sm'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" />
+            <span>Clients investisseurs</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] tabular-nums ${
+                isClientsTab
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+              }`}
+            >
+              {counts.clients}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isClientsTab}
+            onClick={() => switchRoleTab('ADMIN')}
+            className={`relative inline-flex items-center gap-2 rounded-xl px-4 min-h-[40px] text-xs font-bold transition-all cursor-pointer ${
+              !isClientsTab
+                ? 'bg-[var(--brand-secondary)] text-white shadow-sm'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>Administrateurs</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] tabular-nums ${
+                !isClientsTab
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+              }`}
+            >
+              {counts.admins}
+            </span>
+          </button>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative w-full sm:w-60">
+          <div className="relative flex-1 sm:flex-none sm:w-60">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="text"
@@ -300,25 +417,34 @@ export default function AdminUsersPage() {
             <option value="BLOCKED">Bloqués</option>
           </select>
 
-          <select
-            value={packFilter}
-            onChange={(e) => {
-              setPage(1);
-              setPackFilter(e.target.value);
-            }}
-            className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] focus:outline-none"
-          >
-            <option value="ALL">Tous packs</option>
-            <option value="WITH_PACK">Avec pack</option>
-            <option value="NO_PACK">Sans pack</option>
-          </select>
-
-          <Button variant="secondary" size="sm" onClick={handleExportCsv}>
-            <Download className="h-3.5 w-3.5 text-[var(--brand-secondary)]" />
-            CSV
-          </Button>
+          {isClientsTab && (
+            <select
+              value={packFilter}
+              onChange={(e) => {
+                setPage(1);
+                setPackFilter(e.target.value);
+              }}
+              className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] focus:outline-none"
+            >
+              <option value="ALL">Tous packs</option>
+              <option value="WITH_PACK">Avec pack</option>
+              <option value="NO_PACK">Sans pack</option>
+            </select>
+          )}
         </div>
       </div>
+
+      {/* Admin role info banner */}
+      {!isClientsTab && (
+        <div className="rounded-2xl border border-blue-200/70 bg-[var(--brand-secondary-soft)] px-4 py-3 flex items-start gap-3 text-xs sm:text-sm text-[var(--text-secondary)]">
+          <ShieldCheck className="h-4.5 w-4.5 text-[var(--brand-secondary)] shrink-0 mt-0.5" />
+          <p>
+            Les comptes administrateurs assurent uniquement la{' '}
+            <strong className="text-[var(--text-primary)]">supervision de la plateforme</strong> et
+            ne souscrivent pas aux packs d’investissement clients.
+          </p>
+        </div>
+      )}
 
       {/* Users Table */}
       <Card className="overflow-hidden">
@@ -331,134 +457,260 @@ export default function AdminUsersPage() {
         ) : users.length === 0 ? (
           <div className="p-6">
             <EmptyState
-              icon={<Users className="h-5 w-5" />}
-              title="Aucun utilisateur"
+              icon={isClientsTab ? <Users className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />}
+              title={
+                isClientsTab ? 'Aucun client investisseur' : 'Aucun administrateur trouvé'
+              }
               description="Aucun compte ne correspond aux filtres sélectionnés."
             />
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  <th className="px-4 py-3">Utilisateur</th>
-                  <th className="px-4 py-3">Solde</th>
-                  <th className="px-4 py-3">Total gagné</th>
-                  <th className="px-4 py-3">Packs / Filleuls</th>
-                  <th className="px-4 py-3">Statut</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
-                {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-[var(--bg-elevated)]/50 transition-colors">
-                    <td className="px-4 py-3.5">
-                      <p className="font-bold text-[var(--text-primary)]">
-                        @{u.username}{' '}
-                        {u.role === 'ADMIN' && (
-                          <Badge tone="blue" className="ml-1 text-[10px] px-2 py-0">
-                            ADMIN
+            {isClientsTab ? (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    <th className="px-4 py-3">Investisseur</th>
+                    <th className="px-4 py-3">Solde</th>
+                    <th className="px-4 py-3">Total gagné</th>
+                    <th className="px-4 py-3">Packs / Filleuls</th>
+                    <th className="px-4 py-3">Statut</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
+                  {users.map((u) => (
+                    <tr
+                      key={u.id}
+                      className="hover:bg-[var(--bg-elevated)]/50 transition-colors"
+                    >
+                      <td className="px-4 py-3.5">
+                        <p className="font-bold text-[var(--text-primary)]">{u.username}</p>
+                        <p className="text-xs text-[var(--text-muted)] tabular-nums">{u.phone}</p>
+                      </td>
+                      <td className="px-4 py-3.5 font-bold text-[var(--brand-gold)] tabular-nums whitespace-nowrap">
+                        {formatFCFA(u.balance)}
+                      </td>
+                      <td className="px-4 py-3.5 font-semibold text-[var(--gain)] tabular-nums whitespace-nowrap">
+                        {formatFCFA(u.totalEarned)}
+                      </td>
+                      <td className="px-4 py-3.5 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+                        {u._count?.subscriptions ?? 0} pack(s) • {u._count?.referrals ?? 0}{' '}
+                        filleul(s)
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {u.isBlocked ? (
+                          <Badge tone="loss">
+                            <ShieldAlert className="h-3 w-3" />
+                            Bloqué
+                          </Badge>
+                        ) : (
+                          <Badge tone="gain">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Actif
                           </Badge>
                         )}
-                      </p>
-                      <p className="text-xs text-[var(--text-muted)] tabular-nums">{u.phone}</p>
-                    </td>
-                    <td className="px-4 py-3.5 font-bold text-[var(--brand-gold)] tabular-nums whitespace-nowrap">
-                      {formatFCFA(u.balance)}
-                    </td>
-                    <td className="px-4 py-3.5 font-semibold text-[var(--gain)] tabular-nums whitespace-nowrap">
-                      {formatFCFA(u.totalEarned)}
-                    </td>
-                    <td className="px-4 py-3.5 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
-                      {u._count?.subscriptions ?? 0} pack(s) • {u._count?.referrals ?? 0} filleul(s)
-                    </td>
-                    <td className="px-4 py-3.5">
-                      {u.isBlocked ? (
-                        <Badge tone="loss">
-                          <ShieldAlert className="h-3 w-3" />
-                          Bloqué
-                        </Badge>
-                      ) : (
-                        <Badge tone="gain">
-                          <CheckCircle2 className="h-3 w-3" />
-                          Actif
-                        </Badge>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openUserDetail(u.id)}
-                          title="Voir détails"
-                          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBalanceTarget(u);
-                            setBalanceDelta('');
-                            setBalanceReason('');
-                          }}
-                          title="Ajuster solde"
-                          className="rounded-lg border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] p-2 text-[var(--brand-gold)] hover:brightness-95 cursor-pointer"
-                        >
-                          <Coins className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAssignTarget(u);
-                            setAssignNote('');
-                          }}
-                          title="Attribuer un pack"
-                          className="rounded-lg border border-[var(--gain-border)] bg-[var(--gain-bg)] p-2 text-[var(--gain)] hover:brightness-95 cursor-pointer"
-                        >
-                          <PackagePlus className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPasswordTarget(u);
-                            setNewPassword('');
-                          }}
-                          title="Réinitialiser mot de passe"
-                          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--brand-secondary)] cursor-pointer"
-                        >
-                          <KeyRound className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleRole(u)}
-                          title={`Changer rôle (${u.role === 'ADMIN' ? 'USER' : 'ADMIN'})`}
-                          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--brand-secondary)] cursor-pointer"
-                        >
-                          <Shield className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleBlock(u)}
-                          title={u.isBlocked ? 'Débloquer' : 'Bloquer'}
-                          className={`rounded-lg border p-2 cursor-pointer ${
-                            u.isBlocked
-                              ? 'border-[var(--gain-border)] bg-[var(--gain-bg)] text-[var(--gain)]'
-                              : 'border-[var(--loss-border)] bg-[var(--loss-bg)] text-[var(--loss)]'
-                          }`}
-                        >
-                          {u.isBlocked ? (
-                            <Unlock className="h-3.5 w-3.5" />
-                          ) : (
-                            <Ban className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    </td>
+                      </td>
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openUserDetail(u.id)}
+                            title="Voir détails"
+                            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBalanceTarget(u);
+                              setBalanceDelta('');
+                              setBalanceReason('');
+                            }}
+                            title="Ajuster solde"
+                            className="rounded-lg border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] p-2 text-[var(--brand-gold)] hover:brightness-95 cursor-pointer"
+                          >
+                            <Coins className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAssignTarget(u);
+                              setAssignNote('');
+                            }}
+                            title="Attribuer un pack"
+                            className="rounded-lg border border-[var(--gain-border)] bg-[var(--gain-bg)] p-2 text-[var(--gain)] hover:brightness-95 cursor-pointer"
+                          >
+                            <PackagePlus className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPasswordTarget(u);
+                              setNewPassword('');
+                            }}
+                            title="Réinitialiser mot de passe"
+                            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--brand-secondary)] cursor-pointer"
+                          >
+                            <KeyRound className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleRole(u)}
+                            title="Promouvoir administrateur"
+                            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--brand-secondary)] cursor-pointer"
+                          >
+                            <Shield className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleBlock(u)}
+                            title={u.isBlocked ? 'Débloquer' : 'Bloquer'}
+                            className={`rounded-lg border p-2 cursor-pointer ${
+                              u.isBlocked
+                                ? 'border-[var(--gain-border)] bg-[var(--gain-bg)] text-[var(--gain)]'
+                                : 'border-[var(--loss-border)] bg-[var(--loss-bg)] text-[var(--loss)]'
+                            }`}
+                          >
+                            {u.isBlocked ? (
+                              <Unlock className="h-3.5 w-3.5" />
+                            ) : (
+                              <Ban className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    <th className="px-4 py-3">Administrateur</th>
+                    <th className="px-4 py-3">Rôle</th>
+                    <th className="px-4 py-3">Inscription</th>
+                    <th className="px-4 py-3">Statut</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
+                  {users.map((u) => {
+                    const isSelf = u.id === currentUser?.id;
+                    return (
+                      <tr
+                        key={u.id}
+                        className="hover:bg-[var(--bg-elevated)]/50 transition-colors"
+                      >
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <div className="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-display font-bold text-xs flex items-center justify-center">
+                              {(u.username || 'A').charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <p className="font-bold text-[var(--text-primary)] flex items-center gap-2">
+                                <span>{u.username}</span>
+                                {isSelf && (
+                                  <Badge tone="gain" className="text-[10px] px-2 py-0">
+                                    Vous
+                                  </Badge>
+                                )}
+                              </p>
+                              <p className="text-xs text-[var(--text-muted)] tabular-nums">
+                                {u.phone}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <Badge tone="blue">
+                            <ShieldCheck className="h-3 w-3" />
+                            Superviseur
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-[var(--text-secondary)] whitespace-nowrap">
+                          {formatDateTime(u.createdAt)}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          {u.isBlocked ? (
+                            <Badge tone="loss">
+                              <ShieldAlert className="h-3 w-3" />
+                              Bloqué
+                            </Badge>
+                          ) : (
+                            <Badge tone="gain">
+                              <CheckCircle2 className="h-3 w-3" />
+                              Actif
+                            </Badge>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openUserDetail(u.id)}
+                              title="Voir détails"
+                              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPasswordTarget(u);
+                                setNewPassword('');
+                              }}
+                              title="Réinitialiser mot de passe"
+                              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--brand-secondary)] cursor-pointer"
+                            >
+                              <KeyRound className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isSelf}
+                              onClick={() => handleToggleRole(u)}
+                              title={
+                                isSelf
+                                  ? 'Impossible sur votre propre compte'
+                                  : 'Rétrograder en client investisseur'
+                              }
+                              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--brand-gold)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              <Shield className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isSelf}
+                              onClick={() => handleToggleBlock(u)}
+                              title={
+                                isSelf
+                                  ? 'Impossible sur votre propre compte'
+                                  : u.isBlocked
+                                    ? 'Débloquer'
+                                    : 'Bloquer'
+                              }
+                              className={`rounded-lg border p-2 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${
+                                u.isBlocked
+                                  ? 'border-[var(--gain-border)] bg-[var(--gain-bg)] text-[var(--gain)]'
+                                  : 'border-[var(--loss-border)] bg-[var(--loss-bg)] text-[var(--loss)]'
+                              }`}
+                            >
+                              {u.isBlocked ? (
+                                <Unlock className="h-3.5 w-3.5" />
+                              ) : (
+                                <Ban className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
           </div>
         )}
       </Card>
@@ -506,8 +758,9 @@ export default function AdminUsersPage() {
             >
               <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
                 <div>
-                  <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
-                    {drawerUser ? `@${drawerUser.username}` : 'Chargement...'}
+                  <h2 className="font-display text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+                    {drawerUser ? drawerUser.username : 'Chargement...'}
+                    {drawerUser?.role === 'ADMIN' && <Badge tone="blue">ADMIN</Badge>}
                   </h2>
                   {drawerUser && (
                     <p className="text-xs text-[var(--text-secondary)] tabular-nums">
@@ -636,7 +889,7 @@ export default function AdminUsersPage() {
                           >
                             <div>
                               <p className="font-semibold text-[var(--text-primary)]">
-                                @{r.username}
+                                {r.username}
                               </p>
                               <p className="text-[11px] text-[var(--text-muted)]">{r.phone}</p>
                             </div>
@@ -700,7 +953,7 @@ export default function AdminUsersPage() {
               </button>
               <Badge tone="gold">Ajustement</Badge>
               <h3 className="mt-2 font-display text-xl font-bold text-[var(--text-primary)]">
-                Solde — @{balanceTarget.username}
+                Solde — {balanceTarget.username}
               </h3>
               <p className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
                 Solde actuel : {formatFCFA(balanceTarget.balance)}
@@ -754,7 +1007,7 @@ export default function AdminUsersPage() {
               </button>
               <Badge tone="gain">Attribution manuelle</Badge>
               <h3 className="mt-2 font-display text-xl font-bold text-[var(--text-primary)]">
-                Pack — @{assignTarget.username}
+                Pack — {assignTarget.username}
               </h3>
 
               <form onSubmit={handleAssignPackSubmit} className="mt-4 space-y-4">
@@ -827,7 +1080,7 @@ export default function AdminUsersPage() {
               </button>
               <Badge tone="blue">Sécurité</Badge>
               <h3 className="mt-2 font-display text-xl font-bold text-[var(--text-primary)]">
-                Mot de passe — @{passwordTarget.username}
+                Mot de passe — {passwordTarget.username}
               </h3>
 
               <form onSubmit={handleResetPasswordSubmit} className="mt-4 space-y-4">

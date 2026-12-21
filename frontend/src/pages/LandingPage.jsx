@@ -18,8 +18,10 @@ import BrandLogo from '../components/ui/BrandLogo.jsx';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import Footer from '../components/ui/Footer.jsx';
+import PackIcon from '../components/ui/PackIcon.jsx';
 import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { useSiteSettings } from '../hooks/useSiteSettings.js';
 import { formatFCFA } from '../utils/format.js';
 import { REFERENCE_PACKS } from '../utils/packs.js';
 
@@ -44,6 +46,10 @@ function AnimatedFCFA({ value, className = '' }) {
 
 export default function LandingPage() {
   const { isAuthenticated, isAdmin } = useAuth();
+  const { settings } = useSiteSettings();
+  const siteName = settings?.siteName || 'NovaInvest';
+  const minWithdrawalLabel = formatFCFA(settings?.minWithdrawal ?? 1000);
+  const maxWithdrawalsPerDay = settings?.maxWithdrawalsPerDay ?? 2;
   const [packs, setPacks] = useState(REFERENCE_PACKS);
   const [selectedIdx, setSelectedIdx] = useState(2); // Default highlight: Silver
   const [scrolled, setScrolled] = useState(false);
@@ -192,7 +198,7 @@ export default function LandingPage() {
                 {[
                   { label: 'Ticket minimum', val: '3 000 FCFA' },
                   { label: 'Cycle fixe', val: '48 jours' },
-                  { label: 'Retraits dès', val: '1 000 FCFA' },
+                  { label: 'Retraits dès', val: minWithdrawalLabel },
                 ].map((chip) => (
                   <div
                     key={chip.label}
@@ -338,7 +344,6 @@ export default function LandingPage() {
 
             <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {packs.map((pack, index) => {
-                const accent = pack.badgeColor || '#059669';
                 const netProfit = Number(pack.totalExpectedReturn) - Number(pack.price);
 
                 return (
@@ -351,80 +356,67 @@ export default function LandingPage() {
                   >
                     <Card
                       interactive
-                      className="h-full overflow-hidden flex flex-col justify-between"
+                      className="h-full p-6 flex flex-col justify-between"
                     >
                       <div>
-                        <div className="h-1.5 w-full" style={{ backgroundColor: accent }} />
-                        <div className="p-6">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2.5">
-                              {pack.imageUrl ? (
-                                <img
-                                  src={pack.imageUrl}
-                                  alt={pack.name}
-                                  loading="lazy"
-                                  className="h-9 w-9 rounded-xl object-cover border border-[var(--border-subtle)]"
-                                />
-                              ) : (
-                                <span
-                                  className="h-3.5 w-3.5 rounded-full"
-                                  style={{ backgroundColor: accent }}
-                                />
-                              )}
-                              <h3 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <PackIcon pack={pack} size="md" />
+                            <div className="min-w-0">
+                              <h3 className="truncate font-display text-xl font-bold text-[var(--text-primary)]">
                                 {pack.name}
                               </h3>
+                              <p className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
+                                Contrat {pack.durationDays} jours
+                              </p>
                             </div>
-                            <Badge tone="neutral" className="tabular-nums">
-                              {pack.durationDays} jours
-                            </Badge>
                           </div>
-
-                          <div className="mt-5">
-                            <p className="text-xs font-medium text-[var(--text-muted)]">
-                              Souscription
-                            </p>
-                            <p className="mt-1 font-display text-3xl font-bold text-[var(--text-primary)] tabular-nums">
-                              {formatFCFA(pack.price)}
-                            </p>
-                            <p className="mt-1 text-xs font-semibold text-[var(--gain)] tabular-nums">
-                              +{formatFCFA(netProfit)} de gain net sur {pack.durationDays} jours
-                            </p>
-                          </div>
-
-                          <dl className="mt-6 space-y-3 border-t border-[var(--border-subtle)] pt-4 text-sm">
-                            <div className="flex items-center justify-between">
-                              <dt className="text-[var(--text-secondary)]">Gain journalier</dt>
-                              <dd className="font-semibold text-[var(--gain)] tabular-nums">
-                                {formatFCFA(pack.dailyReward)} / j
-                              </dd>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <dt className="text-[var(--text-secondary)]">Total à l’échéance</dt>
-                              <dd className="font-bold text-[var(--text-primary)] tabular-nums">
-                                {formatFCFA(pack.totalExpectedReturn)}
-                              </dd>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <dt className="text-[var(--text-secondary)]">Validations</dt>
-                              <dd className="font-medium text-[var(--text-primary)] tabular-nums">
-                                {pack.dailyClicksRequired} / jour (pause {pack.clickCooldownHours}h)
-                              </dd>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <dt className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                                <Gift className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
-                                Prime parrainage
-                              </dt>
-                              <dd className="font-semibold text-[var(--brand-gold)] tabular-nums">
-                                +{formatFCFA(pack.referralBonus)}
-                              </dd>
-                            </div>
-                          </dl>
                         </div>
+
+                        <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 p-4">
+                          <p className="text-xs font-medium text-[var(--text-muted)]">
+                            Souscription
+                          </p>
+                          <p className="mt-1 font-display text-3xl font-bold text-[var(--text-primary)] tabular-nums">
+                            {formatFCFA(pack.price)}
+                          </p>
+                          <p className="mt-1 text-xs font-semibold text-[var(--gain)] tabular-nums">
+                            +{formatFCFA(netProfit)} de gain net sur {pack.durationDays} jours
+                          </p>
+                        </div>
+
+                        <dl className="mt-5 space-y-3 text-sm">
+                          <div className="flex items-center justify-between">
+                            <dt className="text-[var(--text-secondary)]">Gain journalier</dt>
+                            <dd className="font-semibold text-[var(--gain)] tabular-nums">
+                              {formatFCFA(pack.dailyReward)} / j
+                            </dd>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <dt className="text-[var(--text-secondary)]">Total à l’échéance</dt>
+                            <dd className="font-bold text-[var(--text-primary)] tabular-nums">
+                              {formatFCFA(pack.totalExpectedReturn)}
+                            </dd>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <dt className="text-[var(--text-secondary)]">Validations</dt>
+                            <dd className="font-medium text-[var(--text-primary)] tabular-nums">
+                              {pack.dailyClicksRequired} / jour (pause {pack.clickCooldownHours}h)
+                            </dd>
+                          </div>
+                          <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
+                            <dt className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                              <Gift className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
+                              Prime parrainage
+                            </dt>
+                            <dd className="font-semibold text-[var(--brand-gold)] tabular-nums">
+                              +{formatFCFA(pack.referralBonus)}
+                            </dd>
+                          </div>
+                        </dl>
                       </div>
 
-                      <div className="px-6 pb-6">
+                      <div className="mt-6">
                         <Link
                           to={isAuthenticated ? (isAdmin ? '/admin/dashboard' : '/packs') : '/register'}
                           className="block"
@@ -482,7 +474,7 @@ export default function LandingPage() {
                   icon: Smartphone,
                   color: 'bg-amber-50 text-amber-600 border-amber-200',
                   title: 'Retirez sur OM / MoMo',
-                  text: 'Dès 1 000 FCFA, demandez un retrait vers votre numéro vérifié. En cas de rejet, votre solde est recrédité automatiquement.',
+                  text: `Dès ${minWithdrawalLabel}, transférez vos gains vers votre compte Orange Money ou MTN MoMo en toute simplicité.`,
                 },
               ].map((step, i) => {
                 const Icon = step.icon;
@@ -537,7 +529,7 @@ export default function LandingPage() {
                 {
                   icon: CheckCircle2,
                   title: 'Support & transparence',
-                  desc: 'Règles de retrait lisibles (1 000 FCFA min., 2 demandes/jour) et équipe administrateur joignable.',
+                  desc: `Règles de retrait lisibles (${minWithdrawalLabel} min., ${maxWithdrawalsPerDay} demandes/jour) et équipe administrateur joignable.`,
                 },
               ].map((item) => {
                 const Icon = item.icon;
@@ -562,7 +554,7 @@ export default function LandingPage() {
             <div className="wallet-hero-card p-8 sm:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div className="max-w-xl">
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                  Prêt à ouvrir votre espace NovaInvest ?
+                  Prêt à ouvrir votre espace {siteName} ?
                 </h2>
                 <p className="mt-2 text-sm sm:text-base text-slate-200">
                   Inscription en 30 secondes avec votre numéro Orange Money ou MTN MoMo.

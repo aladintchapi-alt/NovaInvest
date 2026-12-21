@@ -20,10 +20,13 @@ import Card from '../components/ui/Card.jsx';
 import Input from '../components/ui/Input.jsx';
 import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { useSiteSettings } from '../hooks/useSiteSettings.js';
 import { getApiErrorMessage } from '../utils/format.js';
 
 export default function LoginPage() {
   const { login, enterDemoMode } = useAuth();
+  const { settings } = useSiteSettings();
+  const siteName = settings?.siteName || 'NovaInvest';
   const navigate = useNavigate();
   const location = useLocation();
   const requestedFrom = location.state?.from?.pathname;
@@ -268,7 +271,7 @@ export default function LoginPage() {
         </motion.div>
 
         <div className="text-center text-[11px] text-[var(--text-muted)]">
-          Connexion protégée par jeton JWT • NovaInvest
+          Connexion protégée par jeton JWT • {siteName}
         </div>
       </div>
     </div>

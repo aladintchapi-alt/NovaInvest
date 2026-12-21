@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   CalendarClock,
+  Check,
   CheckCircle2,
   Clock,
   Gift,
@@ -21,7 +22,10 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
+import OperatorLogo from '../../components/ui/OperatorLogo.jsx';
+import PackIcon from '../../components/ui/PackIcon.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import {
   formatFCFA,
   getApiErrorMessage,
@@ -32,11 +36,11 @@ import { REFERENCE_PACKS } from '../../utils/packs.js';
 
 export default function PacksPage() {
   const { user, isDemoMode, refreshUser } = useAuth();
+  const { settings } = useSiteSettings();
   const navigate = useNavigate();
 
   const [packs, setPacks] = useState(() => (isDemoMode ? REFERENCE_PACKS : []));
   const [usingFallback, setUsingFallback] = useState(isDemoMode);
-  const [aggregator, setAggregator] = useState('SANDBOX');
   const [loading, setLoading] = useState(() => !isDemoMode);
 
   const [selectedPack, setSelectedPack] = useState(null);
@@ -48,6 +52,8 @@ export default function PacksPage() {
   const [simulating, setSimulating] = useState(false);
   const pollIntervalRef = useRef(null);
 
+  const aggregator = settings?.paymentAggregator || 'SANDBOX';
+
   useEffect(() => {
     if (isDemoMode) return undefined;
 
@@ -55,10 +61,7 @@ export default function PacksPage() {
 
     async function loadData() {
       try {
-        const [packsRes, settingsRes] = await Promise.all([
-          api.get('/packs'),
-          api.get('/settings/public'),
-        ]);
+        const packsRes = await api.get('/packs');
         if (!active) return;
 
         const apiPacks = packsRes.data.data.packs || [];
@@ -69,7 +72,6 @@ export default function PacksPage() {
           setPacks(REFERENCE_PACKS);
           setUsingFallback(true);
         }
-        setAggregator(settingsRes.data.data.settings?.paymentAggregator || 'SANDBOX');
       } catch (err) {
         if (!active) return;
         setPacks(REFERENCE_PACKS);
@@ -146,7 +148,7 @@ export default function PacksPage() {
     if (!selectedPack) return;
 
     if (!isValidCameroonPhone(phone)) {
-      toast.error('Numéro Mobile Money camerounais invalide.');
+      toast.error('Numéro Mobile Money invalide.');
       return;
     }
 
@@ -235,7 +237,7 @@ export default function PacksPage() {
         </p>
       </div>
 
-      {/* Packs Grid — Strictly FCFA figures and durations only */}
+      {/* Packs Grid — Sober luxury cards with dedicated SVG tier icons */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {[1, 2, 3, 4, 5, 6].map((idx) => (
@@ -246,7 +248,6 @@ export default function PacksPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {packs.map((pack, index) => {
             const netProfit = Number(pack.totalExpectedReturn) - Number(pack.price);
-            const accent = pack.badgeColor || '#059669';
 
             return (
               <motion.article
@@ -255,86 +256,69 @@ export default function PacksPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.28, delay: index * 0.04, ease: [0.22, 1, 0.36, 1] }}
               >
-                <Card interactive className="h-full overflow-hidden flex flex-col justify-between">
+                <Card interactive className="h-full p-6 flex flex-col justify-between">
                   <div>
-                    <div className="h-1.5 w-full" style={{ backgroundColor: accent }} />
-                    <div className="p-6">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          {pack.imageUrl ? (
-                            <img
-                              src={pack.imageUrl}
-                              alt={pack.name}
-                              loading="lazy"
-                              className="h-11 w-11 shrink-0 rounded-xl object-cover border border-[var(--border-subtle)]"
-                            />
-                          ) : (
-                            <div
-                              className="h-11 w-11 shrink-0 rounded-xl flex items-center justify-center text-white font-display font-bold text-base shadow-sm"
-                              style={{ backgroundColor: accent }}
-                            >
-                              {pack.name.replace(/^Nova\s+/i, '').charAt(0)}
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <h2 className="truncate font-display text-xl font-bold text-[var(--text-primary)]">
-                              {pack.name}
-                            </h2>
-                            <p className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] tabular-nums">
-                              <CalendarClock className="h-3 w-3" />
-                              {pack.durationDays} jours
-                            </p>
-                          </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <PackIcon pack={pack} size="md" />
+                        <div className="min-w-0">
+                          <h2 className="truncate font-display text-xl font-bold text-[var(--text-primary)]">
+                            {pack.name}
+                          </h2>
+                          <p className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-muted)] tabular-nums">
+                            <CalendarClock className="h-3.5 w-3.5" />
+                            {pack.durationDays} jours
+                          </p>
                         </div>
                       </div>
-
-                      <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-4">
-                        <p className="text-xs font-medium text-[var(--text-secondary)]">
-                          Capital engagé
-                        </p>
-                        <p className="mt-0.5 font-display text-3xl font-bold text-[var(--text-primary)] tabular-nums">
-                          {formatFCFA(pack.price)}
-                        </p>
-                        <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--gain)] tabular-nums">
-                          +{formatFCFA(netProfit)} de gain net sur le cycle
-                        </p>
-                      </div>
-
-                      <dl className="mt-5 space-y-3 text-sm">
-                        <div className="flex items-center justify-between gap-2">
-                          <dt className="text-[var(--text-secondary)]">Gain journalier</dt>
-                          <dd className="font-bold text-[var(--gain)] tabular-nums">
-                            {formatFCFA(pack.dailyReward)} / jour
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <dt className="text-[var(--text-secondary)]">
-                            Total à terme ({pack.durationDays}j)
-                          </dt>
-                          <dd className="font-bold text-[var(--text-primary)] tabular-nums">
-                            {formatFCFA(pack.totalExpectedReturn)}
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <dt className="text-[var(--text-secondary)]">Validations</dt>
-                          <dd className="font-medium text-[var(--text-primary)] tabular-nums">
-                            {pack.dailyClicksRequired} / jour (délai {pack.clickCooldownHours}h)
-                          </dd>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                          <dt className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                            <Gift className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
-                            Prime parrainage
-                          </dt>
-                          <dd className="font-bold text-[var(--brand-gold)] tabular-nums">
-                            {formatFCFA(pack.referralBonus)}
-                          </dd>
-                        </div>
-                      </dl>
                     </div>
+
+                    <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-4">
+                      <p className="text-xs font-medium text-[var(--text-secondary)]">
+                        Capital engagé
+                      </p>
+                      <p className="mt-0.5 font-display text-3xl font-bold text-[var(--text-primary)] tabular-nums">
+                        {formatFCFA(pack.price)}
+                      </p>
+                      <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--gain)] tabular-nums">
+                        +{formatFCFA(netProfit)} de gain net sur le cycle
+                      </p>
+                    </div>
+
+                    <dl className="mt-5 space-y-3 text-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <dt className="text-[var(--text-secondary)]">Gain journalier</dt>
+                        <dd className="font-bold text-[var(--gain)] tabular-nums">
+                          {formatFCFA(pack.dailyReward)} / jour
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <dt className="text-[var(--text-secondary)]">
+                          Total à terme ({pack.durationDays}j)
+                        </dt>
+                        <dd className="font-bold text-[var(--text-primary)] tabular-nums">
+                          {formatFCFA(pack.totalExpectedReturn)}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <dt className="text-[var(--text-secondary)]">Validations</dt>
+                        <dd className="font-medium text-[var(--text-primary)] tabular-nums">
+                          {pack.dailyClicksRequired} / jour (délai {pack.clickCooldownHours}h)
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+                        <dt className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                          <Gift className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
+                          Prime parrainage
+                        </dt>
+                        <dd className="font-bold text-[var(--brand-gold)] tabular-nums">
+                          {formatFCFA(pack.referralBonus)}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
 
-                  <div className="px-6 pb-6">
+                  <div className="mt-6">
                     <Button onClick={() => openSubscribeModal(pack)} className="w-full" size="lg">
                       Souscrire à {pack.name}
                       <ArrowRight className="h-4 w-4" />
@@ -354,7 +338,7 @@ export default function PacksPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -374,15 +358,20 @@ export default function PacksPage() {
                 </button>
 
                 <Badge tone="blue">Règlement Mobile Money</Badge>
-                <h3 className="mt-2 font-display text-2xl font-bold text-[var(--text-primary)]">
-                  {selectedPack.name}
-                </h3>
-                <p className="mt-1 text-sm text-[var(--text-secondary)] tabular-nums">
-                  Montant à régler :{' '}
-                  <strong className="text-[var(--text-primary)] font-bold">
-                    {formatFCFA(selectedPack.price)}
-                  </strong>
-                </p>
+                <div className="mt-3 flex items-center gap-3">
+                  <PackIcon pack={selectedPack} size="sm" />
+                  <div>
+                    <h3 className="font-display text-xl font-bold text-[var(--text-primary)] leading-tight">
+                      {selectedPack.name}
+                    </h3>
+                    <p className="text-sm text-[var(--text-secondary)] tabular-nums">
+                      Montant à régler :{' '}
+                      <strong className="text-[var(--text-primary)] font-bold">
+                        {formatFCFA(selectedPack.price)}
+                      </strong>
+                    </p>
+                  </div>
+                </div>
 
                 {!pendingCheckout ? (
                   <form onSubmit={handleInitiatePayment} className="mt-6 space-y-4">
@@ -394,44 +383,58 @@ export default function PacksPage() {
                         <button
                           type="button"
                           onClick={() => setOperator('ORANGE_MONEY')}
-                          className={`min-h-[64px] rounded-2xl border-2 p-3 text-left transition-all cursor-pointer ${
+                          className={`relative rounded-2xl border-2 p-3 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                             operator === 'ORANGE_MONEY'
-                              ? 'border-[#F97316] bg-orange-500/10 text-[var(--text-primary)] shadow-sm'
-                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#F97316]/50'
+                              ? 'border-[#FF7900] bg-orange-500/8 text-[var(--text-primary)] shadow-sm'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#FF7900]/45'
                           }`}
                         >
-                          <div className="flex items-center gap-2">
-                            <span className="h-3 w-3 rounded-full bg-[#F97316]" />
-                            <span className="text-xs font-bold">Orange Money</span>
+                          <OperatorLogo operator="ORANGE_MONEY" size="md" />
+                          <div className="min-w-0">
+                            <span className="block text-xs font-bold leading-tight truncate">
+                              Orange Money
+                            </span>
+                            <span className="block text-[11px] text-[var(--text-muted)]">
+                              #150#
+                            </span>
                           </div>
-                          <span className="mt-1 block text-[11px] text-[var(--text-muted)]">
-                            Validation #150#
-                          </span>
+                          {operator === 'ORANGE_MONEY' && (
+                            <span className="absolute right-2 top-2 h-4 w-4 rounded-full bg-[#FF7900] text-white flex items-center justify-center">
+                              <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                            </span>
+                          )}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setOperator('MTN_MOMO')}
-                          className={`min-h-[64px] rounded-2xl border-2 p-3 text-left transition-all cursor-pointer ${
+                          className={`relative rounded-2xl border-2 p-3 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                             operator === 'MTN_MOMO'
-                              ? 'border-[#EAB308] bg-yellow-500/10 text-[var(--text-primary)] shadow-sm'
-                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#EAB308]/50'
+                              ? 'border-[#E5B800] bg-yellow-400/12 text-[var(--text-primary)] shadow-sm'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#E5B800]/60'
                           }`}
                         >
-                          <div className="flex items-center gap-2">
-                            <span className="h-3 w-3 rounded-full bg-[#EAB308]" />
-                            <span className="text-xs font-bold">MTN MoMo</span>
+                          <OperatorLogo operator="MTN_MOMO" size="md" />
+                          <div className="min-w-0">
+                            <span className="block text-xs font-bold leading-tight truncate">
+                              MTN MoMo
+                            </span>
+                            <span className="block text-[11px] text-[var(--text-muted)]">
+                              *126#
+                            </span>
                           </div>
-                          <span className="mt-1 block text-[11px] text-[var(--text-muted)]">
-                            Validation *126#
-                          </span>
+                          {operator === 'MTN_MOMO' && (
+                            <span className="absolute right-2 top-2 h-4 w-4 rounded-full bg-[#003366] text-[#FFCC00] flex items-center justify-center">
+                              <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                            </span>
+                          )}
                         </button>
                       </div>
                     </div>
 
                     <Input
                       id="pay-phone"
-                      label="Numéro payeur (Cameroun)"
+                      label="Numéro payeur"
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}

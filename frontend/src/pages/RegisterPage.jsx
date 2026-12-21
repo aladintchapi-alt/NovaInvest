@@ -19,7 +19,9 @@ import Card from '../components/ui/Card.jsx';
 import Input from '../components/ui/Input.jsx';
 import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { useSiteSettings } from '../hooks/useSiteSettings.js';
 import {
+  formatFCFA,
   getApiErrorMessage,
   isValidCameroonPhone,
   normalizeCameroonPhone,
@@ -27,6 +29,7 @@ import {
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { settings } = useSiteSettings();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -103,7 +106,10 @@ export default function RegisterPage() {
           <ul className="space-y-3.5 text-sm text-slate-100">
             {[
               { icon: Smartphone, text: 'Inscription rapide avec votre numéro 6XXXXXXXX' },
-              { icon: CheckCircle2, text: 'Retraits possibles dès 1 000 FCFA (2/jour)' },
+              {
+                icon: CheckCircle2,
+                text: `Retraits possibles dès ${formatFCFA(settings?.minWithdrawal ?? 1000)} (${settings?.maxWithdrawalsPerDay ?? 2}/jour)`,
+              },
               { icon: Gift, text: 'Lien de parrainage débloqué dès votre premier pack' },
             ].map((item) => {
               const Icon = item.icon;

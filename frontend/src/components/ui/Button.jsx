@@ -11,6 +11,8 @@ const VARIANT_CLASSES = {
     'bg-gradient-to-r from-blue-600 to-blue-500 text-white border border-transparent shadow-md shadow-blue-600/20 hover:shadow-lg hover:shadow-blue-600/30 btn-sheen font-semibold',
   secondary:
     'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] font-semibold',
+  light:
+    'bg-white text-slate-900 border border-white/80 hover:bg-slate-50 shadow-md shadow-black/15 font-semibold',
   ghost:
     'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent font-medium',
   gain:

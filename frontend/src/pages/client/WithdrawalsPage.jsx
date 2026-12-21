@@ -1,5 +1,6 @@
 import {
   ArrowUpRight,
+  Check,
   Clock,
   ExternalLink,
   ShieldCheck,
@@ -13,6 +14,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
+import OperatorLogo from '../../components/ui/OperatorLogo.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { DEMO_WITHDRAWALS } from '../../utils/demoData.js';
 import {
@@ -101,6 +103,13 @@ export default function WithdrawalsPage() {
 
   const availableBalance = Number(user?.balance || 0);
   const minAmountNum = Number(minWithdrawal || 1000);
+  const feePercentNum = Number(feePercent || 0);
+  const parsedAmount = Number(amount || 0);
+  const feePreview =
+    feePercentNum > 0 && Number.isFinite(parsedAmount) && parsedAmount > 0
+      ? Number(((parsedAmount * feePercentNum) / 100).toFixed(2))
+      : 0;
+  const netPreview = Math.max(0, parsedAmount - feePreview);
 
   function setQuickPercent(ratio) {
     if (availableBalance <= 0) {
@@ -174,8 +183,8 @@ export default function WithdrawalsPage() {
           Retraits
         </h1>
         <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-          Débit immédiat à la demande. En cas de rejet administratif, le montant est
-          automatiquement recrédité.
+          Retirez vos gains directement vers votre compte Orange Money ou MTN MoMo en toute
+          simplicité.
         </p>
       </div>
 
@@ -234,32 +243,52 @@ export default function WithdrawalsPage() {
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>
               <span className="block text-xs font-semibold text-[var(--text-primary)] mb-2">
-                Opérateur
+                Opérateur de réception
               </span>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setOperator('ORANGE_MONEY')}
-                  className={`min-h-[48px] rounded-xl border-2 px-3 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                  className={`relative rounded-2xl border-2 p-3 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                     operator === 'ORANGE_MONEY'
-                      ? 'border-[#F97316] bg-orange-500/10 text-[var(--text-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#F97316]/50'
+                      ? 'border-[#FF7900] bg-orange-500/8 text-[var(--text-primary)] shadow-sm'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#FF7900]/45'
                   }`}
                 >
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#F97316]" />
-                  Orange Money
+                  <OperatorLogo operator="ORANGE_MONEY" size="md" />
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold leading-tight truncate">OM</span>
+                    <span className="block text-[11px] text-[var(--text-muted)] truncate">
+                      Orange Money
+                    </span>
+                  </div>
+                  {operator === 'ORANGE_MONEY' && (
+                    <span className="absolute right-2 top-2 h-4 w-4 rounded-full bg-[#FF7900] text-white flex items-center justify-center">
+                      <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"
                   onClick={() => setOperator('MTN_MOMO')}
-                  className={`min-h-[48px] rounded-xl border-2 px-3 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                  className={`relative rounded-2xl border-2 p-3 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                     operator === 'MTN_MOMO'
-                      ? 'border-[#EAB308] bg-yellow-500/10 text-[var(--text-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#EAB308]/50'
+                      ? 'border-[#E5B800] bg-yellow-400/12 text-[var(--text-primary)] shadow-sm'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#E5B800]/60'
                   }`}
                 >
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#EAB308]" />
-                  MTN MoMo
+                  <OperatorLogo operator="MTN_MOMO" size="md" />
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold leading-tight truncate">MoMo</span>
+                    <span className="block text-[11px] text-[var(--text-muted)] truncate">
+                      MTN Mobile Money
+                    </span>
+                  </div>
+                  {operator === 'MTN_MOMO' && (
+                    <span className="absolute right-2 top-2 h-4 w-4 rounded-full bg-[#003366] text-[#FFCC00] flex items-center justify-center">
+                      <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                    </span>
+                  )}
                 </button>
               </div>
             </div>
@@ -299,11 +328,22 @@ export default function WithdrawalsPage() {
                 placeholder={`Min. ${minAmountNum} FCFA`}
                 className="tabular-nums"
               />
+              {feePreview > 0 && (
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-3 py-2 text-[11px] flex items-center justify-between gap-2 tabular-nums">
+                  <span className="text-[var(--text-secondary)]">
+                    Frais ({feePercentNum}%) :{' '}
+                    <strong className="text-[var(--text-primary)]">{formatFCFA(feePreview)}</strong>
+                  </span>
+                  <span className="text-[var(--gain)] font-bold">
+                    Net reçu : {formatFCFA(netPreview)}
+                  </span>
+                </div>
+              )}
             </div>
 
             <Input
               id="w-phone"
-              label="Numéro bénéficiaire (Cameroun)"
+              label="Numéro bénéficiaire"
               type="tel"
               value={recipientPhone}
               onChange={(e) => setRecipientPhone(e.target.value)}
@@ -372,20 +412,18 @@ export default function WithdrawalsPage() {
                     className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-4 space-y-2.5"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-display text-xl font-bold text-[var(--text-primary)] tabular-nums">
-                          {formatFCFA(w.amount)}
-                        </p>
-                        <p className="text-xs text-[var(--text-secondary)]">
-                          <span
-                            className={`inline-block h-2 w-2 rounded-full mr-1.5 ${
-                              w.operator === 'ORANGE_MONEY' ? 'bg-[#F97316]' : 'bg-[#EAB308]'
-                            }`}
-                          />
-                          {w.operator === 'ORANGE_MONEY' ? 'Orange Money' : 'MTN MoMo'} •{' '}
-                          <span className="tabular-nums font-medium">{w.recipientPhone}</span> (
-                          {w.recipientAccountName})
-                        </p>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <OperatorLogo operator={w.operator} size="sm" />
+                        <div className="min-w-0">
+                          <p className="font-display text-xl font-bold text-[var(--text-primary)] tabular-nums">
+                            {formatFCFA(w.amount)}
+                          </p>
+                          <p className="text-xs text-[var(--text-secondary)] truncate">
+                            {w.operator === 'ORANGE_MONEY' ? 'Orange Money' : 'MTN MoMo'} •{' '}
+                            <span className="tabular-nums font-medium">{w.recipientPhone}</span> (
+                            {w.recipientAccountName})
+                          </p>
+                        </div>
                       </div>
                       <Badge tone={meta.tone}>{meta.label}</Badge>
                     </div>

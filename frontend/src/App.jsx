@@ -8,6 +8,7 @@ import {
 } from './components/guards/RouteGuards.jsx';
 import { Skeleton } from './components/ui/Feedback.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { SiteSettingsProvider } from './context/SiteSettingsContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import AdminLayout from './layouts/AdminLayout.jsx';
 import ClientLayout from './layouts/ClientLayout.jsx';
@@ -42,8 +43,9 @@ function AdminLoader() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <BrowserRouter>
+      <SiteSettingsProvider>
+        <AuthProvider>
+          <BrowserRouter>
           <Toaster
             position="top-right"
             toastOptions={{
@@ -154,7 +156,8 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
-      </AuthProvider>
+        </AuthProvider>
+      </SiteSettingsProvider>
     </ThemeProvider>
   );
 }

@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   CreditCard,
   ImagePlus,
   MessageCircle,
@@ -17,6 +18,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
+import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import {
   getApiErrorMessage,
   isValidCameroonPhone,
@@ -26,6 +28,7 @@ import {
 const DEFAULT_WHATSAPP_NUMBERS = ['237656232129', '237698663317', '237690145472'];
 
 export default function AdminSettingsPage() {
+  const { updateLocalSettings } = useSiteSettings();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testingWa, setTestingWa] = useState(false);
@@ -41,6 +44,8 @@ export default function AdminSettingsPage() {
   const [newWaNumber, setNewWaNumber] = useState('');
 
   const [logoFile, setLogoFile] = useState(null);
+  const [logoUrlInput, setLogoUrlInput] = useState('');
+  const [removeLogo, setRemoveLogo] = useState(false);
   const [logoPreview, setLogoPreview] = useState(null);
   const [integrations, setIntegrations] = useState(null);
 
@@ -61,6 +66,8 @@ export default function AdminSettingsPage() {
         setWithdrawalFeePercent(String(s.withdrawalFeePercent ?? '0'));
         setPaymentAggregator(s.paymentAggregator || 'SANDBOX');
         setLogoPreview(s.logoUrl || null);
+        setLogoUrlInput(s.logoUrl || '');
+        setRemoveLogo(false);
         if (Array.isArray(s.whatsappAdminNumbers) && s.whatsappAdminNumbers.length > 0) {
           setWhatsappNumbers(s.whatsappAdminNumbers);
         }
@@ -109,8 +116,20 @@ export default function AdminSettingsPage() {
     setWhatsappNumbers((prev) => prev.filter((item) => item !== num));
   }
 
+  function handleRemoveLogo() {
+    setLogoFile(null);
+    setLogoUrlInput('');
+    setLogoPreview(null);
+    setRemoveLogo(true);
+  }
+
   async function handleSave(e) {
     e.preventDefault();
+    if (siteName.trim().length < 2) {
+      toast.error('Le nom de la plateforme doit contenir au moins 2 caractères.');
+      return;
+    }
+
     setSaving(true);
     try {
       const fd = new FormData();
@@ -122,16 +141,32 @@ export default function AdminSettingsPage() {
       fd.append('withdrawalFeePercent', withdrawalFeePercent);
       fd.append('paymentAggregator', paymentAggregator);
       fd.append('whatsappAdminNumbers', JSON.stringify(whatsappNumbers));
-      if (logoFile) {
+
+      if (removeLogo) {
+        fd.append('removeLogo', 'true');
+      } else if (logoFile) {
         fd.append('logo', logoFile);
+      } else if (logoUrlInput.trim()) {
+        fd.append('logoUrl', logoUrlInput.trim());
       }
 
-      const { data } = await api.put('/admin/settings', fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      setLogoPreview(data.data.settings.logoUrl || logoPreview);
+      const { data } = await api.put('/admin/settings', fd);
+      const saved = data.data.settings;
+      setSiteName(saved.siteName || 'NovaInvest');
+      setAnnouncementBanner(saved.announcementBanner || '');
+      setMaintenanceMode(Boolean(saved.maintenanceMode));
+      setMinWithdrawal(String(saved.minWithdrawal ?? '1000'));
+      setMaxWithdrawalsPerDay(String(saved.maxWithdrawalsPerDay ?? '2'));
+      setWithdrawalFeePercent(String(saved.withdrawalFeePercent ?? '0'));
+      setPaymentAggregator(saved.paymentAggregator || 'SANDBOX');
+      setLogoPreview(saved.logoUrl || null);
+      setLogoUrlInput(saved.logoUrl || '');
       setLogoFile(null);
-      toast.success('Paramètres globaux enregistrés.');
+      setRemoveLogo(false);
+
+      // Apply immediately across Client, Public, Auth, and Admin views
+      updateLocalSettings(saved);
+      toast.success('Paramètres globaux enregistrés et appliqués en direct.');
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Impossible de sauvegarder les paramètres.'));
     } finally {
@@ -171,6 +206,8 @@ export default function AdminSettingsPage() {
     );
   }
 
+  const cloudinaryReady = Boolean(integrations?.cloudinaryConfigured);
+
   return (
     <form onSubmit={handleSave} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
@@ -206,6 +243,7 @@ export default function AdminSettingsPage() {
             type="text"
             value={siteName}
             onChange={(e) => setSiteName(e.target.value)}
+            hint="Appliqué instantanément partout"
           />
 
           <div className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3">
@@ -229,7 +267,7 @@ export default function AdminSettingsPage() {
             htmlFor="st-banner"
             className="block text-xs font-semibold text-[var(--text-primary)]"
           >
-            Bannière d’annonce (affichée sur le tableau de bord client)
+            Bannière d’annonce (refermable côté client)
           </label>
           <textarea
             id="st-banner"
@@ -241,34 +279,75 @@ export default function AdminSettingsPage() {
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
-          {logoPreview ? (
-            <img
-              src={logoPreview}
-              alt="Logo plateforme"
-              className="h-14 w-14 rounded-xl object-cover border border-[var(--border-subtle)]"
-            />
-          ) : (
-            <div className="h-14 w-14 rounded-xl border border-dashed border-[var(--border-strong)] flex items-center justify-center text-[var(--text-muted)]">
-              <ImagePlus className="h-5 w-5" />
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            {logoPreview ? (
+              <img
+                src={logoPreview}
+                alt="Logo plateforme"
+                className="h-14 w-14 rounded-xl object-cover border border-[var(--border-subtle)] bg-[var(--bg-surface)] shrink-0"
+              />
+            ) : (
+              <div className="h-14 w-14 rounded-xl border border-dashed border-[var(--border-strong)] flex items-center justify-center text-[var(--text-muted)] shrink-0">
+                <ImagePlus className="h-5 w-5" />
+              </div>
+            )}
+            <div className="flex-1 min-w-0 space-y-2 w-full">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-[var(--text-primary)]">
+                  Logo du site (Cloudinary)
+                </label>
+                {(logoPreview || logoUrlInput) && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveLogo}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--loss)] hover:underline cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Retirer le logo
+                  </button>
+                )}
+              </div>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setLogoFile(file);
+                  setRemoveLogo(false);
+                  setLogoPreview(URL.createObjectURL(file));
+                }}
+                className="block w-full text-xs text-[var(--text-secondary)] file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand-secondary)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white cursor-pointer"
+              />
+            </div>
+          </div>
+
+          {!cloudinaryReady && (
+            <div className="rounded-xl border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] p-3 text-xs text-[var(--brand-gold)] flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>
+                Cloudinary n’est pas encore configuré dans <code>/backend/.env</code>. L’upload de
+                fichier nécessite vos clés Cloudinary, ou vous pouvez coller une URL d’image
+                publique ci-dessous.
+              </span>
             </div>
           )}
-          <div className="flex-1">
-            <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
-              Logo du site (Cloudinary)
-            </label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                setLogoFile(file);
-                setLogoPreview(URL.createObjectURL(file));
-              }}
-              className="block w-full text-xs text-[var(--text-secondary)] file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand-secondary)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white cursor-pointer"
-            />
-          </div>
+
+          <Input
+            id="st-logo-url"
+            label="Ou URL directe du logo (optionnel)"
+            type="url"
+            value={logoUrlInput}
+            onChange={(e) => {
+              const val = e.target.value;
+              setLogoUrlInput(val);
+              setLogoFile(null);
+              setRemoveLogo(false);
+              setLogoPreview(val.trim() || null);
+            }}
+            placeholder="https://exemple.com/logo.png"
+          />
         </div>
       </Card>
 

@@ -52,12 +52,16 @@ export async function sendWhatsAppMessage(phone, message) {
  */
 export async function notifyAdminsWithdrawal(withdrawal, user, remainingBalance) {
   let adminNumbers = DEFAULT_ADMIN_NUMBERS;
+  let siteName = 'NovaInvest';
 
   try {
     const settings = await prisma.siteSetting.findUnique({
       where: { id: 1 },
-      select: { whatsappAdminNumbers: true },
+      select: { siteName: true, whatsappAdminNumbers: true },
     });
+    if (settings?.siteName) {
+      siteName = settings.siteName;
+    }
     if (Array.isArray(settings?.whatsappAdminNumbers) && settings.whatsappAdminNumbers.length > 0) {
       adminNumbers = settings.whatsappAdminNumbers;
     }
@@ -72,7 +76,7 @@ export async function notifyAdminsWithdrawal(withdrawal, user, remainingBalance)
   }).format(new Date(withdrawal.createdAt));
 
   const message = [
-    '*NovaInvest - Demande de Retrait*',
+    `*${siteName} - Demande de Retrait*`,
     `ID Demande: ${withdrawal.id}`,
     `Utilisateur: @${user.username}`,
     `Telephone compte: ${user.phone}`,

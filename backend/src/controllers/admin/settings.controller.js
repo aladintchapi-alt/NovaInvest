@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isCloudinaryConfigured, uploadBuffer } from '../../config/cloudinary.js';
 import prisma from '../../config/db.js';
 import { env } from '../../config/env.js';
+import { AppError } from '../../middlewares/errorHandler.js';
 import { toDecimal } from '../../services/task.service.js';
 import { isGreenApiConfigured, sendWhatsAppMessage } from '../../services/whatsapp.service.js';
 import { normalizeCameroonPhone } from '../../utils/phone.js';
@@ -36,7 +37,11 @@ function parseWhatsappNumbersInput(value) {
 
 const settingsUpdateSchema = z.object({
   siteName: z.string().trim().min(2).max(80).optional(),
-  logoUrl: z.string().trim().url().optional().nullable(),
+  logoUrl: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+    z.string().trim().url().optional().nullable(),
+  ),
+  removeLogo: z.preprocess(parseBooleanInput, z.boolean()).optional(),
   announcementBanner: z.string().trim().max(500).optional().nullable(),
   maintenanceMode: z.preprocess(parseBooleanInput, z.boolean()).optional(),
   minWithdrawal: z.coerce.number().min(0).optional(),
@@ -96,7 +101,16 @@ export async function updateAdminSettings(req, res) {
   });
 
   let logoUrl = parsed.logoUrl !== undefined ? parsed.logoUrl : existing.logoUrl;
-  if (req.file) {
+  if (parsed.removeLogo === true) {
+    logoUrl = null;
+  } else if (req.file) {
+    if (!isCloudinaryConfigured()) {
+      throw new AppError(
+        'Cloudinary non configuré dans /backend/.env (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET).',
+        400,
+        'CLOUDINARY_NOT_CONFIGURED',
+      );
+    }
     const uploaded = await uploadBuffer(req.file.buffer, {
       folder: 'novainvest/branding',
     });
