@@ -27,18 +27,18 @@ export const apiLimiter = buildLimiter({
 
 export const authLimiter = buildLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: env.nodeEnv === 'production' ? 20 : 200,
   message: 'Too many authentication attempts, please try again in 15 minutes.',
 });
 
 export const clickLimiter = buildLimiter({
   windowMs: 60 * 1000,
-  max: 15,
+  max: env.nodeEnv === 'production' ? 15 : 120,
   message: 'Too many task click requests, please slow down.',
 });
 
 export const withdrawalLimiter = buildLimiter({
   windowMs: 60 * 60 * 1000,
-  max: 10,
+  max: env.nodeEnv === 'production' ? 10 : 60,
   message: 'Too many withdrawal attempts, please try again later.',
 });

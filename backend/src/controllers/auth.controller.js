@@ -5,15 +5,21 @@ import { z } from 'zod';
 import prisma from '../config/db.js';
 import { env } from '../config/env.js';
 import { AppError } from '../middlewares/errorHandler.js';
+import { resolvePublicOrigin } from '../utils/origin.js';
 import { normalizeCameroonPhone } from '../utils/phone.js';
 
 const registerSchema = z.object({
   username: z
     .string()
     .trim()
-    .min(3, 'Username must be at least 3 characters.')
-    .max(30, 'Username must be at most 30 characters.')
-    .regex(/^[a-zA-Z0-9_.-]+$/, 'Username may only contain letters, numbers, _, ., and -.'),
+    .transform((val) => val.replace(/\s+/g, ' '))
+    .pipe(
+      z
+        .string()
+        .min(3, 'Username must be at least 3 characters.')
+        .max(60, 'Username must be at most 60 characters.')
+        .regex(/^[\p{L}\p{N}_.@+\-\s]+$/u, 'Username contains unsupported characters.'),
+    ),
   phone: z.union([z.string(), z.number()]),
   password: z.string().min(4, 'Password must be at least 4 characters.').max(128),
   referralCode: z.string().trim().optional().nullable(),
@@ -37,8 +43,9 @@ function signToken(user) {
   });
 }
 
-export function sanitizeUser(user) {
+export function sanitizeUser(user, baseUrl = env.frontendUrl) {
   const canExposeReferral = user.hasActiveOrPastPack === true;
+  const origin = String(baseUrl || env.frontendUrl || '').replace(/\/+$/, '');
   return {
     id: user.id,
     username: user.username,
@@ -50,7 +57,7 @@ export function sanitizeUser(user) {
     hasActiveOrPastPack: user.hasActiveOrPastPack,
     referralCode: canExposeReferral ? user.referralCode : null,
     referralLink: canExposeReferral
-      ? `${env.frontendUrl}/register?ref=${user.referralCode}`
+      ? `${origin}/register?ref=${user.referralCode}`
       : null,
     isBlocked: user.isBlocked,
     createdAt: user.createdAt,
@@ -128,14 +135,20 @@ export async function register(req, res) {
     success: true,
     data: {
       token,
-      user: sanitizeUser(user),
+      user: sanitizeUser(user, resolvePublicOrigin(req)),
     },
   });
 }
 
 export async function login(req, res) {
   const parsed = loginSchema.parse(req.body);
-  const rawIdentifier = String(parsed.identifier || parsed.phone || parsed.username).trim();
+  const rawIdentifier = String(parsed.identifier || parsed.phone || parsed.username)
+    .trim()
+    .replace(/\s+/g, ' ');
+  const usernameCandidate =
+    rawIdentifier.startsWith('@') && rawIdentifier.length > 1
+      ? rawIdentifier.slice(1)
+      : rawIdentifier;
 
   let phoneCandidate = null;
   try {
@@ -144,10 +157,16 @@ export async function login(req, res) {
     phoneCandidate = null;
   }
 
+  const orFilters = [{ username: { equals: rawIdentifier, mode: 'insensitive' } }];
+  if (usernameCandidate !== rawIdentifier) {
+    orFilters.push({ username: { equals: usernameCandidate, mode: 'insensitive' } });
+  }
+  if (phoneCandidate) {
+    orFilters.push({ phone: phoneCandidate });
+  }
+
   const user = await prisma.user.findFirst({
-    where: phoneCandidate
-      ? { OR: [{ phone: phoneCandidate }, { username: { equals: rawIdentifier, mode: 'insensitive' } }] }
-      : { username: { equals: rawIdentifier, mode: 'insensitive' } },
+    where: { OR: orFilters },
   });
 
   if (!user) {
@@ -169,7 +188,7 @@ export async function login(req, res) {
     success: true,
     data: {
       token,
-      user: sanitizeUser(user),
+      user: sanitizeUser(user, resolvePublicOrigin(req)),
     },
   });
 }
@@ -186,7 +205,7 @@ export async function getMe(req, res) {
   res.status(200).json({
     success: true,
     data: {
-      user: sanitizeUser(user),
+      user: sanitizeUser(user, resolvePublicOrigin(req)),
     },
   });
 }

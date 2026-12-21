@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../../hooks/useLanguage.js';
 import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import BrandLogo from './BrandLogo.jsx';
 
@@ -6,6 +7,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Footer() {
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
   const siteName = settings?.siteName || 'NovaInvest';
 
   return (
@@ -15,19 +17,19 @@ export default function Footer() {
           <div>
             <BrandLogo size="sm" />
             <p className="mt-2 text-xs text-[var(--text-muted)]">
-              Gestion de souscriptions et règlements Mobile Money (Orange Money & MTN MoMo).
+              {t('footer.tagline')}
             </p>
           </div>
 
           <nav className="flex flex-wrap items-center gap-6 text-xs font-medium">
             <Link to="/legal/terms" className="hover:text-[var(--brand-primary)] transition-colors">
-              Conditions générales
+              {t('footer.terms')}
             </Link>
             <Link to="/legal/privacy" className="hover:text-[var(--brand-primary)] transition-colors">
-              Confidentialité
+              {t('footer.privacy')}
             </Link>
             <Link to="/legal/risk" className="hover:text-[var(--brand-primary)] transition-colors">
-              Avertissement sur les risques
+              {t('footer.risk')}
             </Link>
             <a
               href="mailto:support@novainvest.cm"
@@ -39,10 +41,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-[var(--border-subtle)] pt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-[11px] text-[var(--text-muted)]">
-          <p>
-            Avertissement : tout placement comporte un risque de perte en capital. Les échéanciers
-            et conditions sont régis par les termes contractuels du pack souscrit.
-          </p>
+          <p>{t('footer.disclaimer')}</p>
           <p className="shrink-0">© {CURRENT_YEAR} {siteName}</p>
         </div>
       </div>

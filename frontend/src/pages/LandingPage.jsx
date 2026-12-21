@@ -18,9 +18,11 @@ import BrandLogo from '../components/ui/BrandLogo.jsx';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import Footer from '../components/ui/Footer.jsx';
+import LanguageToggle from '../components/ui/LanguageToggle.jsx';
 import PackIcon from '../components/ui/PackIcon.jsx';
 import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { useLanguage } from '../hooks/useLanguage.js';
 import { useSiteSettings } from '../hooks/useSiteSettings.js';
 import { formatFCFA } from '../utils/format.js';
 import { REFERENCE_PACKS } from '../utils/packs.js';
@@ -48,6 +50,7 @@ function AnimatedFCFA({ value, className = '' }) {
 export default function LandingPage() {
   const { isAuthenticated, isAdmin } = useAuth();
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
   const siteName = settings?.siteName || 'NovaInvest';
   const minWithdrawalLabel = formatFCFA(settings?.minWithdrawal ?? 1000);
   const maxWithdrawalsPerDay = settings?.maxWithdrawalsPerDay ?? 2;
@@ -96,35 +99,36 @@ export default function LandingPage() {
             : 'bg-[var(--bg-surface)]/75 backdrop-blur-sm border-b border-transparent'
         }`}
       >
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="mx-auto max-w-6xl px-2.5 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-1.5 sm:gap-4">
           <Link to="/" className="shrink-0">
-            <BrandLogo />
+            <BrandLogo size="responsive" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--text-secondary)]">
             <a href="#simulateur" className="hover:text-[var(--brand-primary)] transition-colors">
-              Simulateur
+              {t('landing.navSimulator')}
             </a>
             <a href="#offres" className="hover:text-[var(--brand-primary)] transition-colors">
-              Offres
+              {t('landing.navOffers')}
             </a>
             <a
               href="#fonctionnement"
               className="hover:text-[var(--brand-primary)] transition-colors"
             >
-              Comment ça marche
+              {t('landing.navHow')}
             </a>
             <a href="#securite" className="hover:text-[var(--brand-primary)] transition-colors">
-              Sécurité
+              {t('landing.navSecurity')}
             </a>
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
-            <ThemeToggle className="h-9 w-9 sm:h-10 sm:w-10" />
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <LanguageToggle responsive />
+            <ThemeToggle size="responsive" />
             {isAuthenticated ? (
               <Link to={isAdmin ? '/admin/dashboard' : '/dashboard'}>
-                <Button size="sm">
-                  {isAdmin ? 'Console Admin' : 'Mon espace'}
+                <Button size="nav" className="whitespace-nowrap">
+                  {isAdmin ? t('landing.navAdmin') : t('landing.navDashboard')}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </Link>
@@ -132,14 +136,14 @@ export default function LandingPage() {
               <>
                 <Link
                   to="/login"
-                  className="inline-flex items-center min-h-[36px] sm:min-h-[38px] px-2.5 sm:px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center h-8 sm:h-10 px-2 sm:px-3.5 rounded-lg sm:rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px] sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors whitespace-nowrap"
                 >
-                  Connexion
+                  {t('landing.navLogin')}
                 </Link>
                 <Link to="/register">
-                  <Button size="sm" className="px-3 sm:px-3.5 whitespace-nowrap">
-                    <span className="sm:hidden">S’inscrire</span>
-                    <span className="hidden sm:inline">Ouvrir un compte</span>
+                  <Button size="nav" className="whitespace-nowrap">
+                    <span className="sm:hidden">{t('landing.navRegisterShort')}</span>
+                    <span className="hidden sm:inline">{t('landing.navRegisterLong')}</span>
                   </Button>
                 </Link>
               </>
@@ -168,21 +172,20 @@ export default function LandingPage() {
               transition={{ duration: 0.45, ease: MOTION_EASE }}
               className="lg:col-span-6 space-y-6"
             >
-              <Badge tone="gain" className="px-3.5 py-1 text-xs">
+              <Badge tone="gain" size="md">
                 <Smartphone className="h-3.5 w-3.5" />
-                Orange Money & MTN MoMo • Cameroun
+                {t('landing.heroBadge')}
               </Badge>
 
               <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold leading-[1.06] text-[var(--text-primary)]">
-                Faites fructifier votre capital en toute{' '}
+                {t('landing.heroTitleStart')}
                 <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-blue-600 bg-clip-text text-transparent">
-                  simplicité.
+                  {t('landing.heroTitleHighlight')}
                 </span>
               </h1>
 
               <p className="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-xl">
-                Choisissez un contrat clair sur 48 jours, validez vos tâches quotidiennes en un
-                geste et suivez vos retraits Mobile Money en temps réel.
+                {t('landing.heroSubtitle')}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -190,22 +193,22 @@ export default function LandingPage() {
                   <Button size="lg">
                     {isAuthenticated
                       ? isAdmin
-                        ? 'Accéder à la console admin'
-                        : 'Accéder à mon espace'
-                      : 'Ouvrir un compte gratuit'}
+                        ? t('landing.heroCtaAuthAdmin')
+                        : t('landing.heroCtaAuthClient')
+                      : t('landing.heroCtaRegister')}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
                 {!isAuthenticated ? (
                   <Link to="/login">
                     <Button variant="secondary" size="lg">
-                      Se connecter
+                      {t('landing.heroCtaLogin')}
                     </Button>
                   </Link>
                 ) : (
                   <a href="#simulateur">
                     <Button variant="secondary" size="lg">
-                      Simuler mes gains
+                      {t('landing.heroCtaSim')}
                     </Button>
                   </a>
                 )}
@@ -213,9 +216,9 @@ export default function LandingPage() {
 
               <div className="pt-4 grid grid-cols-3 gap-3 max-w-lg">
                 {[
-                  { label: 'Ticket minimum', val: '3 000 FCFA' },
-                  { label: 'Cycle fixe', val: '48 jours' },
-                  { label: 'Retraits dès', val: minWithdrawalLabel },
+                  { label: t('landing.chipMinTicket'), val: '3 000 FCFA' },
+                  { label: t('landing.chipCycle'), val: t('common.days', { count: 48 }) },
+                  { label: t('landing.chipWithdrawFrom'), val: minWithdrawalLabel },
                 ].map((chip) => (
                   <div
                     key={chip.label}
@@ -242,10 +245,10 @@ export default function LandingPage() {
                 <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-subtle)]">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
-                      Simulateur interactif
+                      {t('landing.simEyebrow')}
                     </p>
                     <h2 className="mt-0.5 font-display text-xl font-bold text-[var(--text-primary)]">
-                      Estimez vos versements nets
+                      {t('landing.simTitle')}
                     </h2>
                   </div>
                   <div className="h-10 w-10 rounded-xl bg-[var(--brand-primary-soft)] flex items-center justify-center text-[var(--brand-primary)]">
@@ -287,7 +290,9 @@ export default function LandingPage() {
                 <div className="mt-5 wallet-hero-card p-5 space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs text-slate-300">Total reçu à l’échéance ({activePack.durationDays} jours)</p>
+                      <p className="text-xs text-slate-300">
+                        {t('landing.simTotalLabel', { days: activePack.durationDays })}
+                      </p>
                       <p className="mt-1 font-display text-3xl sm:text-4xl font-bold text-white">
                         <AnimatedFCFA value={activePack.totalExpectedReturn} />
                       </p>
@@ -300,13 +305,13 @@ export default function LandingPage() {
 
                   <div className="grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-xs">
                     <div>
-                      <span className="text-slate-300">Capital investi</span>
+                      <span className="text-slate-300">{t('landing.simInvested')}</span>
                       <p className="mt-0.5 font-display text-base font-semibold text-white">
                         <AnimatedFCFA value={activePack.price} />
                       </p>
                     </div>
                     <div>
-                      <span className="text-slate-300">Gain journalier</span>
+                      <span className="text-slate-300">{t('landing.simDaily')}</span>
                       <p className="mt-0.5 font-display text-base font-semibold text-emerald-300">
                         <AnimatedFCFA value={activePack.dailyReward} />
                       </p>
@@ -316,13 +321,13 @@ export default function LandingPage() {
 
                 <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
                   <div className="rounded-xl bg-[var(--brand-primary-soft)] border border-[var(--gain-border)] p-3">
-                    <span className="text-[var(--text-secondary)]">Gain net sur 48j</span>
+                    <span className="text-[var(--text-secondary)]">{t('landing.simNet48')}</span>
                     <p className="mt-0.5 font-display text-base font-bold text-[var(--gain)]">
                       +<AnimatedFCFA value={activeNetProfit} />
                     </p>
                   </div>
                   <div className="rounded-xl bg-[var(--brand-gold-soft)] border border-[var(--brand-gold-border)] p-3">
-                    <span className="text-[var(--text-secondary)]">Prime parrainage</span>
+                    <span className="text-[var(--text-secondary)]">{t('landing.simRefBonus')}</span>
                     <p className="mt-0.5 font-display text-base font-bold text-[var(--brand-gold)]">
                       +<AnimatedFCFA value={activePack.referralBonus} />
                     </p>
@@ -334,7 +339,7 @@ export default function LandingPage() {
                   className="mt-5 block"
                 >
                   <Button variant="gold" size="lg" className="w-full">
-                    Démarrer avec {activePack.name}
+                    {t('landing.simCta', { pack: activePack.name })}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
@@ -347,15 +352,14 @@ export default function LandingPage() {
         <section id="offres" className="py-16 sm:py-24 scroll-mt-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
-              <Badge tone="blue" className="px-3 py-1 text-xs">
-                Gamme de contrats
+              <Badge tone="blue" size="md">
+                {t('landing.offersBadge')}
               </Badge>
               <h2 className="mt-3 font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]">
-                Six formules claires et transparentes
+                {t('landing.offersTitle')}
               </h2>
               <p className="mt-2.5 text-sm sm:text-base text-[var(--text-secondary)]">
-                Chaque offre affiche directement le capital engagé, le versement journalier et le
-                montant total cumulé à la fin des 48 jours.
+                {t('landing.offersSubtitle')}
               </p>
             </div>
 
@@ -385,7 +389,7 @@ export default function LandingPage() {
                                 {pack.name}
                               </h3>
                               <p className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
-                                Contrat {pack.durationDays} jours
+                                {t('landing.packContractDays', { days: pack.durationDays })}
                               </p>
                             </div>
                           </div>
@@ -395,39 +399,45 @@ export default function LandingPage() {
                           className={`mt-5 rounded-2xl border p-4 ${packTheme.inset}`}
                         >
                           <p className="text-xs font-medium text-[var(--text-muted)]">
-                            Souscription
+                            {t('landing.packSubscription')}
                           </p>
                           <p className="mt-1 font-display text-3xl font-bold text-[var(--text-primary)] tabular-nums">
                             {formatFCFA(pack.price)}
                           </p>
                           <p className="mt-1 text-xs font-semibold text-[var(--gain)] tabular-nums">
-                            +{formatFCFA(netProfit)} de gain net sur {pack.durationDays} jours
+                            {t('landing.packNetOverDays', {
+                              amount: formatFCFA(netProfit),
+                              days: pack.durationDays,
+                            })}
                           </p>
                         </div>
 
                         <dl className="mt-5 space-y-3 text-sm">
                           <div className="flex items-center justify-between">
-                            <dt className="text-[var(--text-secondary)]">Gain journalier</dt>
+                            <dt className="text-[var(--text-secondary)]">{t('landing.packDaily')}</dt>
                             <dd className="font-semibold text-[var(--gain)] tabular-nums">
-                              {formatFCFA(pack.dailyReward)} / j
+                              {formatFCFA(pack.dailyReward)} {t('common.perDay')}
                             </dd>
                           </div>
                           <div className="flex items-center justify-between">
-                            <dt className="text-[var(--text-secondary)]">Total à l’échéance</dt>
+                            <dt className="text-[var(--text-secondary)]">{t('landing.packTotalMaturity')}</dt>
                             <dd className="font-bold text-[var(--text-primary)] tabular-nums">
                               {formatFCFA(pack.totalExpectedReturn)}
                             </dd>
                           </div>
                           <div className="flex items-center justify-between">
-                            <dt className="text-[var(--text-secondary)]">Validations</dt>
+                            <dt className="text-[var(--text-secondary)]">{t('landing.packValidations')}</dt>
                             <dd className="font-medium text-[var(--text-primary)] tabular-nums">
-                              {pack.dailyClicksRequired} / jour (pause {pack.clickCooldownHours}h)
+                              {t('landing.packValidationsValue', {
+                                clicks: pack.dailyClicksRequired,
+                                hours: pack.clickCooldownHours,
+                              })}
                             </dd>
                           </div>
                           <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
                             <dt className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
                               <Gift className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
-                              Prime parrainage
+                              {t('landing.packRefBonus')}
                             </dt>
                             <dd className="font-semibold text-[var(--brand-gold)] tabular-nums">
                               +{formatFCFA(pack.referralBonus)}
@@ -449,7 +459,7 @@ export default function LandingPage() {
                                 : 'hover:border-emerald-500 hover:text-[var(--brand-primary)]'
                             }`}
                           >
-                            Choisir {pack.name}
+                            {t('landing.packChoose', { pack: pack.name })}
                             <ArrowRight className="h-4 w-4" />
                           </Button>
                         </Link>
@@ -469,14 +479,14 @@ export default function LandingPage() {
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto">
-              <Badge tone="gold" className="px-3 py-1 text-xs">
-                Simple & rapide
+              <Badge tone="gold" size="md">
+                {t('landing.howBadge')}
               </Badge>
               <h2 className="mt-3 font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]">
-                Comment ça fonctionne ?
+                {t('landing.howTitle')}
               </h2>
               <p className="mt-2.5 text-sm sm:text-base text-[var(--text-secondary)]">
-                Un parcours fluide conçu pour être pris en main en moins de deux minutes sur mobile.
+                {t('landing.howSubtitle')}
               </p>
             </div>
 
@@ -486,22 +496,22 @@ export default function LandingPage() {
                   num: '01',
                   icon: Wallet,
                   color: 'bg-blue-50 text-blue-600 border-blue-200',
-                  title: 'Activez votre pack',
-                  text: 'Sélectionnez une ou plusieurs formules et confirmez par Orange Money ou MTN MoMo. L’activation est immédiate dès confirmation.',
+                  title: t('landing.step1Title'),
+                  text: t('landing.step1Text'),
                 },
                 {
                   num: '02',
                   icon: CalendarClock,
                   color: 'bg-emerald-50 text-emerald-600 border-emerald-200',
-                  title: 'Collectez 6 tâches par jour',
-                  text: 'Ouvrez votre centre de validations toutes les 4 heures et cliquez pour créditer instantanément votre portefeuille.',
+                  title: t('landing.step2Title'),
+                  text: t('landing.step2Text'),
                 },
                 {
                   num: '03',
                   icon: Smartphone,
                   color: 'bg-amber-50 text-amber-600 border-amber-200',
-                  title: 'Retirez sur OM / MoMo',
-                  text: `Dès ${minWithdrawalLabel}, transférez vos gains vers votre compte Orange Money ou MTN MoMo en toute simplicité.`,
+                  title: t('landing.step3Title'),
+                  text: t('landing.step3Text', { min: minWithdrawalLabel }),
                 },
               ].map((step, i) => {
                 const Icon = step.icon;
@@ -545,18 +555,21 @@ export default function LandingPage() {
               {[
                 {
                   icon: ShieldCheck,
-                  title: 'Transactions sécurisées',
-                  desc: 'Chaque crédit, bonus et retrait s’exécute dans une transaction base de données atomique et traçable.',
+                  title: t('landing.sec1Title'),
+                  desc: t('landing.sec1Desc'),
                 },
                 {
                   icon: Lock,
-                  title: 'Contrôle des bénéficiaires',
-                  desc: 'Vérification du nom complet du titulaire Mobile Money et suivi transparent des preuves de paiement.',
+                  title: t('landing.sec2Title'),
+                  desc: t('landing.sec2Desc'),
                 },
                 {
                   icon: CheckCircle2,
-                  title: 'Support & transparence',
-                  desc: `Règles de retrait lisibles (${minWithdrawalLabel} min., ${maxWithdrawalsPerDay} demandes/jour) et équipe administrateur joignable.`,
+                  title: t('landing.sec3Title'),
+                  desc: t('landing.sec3Desc', {
+                    min: minWithdrawalLabel,
+                    max: maxWithdrawalsPerDay,
+                  }),
                 },
               ].map((item) => {
                 const Icon = item.icon;
@@ -581,15 +594,15 @@ export default function LandingPage() {
             <div className="wallet-hero-card p-8 sm:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div className="max-w-xl">
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                  Prêt à ouvrir votre espace {siteName} ?
+                  {t('landing.finalTitle', { siteName })}
                 </h2>
                 <p className="mt-2 text-sm sm:text-base text-slate-200">
-                  Inscription en 30 secondes avec votre numéro Orange Money ou MTN MoMo.
+                  {t('landing.finalSubtitle')}
                 </p>
               </div>
               <Link to={isAuthenticated ? (isAdmin ? '/admin/dashboard' : '/dashboard') : '/register'}>
                 <Button variant="gold" size="lg" className="shrink-0">
-                  {isAuthenticated ? 'Ouvrir mon espace' : 'Créer mon compte'}
+                  {isAuthenticated ? t('landing.finalCtaAuth') : t('landing.finalCtaGuest')}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>

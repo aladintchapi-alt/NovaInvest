@@ -17,14 +17,17 @@ import api from '../api/axios.js';
 import BrandLogo from '../components/ui/BrandLogo.jsx';
 import Button from '../components/ui/Button.jsx';
 import Input from '../components/ui/Input.jsx';
+import LanguageToggle from '../components/ui/LanguageToggle.jsx';
 import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { useLanguage } from '../hooks/useLanguage.js';
 import { useSiteSettings } from '../hooks/useSiteSettings.js';
 import { getApiErrorMessage } from '../utils/format.js';
 
 export default function LoginPage() {
   const { login, enterDemoMode } = useAuth();
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
   const siteName = settings?.siteName || 'NovaInvest';
   const navigate = useNavigate();
   const location = useLocation();
@@ -71,7 +74,7 @@ export default function LoginPage() {
   async function handleSubmit(e) {
     e.preventDefault();
     if (!identifier.trim() || !password) {
-      toast.error('Veuillez renseigner vos identifiants.');
+      toast.error(t('login.toastMissing'));
       return;
     }
 
@@ -82,7 +85,7 @@ export default function LoginPage() {
         password,
       });
       setApiOffline(false);
-      toast.success(`Connexion confirmée, ${loggedUser.username}`);
+      toast.success(t('login.toastSuccess', { username: loggedUser.username }));
 
       if (loggedUser.role === 'ADMIN') {
         const target = requestedFrom?.startsWith('/admin') ? requestedFrom : '/admin/dashboard';
@@ -95,9 +98,9 @@ export default function LoginPage() {
     } catch (err) {
       if (!err?.response) {
         setApiOffline(true);
-        toast.error('Serveur backend injoignable sur http://localhost:5000/api.');
+        toast.error(t('login.toastOffline'));
       } else {
-        toast.error(getApiErrorMessage(err, 'Identifiants invalides.'));
+        toast.error(getApiErrorMessage(err, t('login.toastInvalid')));
       }
     } finally {
       setSubmitting(false);
@@ -106,7 +109,7 @@ export default function LoginPage() {
 
   function handleDemoPreview(role) {
     enterDemoMode(role);
-    toast.success(`Aperçu UI activé (Mode Démo ${role})`);
+    toast.success(t('login.toastDemo', { role }));
     navigate(role === 'ADMIN' ? '/admin/dashboard' : '/dashboard', { replace: true });
   }
 
@@ -129,18 +132,17 @@ export default function LoginPage() {
               <BrandLogo inverted />
             </Link>
             <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-emerald-200">
-              Espace sécurisé
+              {t('login.badge')}
             </span>
           </div>
 
           <div className="relative z-10 space-y-6 my-8">
             <div className="space-y-3">
               <h2 className="font-display text-3xl xl:text-4xl font-bold leading-tight text-white">
-                Votre portefeuille Mobile Money, clair et réactif.
+                {t('login.heroTitle')}
               </h2>
               <p className="text-sm xl:text-[15px] text-slate-200 leading-relaxed max-w-md">
-                Suivez vos contrats de 48 jours, validez vos 6 tâches quotidiennes et demandez vos
-                retraits Orange Money ou MTN MoMo en quelques secondes.
+                {t('login.heroSubtitle')}
               </p>
             </div>
 
@@ -148,18 +150,18 @@ export default function LoginPage() {
               {[
                 {
                   icon: ShieldCheck,
-                  title: 'Sécurité des opérations',
-                  desc: 'Transactions atomiques protégées par jeton JWT signé.',
+                  title: t('login.feat1Title'),
+                  desc: t('login.feat1Desc'),
                 },
                 {
                   icon: Smartphone,
-                  title: 'Orange Money & MTN MoMo',
-                  desc: 'Souscriptions et retraits rapides depuis votre mobile.',
+                  title: t('login.feat2Title'),
+                  desc: t('login.feat2Desc'),
                 },
                 {
                   icon: CheckCircle2,
-                  title: 'Suivi en temps réel',
-                  desc: 'Tableau de bord client clair et console de supervision dédiée.',
+                  title: t('login.feat3Title'),
+                  desc: t('login.feat3Desc'),
                 },
               ].map((item) => {
                 const Icon = item.icon;
@@ -185,34 +187,37 @@ export default function LoginPage() {
             <div className="grid grid-cols-3 gap-3 rounded-2xl border border-white/12 bg-black/20 p-3.5 text-center">
               <div>
                 <p className="font-display text-base font-bold text-white tabular-nums">3 000 F</p>
-                <p className="text-[11px] text-slate-300">Ticket minimum</p>
+                <p className="text-[11px] text-slate-300">{t('login.statTicket')}</p>
               </div>
               <div className="border-x border-white/12">
                 <p className="font-display text-base font-bold text-emerald-300 tabular-nums">
-                  48 jours
+                  {t('common.days', { count: 48 })}
                 </p>
-                <p className="text-[11px] text-slate-300">Cycle fixe</p>
+                <p className="text-[11px] text-slate-300">{t('login.statCycle')}</p>
               </div>
               <div>
                 <p className="font-display text-base font-bold text-amber-300">OM / MoMo</p>
-                <p className="text-[11px] text-slate-300">Règlements</p>
+                <p className="text-[11px] text-slate-300">{t('login.statPayouts')}</p>
               </div>
             </div>
-            <p className="text-xs text-slate-300">Support : support@novainvest.cm</p>
+            <p className="text-xs text-slate-300">{t('common.support')} : support@novainvest.cm</p>
           </div>
         </div>
 
-        {/* Right Form Panel (mobile intact, desktop cleanly integrated inside shell) */}
-        <div className="min-h-screen lg:min-h-0 lg:col-span-6 flex flex-col justify-between p-4 sm:p-8 lg:p-10 xl:p-12">
-          <div className="flex items-center justify-between max-w-md lg:max-w-none mx-auto w-full">
+        {/* Right Form Panel (mobile intact, desktop generously spaced inside shell) */}
+        <div className="min-h-screen lg:min-h-0 lg:col-span-6 flex flex-col justify-between p-5 sm:p-8 lg:px-12 lg:py-10 xl:px-14 xl:py-12">
+          <div className="flex items-center justify-between max-w-md lg:max-w-none mx-auto w-full gap-3">
             <Link
               to="/"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--brand-primary)] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Retour à l’accueil
+              {t('common.backHome')}
             </Link>
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <LanguageToggle compact size="sm" />
+              <ThemeToggle size="sm" />
+            </div>
           </div>
 
           <motion.div
@@ -225,44 +230,44 @@ export default function LoginPage() {
               <BrandLogo />
             </div>
 
-            <div className="fintech-card p-6 sm:p-8 lg:border-0 lg:shadow-none lg:bg-transparent lg:p-0">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-6 sm:p-8 lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none lg:p-0">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
-                  Accès sécurisé
+                  {t('login.eyebrow')}
                 </p>
                 <h1 className="mt-1.5 font-display text-3xl lg:text-[34px] font-bold text-[var(--text-primary)]">
-                  Connexion
+                  {t('login.title')}
                 </h1>
                 <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-                  Accédez à votre espace client ou à la console d’administration.
+                  {t('login.subtitle')}
                 </p>
               </div>
 
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                 <Input
                   id="login-identifier"
-                  label="Nom d'utilisateur ou téléphone"
+                  label={t('login.identifierLabel')}
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="677112233 ou username"
+                  placeholder={t('login.identifierPlaceholder')}
                   autoComplete="username"
                 />
 
                 <Input
                   id="login-password"
-                  label="Mot de passe"
+                  label={t('login.passwordLabel')}
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Votre mot de passe"
+                  placeholder={t('login.passwordPlaceholder')}
                   autoComplete="current-password"
                   rightSlot={
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-1"
-                      aria-label="Afficher ou masquer le mot de passe"
+                      aria-label={t('login.togglePasswordAria')}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -270,18 +275,18 @@ export default function LoginPage() {
                 />
 
                 <Button type="submit" loading={submitting} size="lg" className="w-full mt-2">
-                  {submitting ? 'Vérification...' : 'Se connecter'}
+                  {submitting ? t('login.submitting') : t('login.submit')}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </form>
 
               <p className="mt-6 border-t border-[var(--border-subtle)] pt-5 text-center text-xs text-[var(--text-secondary)]">
-                Pas encore de compte ?{' '}
+                {t('login.noAccount')}{' '}
                 <Link
                   to="/register"
                   className="font-semibold text-[var(--brand-primary)] hover:underline"
                 >
-                  Ouvrir un compte gratuit
+                  {t('login.openAccount')}
                 </Link>
               </p>
 
@@ -290,7 +295,7 @@ export default function LoginPage() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[var(--brand-gold)]">
                       <WifiOff className="h-4 w-4 shrink-0" />
-                      <span>API backend injoignable</span>
+                      <span>{t('common.apiUnreachable')}</span>
                     </div>
                     <button
                       type="button"
@@ -299,22 +304,18 @@ export default function LoginPage() {
                       className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
                       <RefreshCw className={`h-3 w-3 ${checkingHealth ? 'animate-spin' : ''}`} />
-                      Réessayer
+                      {t('common.retry')}
                     </button>
                   </div>
                   <p className="text-[11px] text-[var(--text-secondary)]">
-                    Vérifiez que{' '}
-                    <code className="font-semibold text-[var(--text-primary)]">npm run dev</code>{' '}
-                    tourne dans{' '}
-                    <code className="font-semibold text-[var(--text-primary)]">/backend</code> (port
-                    5000) ou ouvrez un aperçu UI :
+                    {t('login.offlineHint')}
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <Button size="sm" variant="secondary" onClick={() => handleDemoPreview('USER')}>
-                      Démo Client
+                      {t('login.demoClient')}
                     </Button>
                     <Button size="sm" variant="secondary" onClick={() => handleDemoPreview('ADMIN')}>
-                      Démo Admin
+                      {t('login.demoAdmin')}
                     </Button>
                   </div>
                 </div>
@@ -323,7 +324,7 @@ export default function LoginPage() {
           </motion.div>
 
           <div className="text-center text-[11px] text-[var(--text-muted)]">
-            Connexion protégée par jeton JWT • {siteName}
+            {t('login.footer', { siteName })}
           </div>
         </div>
       </div>

@@ -31,6 +31,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import { useTheme } from '../../hooks/useTheme.js';
 import { DEMO_ADMIN_DASHBOARD } from '../../utils/demoData.js';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
@@ -66,7 +67,9 @@ function ChartTooltip({ active, payload, label }) {
 
 export default function AdminDashboardPage() {
   const { isDemoMode } = useAuth();
+  const { settings } = useSiteSettings();
   const { isDark } = useTheme();
+  const isCustomAdmin = Boolean(settings?.customStyleAdmin);
   const [loading, setLoading] = useState(() => !isDemoMode);
   const [kpis, setKpis] = useState(() => (isDemoMode ? DEMO_ADMIN_DASHBOARD.kpis : null));
   const [series30d, setSeries30d] = useState(() =>
@@ -151,6 +154,7 @@ export default function AdminDashboardPage() {
       value: kpis?.totalUsers ?? 0,
       sub: `+${kpis?.newUsersToday ?? 0} aujourd’hui • ${kpis?.blockedUsers ?? 0} bloqué(s)`,
       icon: Users,
+      customClass: 'admin-kpi-blue',
       tint: 'bg-[var(--brand-secondary-soft)] text-[var(--brand-secondary)]',
     },
     {
@@ -158,6 +162,7 @@ export default function AdminDashboardPage() {
       value: kpis?.activeSubscribers ?? 0,
       sub: `${kpis?.activeSubscriptions ?? 0} actif(s) • ${kpis?.pendingSubscriptions ?? 0} en attente`,
       icon: UserCheck,
+      customClass: 'admin-kpi-emerald',
       valueClass: 'text-[var(--gain)]',
       tint: 'bg-[var(--gain-bg)] border border-[var(--gain-border)] text-[var(--gain)]',
     },
@@ -166,6 +171,7 @@ export default function AdminDashboardPage() {
       value: formatFCFA(kpis?.totalInvested),
       sub: `Flux net : ${formatFCFA(kpis?.netCashflow)}`,
       icon: TrendingUp,
+      customClass: 'admin-kpi-amber',
       valueClass: 'text-[var(--brand-gold)]',
       tint: 'bg-[var(--brand-gold-soft)] border border-[var(--brand-gold-border)] text-[var(--brand-gold)]',
     },
@@ -174,13 +180,15 @@ export default function AdminDashboardPage() {
       value: formatFCFA(kpis?.totalUserBalances),
       sub: 'Passif cumulé retirable',
       icon: Wallet,
-      tint: 'bg-[var(--bg-elevated)] text-[var(--text-primary)]',
+      customClass: 'admin-kpi-indigo',
+      tint: 'bg-indigo-500/12 text-indigo-600',
     },
     {
       label: 'Retraits en attente',
       value: formatFCFA(kpis?.pendingWithdrawalsAmount),
       sub: `${kpis?.pendingWithdrawalsCount ?? 0} demande(s) à traiter`,
       icon: Clock,
+      customClass: 'admin-kpi-amber',
       borderClass: 'border-[var(--brand-gold-border)]',
       subClass: 'text-[var(--brand-gold)] font-semibold',
       tint: 'bg-[var(--brand-gold-soft)] border border-[var(--brand-gold-border)] text-[var(--brand-gold)]',
@@ -190,6 +198,7 @@ export default function AdminDashboardPage() {
       value: formatFCFA(kpis?.approvedWithdrawalsAmount),
       sub: `${kpis?.approvedWithdrawalsCount ?? 0} règlement(s) approuvés`,
       icon: Banknote,
+      customClass: 'admin-kpi-emerald',
       valueClass: 'text-[var(--gain)]',
       tint: 'bg-[var(--gain-bg)] border border-[var(--gain-border)] text-[var(--gain)]',
     },
@@ -198,20 +207,28 @@ export default function AdminDashboardPage() {
       value: formatFCFA(kpis?.totalTaskRewards),
       sub: 'Crédits clics quotidiens',
       icon: Activity,
-      tint: 'bg-[var(--brand-secondary-soft)] text-[var(--brand-secondary)]',
+      customClass: 'admin-kpi-sky',
+      tint: 'bg-sky-500/12 text-sky-600',
     },
     {
       label: 'Bonus parrainage',
       value: formatFCFA(kpis?.totalReferralBonuses),
       sub: 'Primes d’introduction versées',
       icon: Gift,
-      tint: 'bg-purple-500/10 text-purple-600',
+      customClass: 'admin-kpi-violet',
+      tint: 'bg-violet-500/12 text-violet-600',
     },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
+      <div
+        className={`flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 ${
+          isCustomAdmin
+            ? 'admin-header-custom rounded-2xl p-5 sm:p-6'
+            : 'border-b border-[var(--border-subtle)] pb-6'
+        }`}
+      >
         <div>
           <Badge tone="blue">Supervision générale</Badge>
           <h1 className="mt-2.5 font-display text-3xl font-bold text-[var(--text-primary)]">
@@ -239,12 +256,15 @@ export default function AdminDashboardPage() {
 
       {/* 8 Executive KPIs */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {kpiCards.map(({ label, value, sub, icon: Icon, valueClass, subClass, borderClass, tint }) => (
-          <Card
-            key={label}
-            interactive
-            className={`p-5 flex items-start justify-between gap-3 ${borderClass || ''}`}
-          >
+        {kpiCards.map(
+          ({ label, value, sub, icon: Icon, valueClass, subClass, borderClass, customClass, tint }) => (
+            <Card
+              key={label}
+              interactive
+              className={`p-5 flex items-start justify-between gap-3 ${
+                isCustomAdmin ? customClass : ''
+              } ${borderClass || ''}`}
+            >
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[var(--text-secondary)]">{label}</p>
               <p
@@ -261,8 +281,9 @@ export default function AdminDashboardPage() {
             <div className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center ${tint}`}>
               <Icon className="h-4.5 w-4.5" />
             </div>
-          </Card>
-        ))}
+            </Card>
+          ),
+        )}
       </section>
 
       {/* Charts Row */}

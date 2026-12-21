@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '../api/axios.js';
+import { useLanguage } from '../hooks/useLanguage.js';
 import { DEFAULT_SITE_SETTINGS, SiteSettingsContext } from './siteSettingsContext.js';
 
 function normalizeSettings(raw) {
@@ -25,6 +26,7 @@ function normalizeSettings(raw) {
 }
 
 export function SiteSettingsProvider({ children }) {
+  const { t } = useLanguage();
   const [settings, setSettings] = useState(DEFAULT_SITE_SETTINGS);
   const [loading, setLoading] = useState(true);
 
@@ -65,13 +67,13 @@ export function SiteSettingsProvider({ children }) {
 
   useEffect(() => {
     const name = settings.siteName || 'NovaInvest';
-    document.title = `${name} — Placements Mobile Money & Rendements Quotidiens`;
+    document.title = t('common.documentTitle', { siteName: name });
 
     const iconLink = document.querySelector("link[rel='icon']");
     if (iconLink) {
       iconLink.href = settings.logoUrl || '/favicon.svg';
     }
-  }, [settings.siteName, settings.logoUrl]);
+  }, [settings.siteName, settings.logoUrl, t]);
 
   const value = useMemo(
     () => ({ settings, loading, refreshSettings, updateLocalSettings }),

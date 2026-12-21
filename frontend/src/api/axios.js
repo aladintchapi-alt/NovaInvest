@@ -2,8 +2,18 @@ import axios from 'axios';
 
 export const TOKEN_STORAGE_KEY = 'novainvest_token';
 
+const LOCAL_HOST_REGEX = /^(localhost|127\.0\.0\.1|\[::1\])$/;
+const configuredApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const pointsToLocalBackend = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\b/.test(
+  configuredApiUrl,
+);
+const isRemoteBrowser =
+  typeof window !== 'undefined' && !LOCAL_HOST_REGEX.test(window.location.hostname);
+
+const resolvedBaseURL = isRemoteBrowser && pointsToLocalBackend ? '/api' : configuredApiUrl;
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: resolvedBaseURL,
   timeout: 20000,
   headers: {
     'Content-Type': 'application/json',

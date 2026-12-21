@@ -9,7 +9,11 @@ import apiRoutes from './routes/index.js';
 
 const app = express();
 
+app.set('trust proxy', 1);
+
 const DEV_LOCAL_ORIGIN_REGEX = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+const DEV_NGROK_ORIGIN_REGEX =
+  /^https:\/\/[a-z0-9-]+\.(ngrok-free\.app|ngrok-free\.dev|ngrok\.app|ngrok\.io)$/;
 
 app.use(helmet());
 app.use(
@@ -17,7 +21,10 @@ app.use(
     origin(origin, callback) {
       if (!origin) return callback(null, true);
       if (origin === env.frontendUrl) return callback(null, true);
-      if (env.nodeEnv !== 'production' && DEV_LOCAL_ORIGIN_REGEX.test(origin)) {
+      if (
+        env.nodeEnv !== 'production' &&
+        (DEV_LOCAL_ORIGIN_REGEX.test(origin) || DEV_NGROK_ORIGIN_REGEX.test(origin))
+      ) {
         return callback(null, true);
       }
       return callback(new Error(`CORS origin denied: ${origin}`));

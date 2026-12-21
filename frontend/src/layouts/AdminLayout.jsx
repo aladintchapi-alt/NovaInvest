@@ -64,7 +64,7 @@ export default function AdminLayout() {
       data-custom-admin={isCustomAdmin ? 'true' : 'false'}
       className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]"
     >
-      {/* Desktop Sidebar */}
+      {/* Desktop Sidebar (always light in light mode; vividly accented when customized) */}
       <aside
         className={`hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:w-68 lg:flex-col border-r z-30 ${
           isCustomAdmin
@@ -72,19 +72,11 @@ export default function AdminLayout() {
             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
         }`}
       >
-        <div
-          className={`px-5 h-16 border-b flex items-center justify-between gap-2 ${
-            isCustomAdmin ? 'border-white/12' : 'border-[var(--border-subtle)]'
-          }`}
-        >
+        <div className="px-5 h-16 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
           <Link to="/admin/dashboard" className="hover:opacity-90 transition-opacity">
-            <BrandLogo inverted={isCustomAdmin} suffix="Admin" size="sm" />
+            <BrandLogo inverted={false} suffix="Admin" size="sm" />
           </Link>
-          <ThemeToggle
-            className={`h-9 w-9 ${
-              isCustomAdmin ? 'bg-white/10 border-white/15 text-white hover:bg-white/20' : ''
-            }`}
-          />
+          <ThemeToggle size="sm" />
         </div>
 
         <div className="px-4 pt-4 pb-3">
@@ -95,22 +87,14 @@ export default function AdminLayout() {
                 : 'border border-[var(--border-subtle)] bg-[var(--brand-secondary-soft)]'
             }`}
           >
-            <div className="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-display font-bold text-sm flex items-center justify-center shadow-sm">
+            <div className="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 text-white font-display font-bold text-sm flex items-center justify-center shadow-sm">
               {(user?.username || 'A').charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <p
-                className={`text-[10px] font-bold uppercase tracking-wider ${
-                  isCustomAdmin ? 'text-emerald-300' : 'text-[var(--brand-secondary)]'
-                }`}
-              >
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--brand-secondary)]">
                 Superviseur
               </p>
-              <p
-                className={`truncate text-sm font-bold ${
-                  isCustomAdmin ? 'text-white' : 'text-[var(--text-primary)]'
-                }`}
-              >
+              <p className="truncate text-sm font-bold text-[var(--text-primary)]">
                 {user?.username}
               </p>
             </div>
@@ -122,7 +106,7 @@ export default function AdminLayout() {
             <div key={group.title} className="space-y-1">
               <p
                 className={`px-3.5 text-[10px] font-bold uppercase tracking-wider ${
-                  isCustomAdmin ? 'text-blue-200/70' : 'text-[var(--text-muted)]'
+                  isCustomAdmin ? 'text-blue-600/80' : 'text-[var(--text-muted)]'
                 }`}
               >
                 {group.title}
@@ -151,18 +135,10 @@ export default function AdminLayout() {
           ))}
         </nav>
 
-        <div
-          className={`p-4 border-t space-y-2 ${
-            isCustomAdmin ? 'border-white/12' : 'border-[var(--border-subtle)]'
-          }`}
-        >
+        <div className="p-4 border-t border-[var(--border-subtle)] space-y-2">
           <Link
             to="/"
-            className={`flex w-full items-center justify-center gap-2 rounded-xl border min-h-[42px] px-4 text-xs font-semibold transition-colors ${
-              isCustomAdmin
-                ? 'border-white/15 bg-white/8 text-slate-200 hover:bg-white/15 hover:text-white'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
-            }`}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] min-h-[42px] px-4 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--brand-secondary)] hover:border-blue-300 hover:bg-[var(--brand-secondary-soft)] transition-colors"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             Site public
@@ -170,11 +146,7 @@ export default function AdminLayout() {
           <button
             type="button"
             onClick={handleLogout}
-            className={`flex w-full items-center justify-center gap-2 rounded-xl border min-h-[42px] px-4 text-xs font-semibold transition-colors cursor-pointer ${
-              isCustomAdmin
-                ? 'border-rose-400/30 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--loss)] hover:border-[var(--loss-border)] hover:bg-[var(--loss-bg)]'
-            }`}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] min-h-[42px] px-4 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--loss)] hover:border-[var(--loss-border)] hover:bg-[var(--loss-bg)] transition-colors cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             Déconnexion
@@ -192,21 +164,13 @@ export default function AdminLayout() {
       >
         <div className="flex items-center justify-between px-4 h-15 gap-2">
           <Link to="/admin/dashboard">
-            <BrandLogo inverted={isCustomAdmin} suffix="Admin" size="sm" />
+            <BrandLogo inverted={false} suffix="Admin" size="sm" />
           </Link>
           <div className="flex items-center gap-1.5">
-            <ThemeToggle
-              className={`h-9 w-9 ${
-                isCustomAdmin ? 'bg-white/10 border-white/15 text-white hover:bg-white/20' : ''
-              }`}
-            />
+            <ThemeToggle size="sm" />
             <Link
               to="/"
-              className={`inline-flex h-9 items-center rounded-xl border px-3 text-xs font-semibold ${
-                isCustomAdmin
-                  ? 'border-white/15 bg-white/10 text-white'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-              }`}
+              className="inline-flex h-9 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)]"
             >
               Site
             </Link>
@@ -214,11 +178,7 @@ export default function AdminLayout() {
               type="button"
               onClick={handleLogout}
               aria-label="Déconnexion"
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border cursor-pointer ${
-                isCustomAdmin
-                  ? 'border-white/15 bg-white/10 text-rose-200'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--loss)]'
-              }`}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--loss)] cursor-pointer"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -234,13 +194,11 @@ export default function AdminLayout() {
               to={to}
               className={({ isActive }) =>
                 `shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-[36px] text-xs font-semibold border transition-all ${
-                  isCustomAdmin
-                    ? isActive
-                      ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm'
-                      : 'bg-white/8 text-slate-200 border-white/15'
-                    : isActive
-                      ? 'bg-[var(--brand-secondary)] text-white border-[var(--brand-secondary)] shadow-sm'
-                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                  isActive
+                    ? isCustomAdmin
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-transparent shadow-sm'
+                      : 'bg-[var(--brand-secondary)] text-white border-[var(--brand-secondary)] shadow-sm'
+                    : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                 }`
               }
             >

@@ -25,6 +25,7 @@ import Input from '../../components/ui/Input.jsx';
 import OperatorLogo from '../../components/ui/OperatorLogo.jsx';
 import PackIcon from '../../components/ui/PackIcon.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useLanguage } from '../../hooks/useLanguage.js';
 import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import {
   formatFCFA,
@@ -38,6 +39,7 @@ import { getPackCardClasses } from '../../utils/packTheme.js';
 export default function PacksPage() {
   const { user, isDemoMode, refreshUser } = useAuth();
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [packs, setPacks] = useState(() => (isDemoMode ? REFERENCE_PACKS : []));
@@ -78,9 +80,7 @@ export default function PacksPage() {
         if (!active) return;
         setPacks(REFERENCE_PACKS);
         setUsingFallback(true);
-        toast.error(
-          getApiErrorMessage(err, 'Catalogue hors ligne : affichage des offres de référence.'),
-        );
+        toast.error(getApiErrorMessage(err, t('packs.toastFallback')));
       } finally {
         if (active) setLoading(false);
       }
@@ -90,7 +90,7 @@ export default function PacksPage() {
     return () => {
       active = false;
     };
-  }, [isDemoMode]);
+  }, [isDemoMode, t]);
 
   const stopPolling = useCallback(() => {
     if (pollIntervalRef.current) {
@@ -103,7 +103,7 @@ export default function PacksPage() {
 
   function openSubscribeModal(pack) {
     if (usingFallback || isDemoMode) {
-      toast.error('Serveur backend requis pour initier un paiement Mobile Money.');
+      toast.error(t('packs.toastNeedBackend'));
       return;
     }
     setSelectedPack(pack);
@@ -131,18 +131,18 @@ export default function PacksPage() {
             stopPolling();
             setPendingCheckout((prev) => (prev ? { ...prev, status: 'ACTIVE' } : prev));
             await refreshUser();
-            toast.success('Paiement confirmé. Votre contrat est actif.');
+            toast.success(t('packs.toastConfirmed'));
           } else if (sub.status === 'CANCELLED') {
             stopPolling();
             setPendingCheckout((prev) => (prev ? { ...prev, status: 'CANCELLED' } : prev));
-            toast.error('Le paiement a échoué ou a été annulé.');
+            toast.error(t('packs.toastFailed'));
           }
         } catch {
           // Keep polling quietly
         }
       }, 3000);
     },
-    [refreshUser, stopPolling],
+    [refreshUser, stopPolling, t],
   );
 
   async function handleInitiatePayment(e) {
@@ -150,7 +150,7 @@ export default function PacksPage() {
     if (!selectedPack) return;
 
     if (!isValidCameroonPhone(phone)) {
-      toast.error('Numéro Mobile Money invalide.');
+      toast.error(t('packs.toastInvalidPhone'));
       return;
     }
 
@@ -174,7 +174,7 @@ export default function PacksPage() {
 
       startPollingStatus(subscription.id);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, "Erreur lors de l'initiation du paiement."));
+      toast.error(getApiErrorMessage(err, t('packs.toastInitError')));
     } finally {
       setSubmitting(false);
     }
@@ -195,14 +195,14 @@ export default function PacksPage() {
         stopPolling();
         setPendingCheckout((prev) => (prev ? { ...prev, status: 'ACTIVE' } : prev));
         await refreshUser();
-        toast.success('Paiement SANDBOX confirmé.');
+        toast.success(t('packs.toastSandboxOk'));
       } else {
         stopPolling();
         setPendingCheckout((prev) => (prev ? { ...prev, status: 'CANCELLED' } : prev));
-        toast.error('Paiement SANDBOX annulé.');
+        toast.error(t('packs.toastSandboxFail'));
       }
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Échec de la simulation.'));
+      toast.error(getApiErrorMessage(err, t('packs.toastSimError')));
     } finally {
       setSimulating(false);
     }
@@ -212,18 +212,18 @@ export default function PacksPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <Badge tone="blue">Contrats à terme • 48 jours</Badge>
+          <Badge tone="blue">{t('packs.badge')}</Badge>
           <h1 className="mt-2.5 font-display text-3xl font-bold text-[var(--text-primary)]">
-            Offres & Packs d’investissement
+            {t('packs.title')}
           </h1>
           <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-            Activez un ou plusieurs packs simultanément (doublons autorisés) via Mobile Money.
+            {t('packs.subtitle')}
           </p>
         </div>
 
         <Badge tone={aggregator === 'SANDBOX' ? 'gold' : 'gain'}>
           <Smartphone className="h-3.5 w-3.5" />
-          Passerelle : {aggregator}
+          {t('packs.gateway', { name: aggregator })}
         </Badge>
       </div>
 
@@ -233,9 +233,10 @@ export default function PacksPage() {
           <Info className="h-4 w-4" />
         </span>
         <p className="text-[var(--text-secondary)] leading-relaxed">
-          <strong className="text-[var(--text-primary)] font-semibold">Parrainage :</strong> la
-          prime associée au pack (de 500 FCFA à 7 000 FCFA) est versée au parrain uniquement lorsque
-          le filleul s’inscrit et valide son premier contrat.
+          <strong className="text-[var(--text-primary)] font-semibold">
+            {t('packs.refNoticeTitle')}
+          </strong>{' '}
+          {t('packs.refNoticeBody')}
         </p>
       </div>
 
@@ -273,7 +274,7 @@ export default function PacksPage() {
                           </h2>
                           <p className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-muted)] tabular-nums">
                             <CalendarClock className="h-3.5 w-3.5" />
-                            {pack.durationDays} jours
+                            {t('common.days', { count: pack.durationDays })}
                           </p>
                         </div>
                       </div>
@@ -281,41 +282,44 @@ export default function PacksPage() {
 
                     <div className={`mt-5 rounded-2xl border p-4 ${packTheme.inset}`}>
                       <p className="text-xs font-medium text-[var(--text-secondary)]">
-                        Capital engagé
+                        {t('packs.capitalLabel')}
                       </p>
                       <p className="mt-0.5 font-display text-3xl font-bold text-[var(--text-primary)] tabular-nums">
                         {formatFCFA(pack.price)}
                       </p>
                       <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--gain)] tabular-nums">
-                        +{formatFCFA(netProfit)} de gain net sur le cycle
+                        {t('packs.netProfit', { amount: formatFCFA(netProfit) })}
                       </p>
                     </div>
 
                     <dl className="mt-5 space-y-3 text-sm">
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-[var(--text-secondary)]">Gain journalier</dt>
+                        <dt className="text-[var(--text-secondary)]">{t('packs.dailyReward')}</dt>
                         <dd className="font-bold text-[var(--gain)] tabular-nums">
-                          {formatFCFA(pack.dailyReward)} / jour
+                          {formatFCFA(pack.dailyReward)} {t('common.perDayFull')}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <dt className="text-[var(--text-secondary)]">
-                          Total à terme ({pack.durationDays}j)
+                          {t('packs.totalMaturity', { days: pack.durationDays })}
                         </dt>
                         <dd className="font-bold text-[var(--text-primary)] tabular-nums">
                           {formatFCFA(pack.totalExpectedReturn)}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-[var(--text-secondary)]">Validations</dt>
+                        <dt className="text-[var(--text-secondary)]">{t('packs.validations')}</dt>
                         <dd className="font-medium text-[var(--text-primary)] tabular-nums">
-                          {pack.dailyClicksRequired} / jour (délai {pack.clickCooldownHours}h)
+                          {t('packs.validationsValue', {
+                            clicks: pack.dailyClicksRequired,
+                            hours: pack.clickCooldownHours,
+                          })}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
                         <dt className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
                           <Gift className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
-                          Prime parrainage
+                          {t('packs.refBonus')}
                         </dt>
                         <dd className="font-bold text-[var(--brand-gold)] tabular-nums">
                           {formatFCFA(pack.referralBonus)}
@@ -330,7 +334,7 @@ export default function PacksPage() {
                       className={`w-full ${packTheme.button}`}
                       size="lg"
                     >
-                      Souscrire à {pack.name}
+                      {t('packs.subscribeBtn', { pack: pack.name })}
                       <ArrowRight className="h-4 w-4" />
                     </Button>
                   </div>
@@ -361,13 +365,13 @@ export default function PacksPage() {
                 <button
                   type="button"
                   onClick={closeModal}
-                  aria-label="Fermer"
+                  aria-label={t('common.close')}
                   className="absolute right-4 top-4 rounded-xl p-2 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                 >
                   <X className="h-5 w-5" />
                 </button>
 
-                <Badge tone="blue">Règlement Mobile Money</Badge>
+                <Badge tone="blue">{t('packs.modalBadge')}</Badge>
                 <div className="mt-3 flex items-center gap-3">
                   <PackIcon pack={selectedPack} size="sm" />
                   <div>
@@ -375,7 +379,7 @@ export default function PacksPage() {
                       {selectedPack.name}
                     </h3>
                     <p className="text-sm text-[var(--text-secondary)] tabular-nums">
-                      Montant à régler :{' '}
+                      {t('packs.modalAmount')}{' '}
                       <strong className="text-[var(--text-primary)] font-bold">
                         {formatFCFA(selectedPack.price)}
                       </strong>
@@ -387,7 +391,7 @@ export default function PacksPage() {
                   <form onSubmit={handleInitiatePayment} className="mt-6 space-y-4">
                     <div>
                       <span className="block text-xs font-semibold text-[var(--text-primary)] mb-2">
-                        Choisissez votre opérateur
+                        {t('packs.chooseOperator')}
                       </span>
                       <div className="grid grid-cols-2 gap-3">
                         <button
@@ -402,7 +406,7 @@ export default function PacksPage() {
                           <OperatorLogo operator="ORANGE_MONEY" size="md" />
                           <div className="min-w-0">
                             <span className="block text-xs font-bold leading-tight truncate">
-                              Orange Money
+                              {t('common.orangeMoney')}
                             </span>
                             <span className="block text-[11px] text-[var(--text-muted)]">
                               #150#
@@ -427,7 +431,7 @@ export default function PacksPage() {
                           <OperatorLogo operator="MTN_MOMO" size="md" />
                           <div className="min-w-0">
                             <span className="block text-xs font-bold leading-tight truncate">
-                              MTN MoMo
+                              {t('common.mtnMomo')}
                             </span>
                             <span className="block text-[11px] text-[var(--text-muted)]">
                               *126#
@@ -444,7 +448,7 @@ export default function PacksPage() {
 
                     <Input
                       id="pay-phone"
-                      label="Numéro payeur"
+                      label={t('packs.payerPhone')}
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
@@ -455,7 +459,7 @@ export default function PacksPage() {
                     <div className="rounded-xl border border-[var(--gain-border)] bg-[var(--gain-bg)] p-3 text-xs text-[var(--text-primary)] flex items-start gap-2.5">
                       <ShieldCheck className="h-4 w-4 text-[var(--gain)] shrink-0 mt-0.5" />
                       <span>
-                        Contrat de {selectedPack.durationDays} jours • Gain journalier :{' '}
+                        {t('packs.contractSummary', { days: selectedPack.durationDays })}{' '}
                         <strong className="font-bold">
                           {formatFCFA(selectedPack.dailyReward)}
                         </strong>
@@ -464,7 +468,7 @@ export default function PacksPage() {
                     </div>
 
                     <Button type="submit" loading={submitting} size="lg" className="w-full">
-                      {submitting ? 'Initialisation...' : 'Initier le paiement'}
+                      {submitting ? t('packs.initiating') : t('packs.initiateBtn')}
                     </Button>
                   </form>
                 ) : (
@@ -474,22 +478,22 @@ export default function PacksPage() {
                         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 text-center">
                           <Loader2 className="mx-auto h-7 w-7 animate-spin text-[var(--brand-primary)]" />
                           <p className="mt-3 text-sm font-bold text-[var(--text-primary)]">
-                            En attente de confirmation USSD
+                            {t('packs.ussdTitle')}
                           </p>
                           <p className="mt-1 text-xs text-[var(--text-secondary)]">
                             {pendingCheckout.operator === 'ORANGE_MONEY'
-                              ? 'Confirmez la requête sur votre téléphone (#150#).'
-                              : 'Confirmez la requête sur votre téléphone (*126#).'}
+                              ? t('packs.ussdOM')
+                              : t('packs.ussdMTN')}
                           </p>
                           <p className="mt-2 text-[11px] font-mono text-[var(--text-muted)]">
-                            Réf : {pendingCheckout.externalRef}
+                            {t('packs.refPrefix')} {pendingCheckout.externalRef}
                           </p>
                         </div>
 
                         {pendingCheckout.provider === 'SANDBOX' && (
                           <div className="rounded-2xl border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] p-4 space-y-3">
                             <p className="text-xs font-bold text-[var(--brand-gold)]">
-                              Mode SANDBOX — Simulation webhook
+                              {t('packs.sandboxTitle')}
                             </p>
                             <div className="grid grid-cols-2 gap-2.5">
                               <Button
@@ -498,7 +502,7 @@ export default function PacksPage() {
                                 disabled={simulating}
                                 onClick={() => handleSimulateSandbox('SUCCESS')}
                               >
-                                Simuler succès
+                                {t('packs.simSuccess')}
                               </Button>
                               <Button
                                 size="sm"
@@ -506,7 +510,7 @@ export default function PacksPage() {
                                 disabled={simulating}
                                 onClick={() => handleSimulateSandbox('FAILED')}
                               >
-                                Simuler échec
+                                {t('packs.simFail')}
                               </Button>
                             </div>
                           </div>
@@ -518,10 +522,10 @@ export default function PacksPage() {
                       <div className="rounded-2xl border border-[var(--gain-border)] bg-[var(--gain-bg)] p-5 text-center space-y-3">
                         <CheckCircle2 className="mx-auto h-9 w-9 text-[var(--gain)]" />
                         <h4 className="font-display text-xl font-bold text-[var(--text-primary)]">
-                          Contrat activé !
+                          {t('packs.activatedTitle')}
                         </h4>
                         <p className="text-xs text-[var(--text-secondary)]">
-                          Vos 6 validations quotidiennes sont immédiatement disponibles.
+                          {t('packs.activatedDesc')}
                         </p>
                         <Button
                           className="w-full"
@@ -530,7 +534,7 @@ export default function PacksPage() {
                             navigate('/tasks');
                           }}
                         >
-                          Accéder à mes tâches
+                          {t('packs.goTasks')}
                           <ArrowRight className="h-4 w-4" />
                         </Button>
                       </div>
@@ -540,24 +544,24 @@ export default function PacksPage() {
                       <div className="rounded-2xl border border-[var(--loss-border)] bg-[var(--loss-bg)] p-5 text-center space-y-3">
                         <XCircle className="mx-auto h-9 w-9 text-[var(--loss)]" />
                         <h4 className="font-display text-xl font-bold text-[var(--text-primary)]">
-                          Paiement annulé
+                          {t('packs.cancelledTitle')}
                         </h4>
                         <p className="text-xs text-[var(--text-secondary)]">
-                          La transaction n’a pas abouti. Aucun contrat n’a été activé.
+                          {t('packs.cancelledDesc')}
                         </p>
                         <Button
                           variant="secondary"
                           className="w-full"
                           onClick={() => setPendingCheckout(null)}
                         >
-                          Réessayer
+                          {t('common.retry')}
                         </Button>
                       </div>
                     )}
 
                     <div className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--text-muted)]">
                       <Clock className="h-3.5 w-3.5" />
-                      <span>Vérification automatique toutes les 3 secondes</span>
+                      <span>{t('packs.autoCheck')}</span>
                     </div>
                   </div>
                 )}

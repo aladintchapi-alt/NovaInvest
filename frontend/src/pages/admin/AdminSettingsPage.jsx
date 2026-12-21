@@ -18,6 +18,7 @@ import api from '../../api/axios.js';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { useSiteSettings } from '../../hooks/useSiteSettings.js';
@@ -52,6 +53,7 @@ export default function AdminSettingsPage() {
   const [removeLogo, setRemoveLogo] = useState(false);
   const [logoPreview, setLogoPreview] = useState(null);
   const [integrations, setIntegrations] = useState(null);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -129,13 +131,16 @@ export default function AdminSettingsPage() {
     setRemoveLogo(true);
   }
 
-  async function handleSave(e) {
+  function handleSave(e) {
     e.preventDefault();
     if (siteName.trim().length < 2) {
       toast.error('Le nom de la plateforme doit contenir au moins 2 caractères.');
       return;
     }
+    setConfirmSaveOpen(true);
+  }
 
+  async function executeSaveSettings() {
     setSaving(true);
     try {
       const fd = new FormData();
@@ -176,6 +181,7 @@ export default function AdminSettingsPage() {
 
       // Apply immediately across Client, Public, Auth, and Admin views
       updateLocalSettings(saved);
+      setConfirmSaveOpen(false);
       toast.success('Paramètres globaux enregistrés et appliqués en direct.');
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Impossible de sauvegarder les paramètres.'));
@@ -390,7 +396,7 @@ export default function AdminSettingsPage() {
             {
               id: 'admin',
               label: 'Admin uniquement',
-              desc: 'Console enrichie bleu nuit',
+              desc: 'Console claire & colorée',
               client: false,
               admin: true,
             },
@@ -462,7 +468,7 @@ export default function AdminSettingsPage() {
                 Console Admin enrichie
               </p>
               <p className="text-xs text-[var(--text-secondary)]">
-                Sidebar bleu nuit exécutif, fond minéral contrasté et cartes de packs teintées.
+                Sidebar claire colorée, KPIs vibrants et cartes de packs teintées.
               </p>
             </div>
             <input
@@ -632,6 +638,40 @@ export default function AdminSettingsPage() {
           </Button>
         </div>
       </Card>
+
+      <ConfirmModal
+        open={confirmSaveOpen}
+        tone={maintenanceMode ? 'warning' : 'info'}
+        title="Enregistrer les paramètres globaux ?"
+        description={
+          maintenanceMode
+            ? 'Attention : le mode Maintenance est activé et bloquera les opérations clients.'
+            : 'Les modifications seront appliquées immédiatement sur toute la plateforme.'
+        }
+        details={[
+          { label: 'Nom plateforme', value: siteName.trim() },
+          { label: 'Mode Maintenance', value: maintenanceMode ? 'Activé' : 'Désactivé' },
+          {
+            label: 'Personnalisation',
+            value:
+              customStyleClient && customStyleAdmin
+                ? 'Client & Admin'
+                : customStyleClient
+                  ? 'Client uniquement'
+                  : customStyleAdmin
+                    ? 'Admin uniquement'
+                    : 'Standard',
+          },
+          { label: 'Agrégateur', value: paymentAggregator },
+          { label: 'Retrait minimum', value: `${minWithdrawal} FCFA` },
+        ]}
+        confirmLabel="Enregistrer"
+        loading={saving}
+        onConfirm={executeSaveSettings}
+        onCancel={() => {
+          if (!saving) setConfirmSaveOpen(false);
+        }}
+      />
     </form>
   );
 }

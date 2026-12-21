@@ -102,26 +102,28 @@
   font-variant-numeric: tabular-nums;
 }
 
-.fintech-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  box-shadow: var(--shadow-card);
-  transition: background-color 0.2s var(--ease-premium), border-color 0.2s var(--ease-premium),
-    box-shadow 0.2s var(--ease-premium), transform 0.2s var(--ease-premium);
-}
+@layer components {
+  .fintech-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    transition: background-color 0.2s var(--ease-premium), border-color 0.2s var(--ease-premium),
+      box-shadow 0.2s var(--ease-premium), transform 0.2s var(--ease-premium);
+  }
 
-.fintech-card-interactive:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-card-hover);
-  transform: translateY(-2px);
-}
+  .fintech-card-interactive:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-2px);
+  }
 
-.wallet-hero-card {
-  background: linear-gradient(135deg, #0f172a 0%, #172e54 55%, #065f46 100%);
-  color: #ffffff;
-  border-radius: 20px;
-  box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.45);
+  .wallet-hero-card {
+    background: linear-gradient(135deg, #0f172a 0%, #172e54 55%, #065f46 100%);
+    color: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.45);
+  }
 }
 
 .btn-sheen {
@@ -234,39 +236,126 @@
 }
 
 .admin-sidebar-custom {
-  background: linear-gradient(180deg, #0f172a 0%, #13213c 60%, #0f1c33 100%);
-  border-color: rgba(148, 163, 184, 0.18);
-  color: #f8fafc;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f6ff 55%, #eefaf6 100%);
+  border-color: #d0def2;
+  color: #0f172a;
 }
 
 .admin-mobile-header-custom {
-  background: linear-gradient(90deg, #0f172a 0%, #152645 100%);
-  border-color: rgba(148, 163, 184, 0.18);
-  color: #f8fafc;
+  background: rgba(248, 251, 255, 0.96);
+  border-color: #d0def2;
+  color: #0f172a;
 }
 
 .admin-nav-custom-active {
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.28) 0%, rgba(16, 185, 129, 0.18) 100%);
-  border: 1px solid rgba(96, 165, 250, 0.35);
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  border: 1px solid transparent;
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.45);
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55);
 }
 
 .admin-nav-custom-idle {
-  color: rgba(203, 213, 225, 0.85);
+  color: #334155;
   border: 1px solid transparent;
   font-weight: 500;
 }
 
 .admin-nav-custom-idle:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  background-color: rgba(37, 99, 235, 0.08);
+  color: #1d4ed8;
 }
 
 .admin-supervisor-custom {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: linear-gradient(135deg, #eff6ff 0%, #ecfdf5 100%);
+  border: 1px solid #bfdbfe;
+}
+
+[data-theme="dark"] .admin-sidebar-custom {
+  background: linear-gradient(180deg, #0f1a2d 0%, #12213a 58%, #0e1e2b 100%);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .admin-mobile-header-custom {
+  background: rgba(15, 26, 45, 0.96);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .admin-nav-custom-idle {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .admin-nav-custom-idle:hover {
+  background-color: rgba(59, 130, 246, 0.16);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .admin-supervisor-custom {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.18) 0%, rgba(16, 185, 129, 0.16) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.3);
+}
+
+/* Admin custom vibrant KPI pastel cards */
+.admin-kpi-blue {
+  background: linear-gradient(145deg, #eff6ff 0%, #f8fbff 55%, #dbeafe 100%);
+  border-color: rgba(37, 99, 235, 0.24);
+}
+.admin-kpi-emerald {
+  background: linear-gradient(145deg, #ecfdf5 0%, #f7fefb 55%, #d1fae5 100%);
+  border-color: rgba(5, 150, 105, 0.26);
+}
+.admin-kpi-amber {
+  background: linear-gradient(145deg, #fffbeb 0%, #fffdf4 55%, #fef3c7 100%);
+  border-color: rgba(217, 119, 6, 0.28);
+}
+.admin-kpi-indigo {
+  background: linear-gradient(145deg, #eef2ff 0%, #f7f8ff 55%, #e0e7ff 100%);
+  border-color: rgba(79, 70, 229, 0.24);
+}
+.admin-kpi-sky {
+  background: linear-gradient(145deg, #f0f9ff 0%, #f7fcff 55%, #e0f2fe 100%);
+  border-color: rgba(2, 132, 199, 0.24);
+}
+.admin-kpi-violet {
+  background: linear-gradient(145deg, #f5f3ff 0%, #faf9ff 55%, #ede9fe 100%);
+  border-color: rgba(124, 58, 237, 0.24);
+}
+
+[data-theme="dark"] .admin-kpi-blue {
+  background: linear-gradient(145deg, rgba(30, 64, 175, 0.28) 0%, #101a2a 100%);
+  border-color: rgba(59, 130, 246, 0.34);
+}
+[data-theme="dark"] .admin-kpi-emerald {
+  background: linear-gradient(145deg, rgba(6, 95, 70, 0.3) 0%, #101a2a 100%);
+  border-color: rgba(16, 185, 129, 0.34);
+}
+[data-theme="dark"] .admin-kpi-amber {
+  background: linear-gradient(145deg, rgba(146, 64, 14, 0.28) 0%, #101a2a 100%);
+  border-color: rgba(245, 158, 11, 0.34);
+}
+[data-theme="dark"] .admin-kpi-indigo {
+  background: linear-gradient(145deg, rgba(55, 48, 163, 0.28) 0%, #101a2a 100%);
+  border-color: rgba(99, 102, 241, 0.34);
+}
+[data-theme="dark"] .admin-kpi-sky {
+  background: linear-gradient(145deg, rgba(7, 89, 133, 0.3) 0%, #101a2a 100%);
+  border-color: rgba(14, 165, 233, 0.34);
+}
+[data-theme="dark"] .admin-kpi-violet {
+  background: linear-gradient(145deg, rgba(91, 33, 182, 0.28) 0%, #101a2a 100%);
+  border-color: rgba(139, 92, 246, 0.34);
+}
+
+.admin-header-custom {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(16, 185, 129, 0.08) 100%);
+  border: 1px solid #d0def2;
+}
+
+[data-theme="dark"] .admin-header-custom {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.16) 0%, rgba(16, 185, 129, 0.12) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.25);
 }
 
 /* Full-card tier palettes (applied when customization mode is enabled) */

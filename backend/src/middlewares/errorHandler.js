@@ -44,11 +44,11 @@ export function errorHandler(err, _req, res, _next) {
   } else if (err instanceof ZodError) {
     statusCode = 400;
     code = 'VALIDATION_ERROR';
-    message = 'Invalid request payload.';
     details = err.issues.map((issue) => ({
       path: issue.path.join('.'),
       message: issue.message,
     }));
+    message = details[0]?.message || 'Invalid request payload.';
   } else if (err?.code === 'P2002') {
     statusCode = 409;
     code = 'UNIQUE_CONSTRAINT';

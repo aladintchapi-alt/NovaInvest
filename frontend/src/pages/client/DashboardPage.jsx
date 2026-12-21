@@ -20,6 +20,7 @@ import Card from '../../components/ui/Card.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import PackIcon from '../../components/ui/PackIcon.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useLanguage } from '../../hooks/useLanguage.js';
 import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import { DEMO_TASK_PACKS, DEMO_TRANSACTIONS } from '../../utils/demoData.js';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
@@ -41,24 +42,26 @@ function AnimatedBalance({ value }) {
   return <span className="tabular-nums">{formatFCFA(displayValue)}</span>;
 }
 
-const TX_TYPE_LABELS = {
-  DEPOSIT: 'Souscription pack',
-  TASK_REWARD: 'Gain validation',
-  REFERRAL_BONUS: 'Prime parrainage',
-  WITHDRAWAL: 'Retrait Mobile Money',
-  ADMIN_ADJUSTMENT: 'Ajustement compte',
+const TX_TYPE_KEYS = {
+  DEPOSIT: 'tx.DEPOSIT',
+  TASK_REWARD: 'tx.TASK_REWARD',
+  REFERRAL_BONUS: 'tx.REFERRAL_BONUS',
+  WITHDRAWAL: 'tx.WITHDRAWAL',
+  ADMIN_ADJUSTMENT: 'tx.ADMIN_ADJUSTMENT',
 };
 
 const TX_STATUS_META = {
-  SUCCESS: { label: 'Validé', tone: 'gain' },
-  PENDING: { label: 'En attente', tone: 'gold' },
-  FAILED: { label: 'Échoué', tone: 'loss' },
-  REJECTED: { label: 'Rejeté', tone: 'loss' },
+  SUCCESS: { labelKey: 'status.SUCCESS', tone: 'gain' },
+  PENDING: { labelKey: 'status.PENDING', tone: 'gold' },
+  FAILED: { labelKey: 'status.FAILED', tone: 'loss' },
+  REJECTED: { labelKey: 'status.REJECTED', tone: 'loss' },
 };
 
 export default function DashboardPage() {
   const { user, isDemoMode, refreshUser } = useAuth();
   const { settings } = useSiteSettings();
+  const { lang, t } = useLanguage();
+  const minWithdrawalLabel = formatFCFA(settings?.minWithdrawal ?? 1000);
   const [loading, setLoading] = useState(() => !isDemoMode);
   const [taskPacks, setTaskPacks] = useState(() => (isDemoMode ? DEMO_TASK_PACKS : []));
   const [todayEarned, setTodayEarned] = useState(() => (isDemoMode ? '125.00' : '0'));
@@ -83,7 +86,7 @@ export default function DashboardPage() {
         setTransactions(txRes.data.data.transactions || []);
       } catch (err) {
         if (active) {
-          toast.error(getApiErrorMessage(err, 'Impossible de charger le tableau de bord.'));
+          toast.error(getApiErrorMessage(err, t('dashboard.loadError')));
         }
       } finally {
         if (active) setLoading(false);
@@ -94,7 +97,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [isDemoMode, refreshUser]);
+  }, [isDemoMode, refreshUser, t]);
 
   const activePacks = taskPacks.filter((p) => p.status === 'ACTIVE');
   const readyTasks = activePacks.filter((p) => p.canClick);
@@ -115,14 +118,15 @@ export default function DashboardPage() {
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-semibold text-emerald-200">
               <Wallet className="h-3.5 w-3.5" />
-              Portefeuille {settings?.siteName || 'NovaInvest'}
+              {t('dashboard.walletLabel', { siteName: settings?.siteName || 'NovaInvest' })}
             </p>
             <h1 className="mt-4 font-display text-4xl sm:text-5xl font-bold tracking-tight text-white">
               <AnimatedBalance value={user?.balance} />
             </h1>
             <p className="mt-2 text-sm text-slate-300">
-              Bonjour <strong className="text-white font-semibold">{user?.username}</strong> •
-              Total déjà retiré :{' '}
+              {t('dashboard.greeting')}{' '}
+              <strong className="text-white font-semibold">{user?.username}</strong> •{' '}
+              {t('dashboard.alreadyWithdrawn')}{' '}
               <span className="font-semibold text-emerald-300 tabular-nums">
                 {formatFCFA(user?.totalWithdrawn)}
               </span>
@@ -132,13 +136,13 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-center gap-3">
             <Link to="/packs">
               <Button size="lg">
-                Investir
+                {t('dashboard.invest')}
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
             <Link to="/withdrawals">
               <Button size="lg" variant="light">
-                Retirer
+                {t('dashboard.withdraw')}
                 <ArrowUpRight className="h-4 w-4" />
               </Button>
             </Link>
@@ -155,11 +159,15 @@ export default function DashboardPage() {
         >
           <Card interactive className="p-5 flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold text-[var(--text-secondary)]">Gains du jour</p>
+              <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                {t('dashboard.todayEarnings')}
+              </p>
               <p className="mt-1.5 font-display text-2xl font-bold text-[var(--gain)] tabular-nums">
                 {formatFCFA(todayEarned)}
               </p>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">Validations enregistrées</p>
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                {t('dashboard.todaySub')}
+              </p>
             </div>
             <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--gain-bg)] border border-[var(--gain-border)] text-[var(--gain)] flex items-center justify-center">
               <TrendingUp className="h-5 w-5" />
@@ -174,11 +182,15 @@ export default function DashboardPage() {
         >
           <Card interactive className="p-5 flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold text-[var(--text-secondary)]">Total cumulé</p>
+              <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                {t('dashboard.totalEarned')}
+              </p>
               <p className="mt-1.5 font-display text-2xl font-bold text-[var(--text-primary)] tabular-nums">
                 {formatFCFA(user?.totalEarned)}
               </p>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">Gains & parrainages</p>
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                {t('dashboard.totalSub')}
+              </p>
             </div>
             <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--brand-gold-soft)] border border-[var(--brand-gold-border)] text-[var(--brand-gold)] flex items-center justify-center">
               <Coins className="h-5 w-5" />
@@ -193,21 +205,25 @@ export default function DashboardPage() {
         >
           <Card interactive className="p-5 flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold text-[var(--text-secondary)]">Contrats actifs</p>
+              <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                {t('dashboard.activeContracts')}
+              </p>
               <div className="mt-1.5 flex items-center gap-2.5">
                 <span className="font-display text-2xl font-bold text-[var(--text-primary)] tabular-nums">
                   {activePacks.length}
                 </span>
                 {readyTasks.length > 0 && (
                   <Link to="/tasks">
-                    <Badge tone="gain">{readyTasks.length} prêt(s)</Badge>
+                    <Badge tone="gain">
+                      {t('dashboard.readyBadge', { count: readyTasks.length })}
+                    </Badge>
                   </Link>
                 )}
               </div>
               <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                 {readyTasks.length > 0
-                  ? 'Cliquez pour collecter vos gains'
-                  : 'Suivi multi-packs simultané'}
+                  ? t('dashboard.readySub')
+                  : t('dashboard.multiPackSub')}
               </p>
             </div>
             <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--brand-secondary-soft)] border border-blue-200/70 text-[var(--brand-secondary)] flex items-center justify-center">
@@ -227,17 +243,17 @@ export default function DashboardPage() {
           <Card className="p-6 border-[var(--gain-border)] bg-gradient-to-br from-[var(--bg-surface)] to-[var(--brand-primary-soft)]">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <Badge tone="gain">Démarrage rapide</Badge>
+                <Badge tone="gain">{t('dashboard.quickStartBadge')}</Badge>
                 <h2 className="mt-2 font-display text-xl font-bold text-[var(--text-primary)]">
-                  Activez votre premier revenu quotidien en 3 étapes
+                  {t('dashboard.quickStartTitle')}
                 </h2>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                  Simple, transparent et accessible dès 3 000 FCFA via Orange Money ou MTN MoMo.
+                  {t('dashboard.quickStartDesc')}
                 </p>
               </div>
               <Link to="/packs" className="shrink-0">
                 <Button>
-                  Choisir mon premier pack
+                  {t('dashboard.quickStartCta')}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
@@ -247,20 +263,20 @@ export default function DashboardPage() {
               {[
                 {
                   step: '1',
-                  title: 'Choisissez un pack',
-                  desc: 'Du Starter (3 000 F) au Diamond (30 000 F).',
+                  title: t('dashboard.step1Title'),
+                  desc: t('dashboard.step1Desc'),
                   icon: Package,
                 },
                 {
                   step: '2',
-                  title: 'Validez 6 tâches / jour',
-                  desc: 'Un clic toutes les 4h pour créditer vos gains.',
+                  title: t('dashboard.step2Title'),
+                  desc: t('dashboard.step2Desc'),
                   icon: CheckCircle2,
                 },
                 {
                   step: '3',
-                  title: 'Retirez dès 1 000 FCFA',
-                  desc: 'Virement rapide vers Orange Money ou MTN MoMo.',
+                  title: t('dashboard.step3Title', { min: minWithdrawalLabel }),
+                  desc: t('dashboard.step3Desc'),
                   icon: Wallet,
                 },
               ].map(({ step, title, desc, icon: Icon }) => (
@@ -290,13 +306,13 @@ export default function DashboardPage() {
         <Card className="p-6">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4 mb-5">
             <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
-              Contrats en cours
+              {t('dashboard.ongoingTitle')}
             </h2>
             <Link
               to="/tasks"
               className="text-xs font-semibold text-[var(--brand-primary)] hover:underline inline-flex items-center gap-1"
             >
-              Ouvrir les tâches
+              {t('dashboard.openTasks')}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -309,11 +325,11 @@ export default function DashboardPage() {
           ) : activePacks.length === 0 ? (
             <EmptyState
               icon={<Package className="h-5 w-5" />}
-              title="Aucun contrat actif"
-              description="Souscrivez à un pack pour activer vos validations quotidiennes."
+              title={t('dashboard.emptyContractsTitle')}
+              description={t('dashboard.emptyContractsDesc')}
               action={
                 <Link to="/packs">
-                  <Button size="sm">Consulter les offres</Button>
+                  <Button size="sm">{t('dashboard.viewOffers')}</Button>
                 </Link>
               }
             />
@@ -334,14 +350,17 @@ export default function DashboardPage() {
                     </div>
                     <Badge tone={item.canClick ? 'gain' : 'neutral'}>
                       {item.canClick
-                        ? `Collecter +${formatFCFA(item.nextClickReward)}`
-                        : 'En recharge'}
+                        ? t('dashboard.collectBtn', { amount: formatFCFA(item.nextClickReward) })
+                        : t('dashboard.recharging')}
                     </Badge>
                   </div>
 
                   <div className="mt-3 flex items-center justify-between text-xs text-[var(--text-secondary)] tabular-nums">
                     <span>
-                      Aujourd’hui : {item.clicksToday}/{item.dailyClicksRequired}
+                      {t('dashboard.todayClicks', {
+                        done: item.clicksToday,
+                        total: item.dailyClicksRequired,
+                      })}
                     </span>
                     <span className="font-semibold text-[var(--text-primary)]">
                       {formatFCFA(item.totalEarnedSoFar)} / {formatFCFA(item.totalExpectedReturn)}
@@ -363,9 +382,11 @@ export default function DashboardPage() {
         <Card className="p-6">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4 mb-5">
             <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
-              Mouvements récents
+              {t('dashboard.recentTitle')}
             </h2>
-            <span className="text-xs font-medium text-[var(--text-muted)]">Journal compte</span>
+            <span className="text-xs font-medium text-[var(--text-muted)]">
+              {t('dashboard.ledgerLabel')}
+            </span>
           </div>
 
           {loading ? (
@@ -377,17 +398,18 @@ export default function DashboardPage() {
           ) : transactions.length === 0 ? (
             <EmptyState
               icon={<Wallet className="h-5 w-5" />}
-              title="Aucun mouvement"
-              description="Vos souscriptions, validations quotidiennes et retraits apparaîtront ici."
+              title={t('dashboard.emptyTxTitle')}
+              description={t('dashboard.emptyTxDesc')}
             />
           ) : (
             <div className="divide-y divide-[var(--border-subtle)]">
               {transactions.map((tx) => {
-                const label = TX_TYPE_LABELS[tx.type] || tx.type;
+                const label = TX_TYPE_KEYS[tx.type] ? t(TX_TYPE_KEYS[tx.type]) : tx.type;
                 const statusMeta = TX_STATUS_META[tx.status] || {
                   label: tx.status,
                   tone: 'neutral',
                 };
+                const statusLabel = statusMeta.labelKey ? t(statusMeta.labelKey) : statusMeta.label;
                 const isNegative =
                   tx.type === 'WITHDRAWAL' ||
                   tx.type === 'DEPOSIT' ||
@@ -417,7 +439,7 @@ export default function DashboardPage() {
                           {label}
                         </p>
                         <p className="text-[11px] text-[var(--text-muted)]">
-                          {formatDateTime(tx.createdAt)}
+                          {formatDateTime(tx.createdAt, lang)}
                         </p>
                       </div>
                     </div>
@@ -432,7 +454,7 @@ export default function DashboardPage() {
                         {formatFCFA(tx.amount)}
                       </p>
                       <Badge tone={statusMeta.tone} className="mt-1">
-                        {statusMeta.label}
+                        {statusLabel}
                       </Badge>
                     </div>
                   </div>

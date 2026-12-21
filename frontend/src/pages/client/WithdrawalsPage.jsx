@@ -16,6 +16,7 @@ import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
 import OperatorLogo from '../../components/ui/OperatorLogo.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useLanguage } from '../../hooks/useLanguage.js';
 import { DEMO_WITHDRAWALS } from '../../utils/demoData.js';
 import {
   formatDateTime,
@@ -26,13 +27,14 @@ import {
 } from '../../utils/format.js';
 
 const WITHDRAWAL_STATUS_META = {
-  PENDING: { label: 'En attente', tone: 'gold' },
-  APPROVED: { label: 'Payé', tone: 'gain' },
-  REJECTED: { label: 'Rejeté', tone: 'loss' },
+  PENDING: { labelKey: 'status.PENDING', tone: 'gold' },
+  APPROVED: { labelKey: 'status.APPROVED', tone: 'gain' },
+  REJECTED: { labelKey: 'status.REJECTED', tone: 'loss' },
 };
 
 export default function WithdrawalsPage() {
   const { user, isDemoMode, refreshUser } = useAuth();
+  const { lang, t } = useLanguage();
 
   const [loading, setLoading] = useState(() => !isDemoMode);
   const [minWithdrawal, setMinWithdrawal] = useState(() =>
@@ -74,11 +76,11 @@ export default function WithdrawalsPage() {
       const { data } = await api.get('/withdrawals');
       applyWithdrawalState(data.data);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Impossible de charger les retraits.'));
+      toast.error(getApiErrorMessage(err, t('withdrawals.toastLoadError')));
     } finally {
       setLoading(false);
     }
-  }, [applyWithdrawalState]);
+  }, [applyWithdrawalState, t]);
 
   useEffect(() => {
     if (isDemoMode) return undefined;
@@ -90,7 +92,7 @@ export default function WithdrawalsPage() {
         if (active) applyWithdrawalState(data.data);
       })
       .catch((err) => {
-        if (active) toast.error(getApiErrorMessage(err, 'Impossible de charger les retraits.'));
+        if (active) toast.error(getApiErrorMessage(err, t('withdrawals.toastLoadError')));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -99,7 +101,7 @@ export default function WithdrawalsPage() {
     return () => {
       active = false;
     };
-  }, [applyWithdrawalState, isDemoMode]);
+  }, [applyWithdrawalState, isDemoMode, t]);
 
   const availableBalance = Number(user?.balance || 0);
   const minAmountNum = Number(minWithdrawal || 1000);
@@ -123,29 +125,29 @@ export default function WithdrawalsPage() {
     e.preventDefault();
 
     if (isDemoMode) {
-      toast.error('Démarrez le backend pour enregistrer une demande réelle.');
+      toast.error(t('withdrawals.toastDemo'));
       return;
     }
 
     const numericAmount = Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount < minAmountNum) {
-      toast.error(`Montant minimum : ${formatFCFA(minAmountNum)}.`);
+      toast.error(t('withdrawals.toastMin', { min: formatFCFA(minAmountNum) }));
       return;
     }
     if (numericAmount > availableBalance) {
-      toast.error('Solde insuffisant.');
+      toast.error(t('withdrawals.toastBalance'));
       return;
     }
     if (remainingToday <= 0) {
-      toast.error(`Quota journalier atteint (${maxPerDay} retraits max/jour).`);
+      toast.error(t('withdrawals.toastQuota', { max: maxPerDay }));
       return;
     }
     if (!isValidCameroonPhone(recipientPhone)) {
-      toast.error('Numéro bénéficiaire camerounais invalide.');
+      toast.error(t('withdrawals.toastPhone'));
       return;
     }
     if (recipientAccountName.trim().length < 2) {
-      toast.error('Renseignez le nom complet exact du titulaire du compte.');
+      toast.error(t('withdrawals.toastName'));
       return;
     }
 
@@ -161,15 +163,15 @@ export default function WithdrawalsPage() {
       const created = data.data.withdrawal;
       toast.success(
         created.whatsappNotified
-          ? 'Demande enregistrée et notification WhatsApp transmise.'
-          : 'Demande de retrait enregistrée.',
+          ? t('withdrawals.toastSuccessWa')
+          : t('withdrawals.toastSuccess'),
       );
 
       setAmount('');
       setRecipientAccountName('');
       await Promise.all([refreshUser(), fetchWithdrawals()]);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Échec de la demande de retrait.'));
+      toast.error(getApiErrorMessage(err, t('withdrawals.toastError')));
     } finally {
       setSubmitting(false);
     }
@@ -178,13 +180,12 @@ export default function WithdrawalsPage() {
   return (
     <div className="space-y-6">
       <div className="border-b border-[var(--border-subtle)] pb-6">
-        <Badge tone="blue">Règlements Mobile Money</Badge>
+        <Badge tone="blue">{t('withdrawals.badge')}</Badge>
         <h1 className="mt-2.5 font-display text-3xl font-bold text-[var(--text-primary)]">
-          Retraits
+          {t('withdrawals.title')}
         </h1>
         <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-          Retirez vos gains directement vers votre compte Orange Money ou MTN MoMo en toute
-          simplicité.
+          {t('withdrawals.subtitle')}
         </p>
       </div>
 
@@ -192,7 +193,9 @@ export default function WithdrawalsPage() {
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card interactive className="p-5 flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[var(--text-secondary)]">Solde retirable</p>
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">
+              {t('withdrawals.kpiBalance')}
+            </p>
             <p className="mt-1.5 font-display text-2xl font-bold text-[var(--text-primary)] tabular-nums">
               {formatFCFA(availableBalance)}
             </p>
@@ -204,12 +207,16 @@ export default function WithdrawalsPage() {
 
         <Card interactive className="p-5 flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[var(--text-secondary)]">Seuil minimum</p>
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">
+              {t('withdrawals.kpiMin')}
+            </p>
             <p className="mt-1.5 font-display text-2xl font-bold text-[var(--brand-gold)] tabular-nums">
               {formatFCFA(minWithdrawal)}
             </p>
             {Number(feePercent) > 0 && (
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">Frais : {feePercent} %</p>
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                {t('withdrawals.kpiFees', { fee: `${feePercent} %` })}
+              </p>
             )}
           </div>
           <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--brand-gold-soft)] border border-[var(--brand-gold-border)] text-[var(--brand-gold)] flex items-center justify-center">
@@ -219,12 +226,14 @@ export default function WithdrawalsPage() {
 
         <Card interactive className="p-5 flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[var(--text-secondary)]">Quota journalier</p>
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">
+              {t('withdrawals.kpiQuota')}
+            </p>
             <p className="mt-1.5 font-display text-2xl font-bold text-[var(--brand-secondary)] tabular-nums">
               {usedToday} / {maxPerDay}
             </p>
             <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-              {remainingToday} demande(s) restante(s) aujourd’hui
+              {t('withdrawals.kpiRemaining', { count: remainingToday })}
             </p>
           </div>
           <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--brand-secondary-soft)] text-[var(--brand-secondary)] flex items-center justify-center">
@@ -237,13 +246,13 @@ export default function WithdrawalsPage() {
         {/* Form */}
         <Card className="lg:col-span-2 p-6">
           <h2 className="font-display text-xl font-bold text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-4">
-            Nouvelle demande
+            {t('withdrawals.formTitle')}
           </h2>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>
               <span className="block text-xs font-semibold text-[var(--text-primary)] mb-2">
-                Opérateur de réception
+                {t('withdrawals.operatorLabel')}
               </span>
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -259,7 +268,7 @@ export default function WithdrawalsPage() {
                   <div className="min-w-0">
                     <span className="block text-xs font-bold leading-tight truncate">OM</span>
                     <span className="block text-[11px] text-[var(--text-muted)] truncate">
-                      Orange Money
+                      {t('common.orangeMoney')}
                     </span>
                   </div>
                   {operator === 'ORANGE_MONEY' && (
@@ -281,7 +290,7 @@ export default function WithdrawalsPage() {
                   <div className="min-w-0">
                     <span className="block text-xs font-bold leading-tight truncate">MoMo</span>
                     <span className="block text-[11px] text-[var(--text-muted)] truncate">
-                      MTN Mobile Money
+                      {t('common.mtnMomoFull')}
                     </span>
                   </div>
                   {operator === 'MTN_MOMO' && (
@@ -299,7 +308,7 @@ export default function WithdrawalsPage() {
                   htmlFor="w-amount"
                   className="text-xs font-semibold text-[var(--text-primary)]"
                 >
-                  Montant (FCFA)
+                  {t('withdrawals.amountLabel')}
                 </label>
                 <div className="flex items-center gap-1.5">
                   {[
@@ -325,17 +334,17 @@ export default function WithdrawalsPage() {
                 step="1"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder={`Min. ${minAmountNum} FCFA`}
+                placeholder={t('withdrawals.amountPlaceholder', { min: minAmountNum })}
                 className="tabular-nums"
               />
               {feePreview > 0 && (
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-3 py-2 text-[11px] flex items-center justify-between gap-2 tabular-nums">
                   <span className="text-[var(--text-secondary)]">
-                    Frais ({feePercentNum}%) :{' '}
+                    {t('withdrawals.feePreview', { fee: `${feePercentNum}%` })}{' '}
                     <strong className="text-[var(--text-primary)]">{formatFCFA(feePreview)}</strong>
                   </span>
                   <span className="text-[var(--gain)] font-bold">
-                    Net reçu : {formatFCFA(netPreview)}
+                    {t('withdrawals.netPreview', { amount: formatFCFA(netPreview) })}
                   </span>
                 </div>
               )}
@@ -343,7 +352,7 @@ export default function WithdrawalsPage() {
 
             <Input
               id="w-phone"
-              label="Numéro bénéficiaire"
+              label={t('withdrawals.phoneLabel')}
               type="tel"
               value={recipientPhone}
               onChange={(e) => setRecipientPhone(e.target.value)}
@@ -353,18 +362,16 @@ export default function WithdrawalsPage() {
 
             <Input
               id="w-name"
-              label="Nom complet exact du titulaire"
+              label={t('withdrawals.nameLabel')}
               type="text"
               value={recipientAccountName}
               onChange={(e) => setRecipientAccountName(e.target.value)}
-              placeholder="ex: Jean Paul Kamga"
+              placeholder={t('withdrawals.namePlaceholder')}
             />
 
             <div className="rounded-xl border border-[var(--gain-border)] bg-[var(--gain-bg)] p-3 text-xs text-[var(--text-primary)] flex items-start gap-2.5">
               <ShieldCheck className="h-4 w-4 text-[var(--gain)] shrink-0 mt-0.5" />
-              <span>
-                Vérifiez l’orthographe exacte du nom enregistré sur votre compte Mobile Money.
-              </span>
+              <span>{t('withdrawals.checkHint')}</span>
             </div>
 
             <Button
@@ -374,7 +381,7 @@ export default function WithdrawalsPage() {
               disabled={remainingToday <= 0}
               className="w-full"
             >
-              {submitting ? 'Transmission...' : 'Soumettre la demande'}
+              {submitting ? t('withdrawals.submitting') : t('withdrawals.submit')}
             </Button>
           </form>
         </Card>
@@ -383,10 +390,10 @@ export default function WithdrawalsPage() {
         <Card className="lg:col-span-3 p-6">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4 mb-5">
             <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
-              Historique
+              {t('withdrawals.historyTitle')}
             </h2>
             <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
-              {withdrawals.length} demande(s)
+              {t('withdrawals.historyCount', { count: withdrawals.length })}
             </span>
           </div>
 
@@ -398,8 +405,8 @@ export default function WithdrawalsPage() {
           ) : withdrawals.length === 0 ? (
             <EmptyState
               icon={<Wallet className="h-5 w-5" />}
-              title="Aucune demande de retrait"
-              description="Vos demandes apparaîtront ici avec leur statut de traitement."
+              title={t('withdrawals.emptyTitle')}
+              description={t('withdrawals.emptyDesc')}
             />
           ) : (
             <div className="space-y-3">
@@ -419,30 +426,41 @@ export default function WithdrawalsPage() {
                             {formatFCFA(w.amount)}
                           </p>
                           <p className="text-xs text-[var(--text-secondary)] truncate">
-                            {w.operator === 'ORANGE_MONEY' ? 'Orange Money' : 'MTN MoMo'} •{' '}
+                            {w.operator === 'ORANGE_MONEY'
+                              ? t('common.orangeMoney')
+                              : t('common.mtnMomo')}{' '}
+                            •{' '}
                             <span className="tabular-nums font-medium">{w.recipientPhone}</span> (
                             {w.recipientAccountName})
                           </p>
                         </div>
                       </div>
-                      <Badge tone={meta.tone}>{meta.label}</Badge>
+                      <Badge tone={meta.tone}>{t(meta.labelKey)}</Badge>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-                      <span>{formatDateTime(w.createdAt)}</span>
-                      <span>WhatsApp : {w.whatsappNotified ? 'Notifié' : 'En attente'}</span>
+                      <span>{formatDateTime(w.createdAt, lang)}</span>
+                      <span>
+                        {t('withdrawals.waStatus', {
+                          status: w.whatsappNotified
+                            ? t('withdrawals.waNotified')
+                            : t('withdrawals.waPending'),
+                        })}
+                      </span>
                     </div>
 
                     {w.status === 'REJECTED' && w.adminNote && (
                       <div className="rounded-xl border border-[var(--loss-border)] bg-[var(--loss-bg)] px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
-                        <strong className="text-[var(--loss)]">Motif :</strong> {w.adminNote} (solde
-                        recrédité)
+                        <strong className="text-[var(--loss)]">
+                          {t('withdrawals.rejectReason')}
+                        </strong>{' '}
+                        {w.adminNote} {t('withdrawals.refundedNote')}
                       </div>
                     )}
 
                     {w.status === 'APPROVED' && (w.adminNote || w.proofImageUrl) && (
                       <div className="rounded-xl border border-[var(--gain-border)] bg-[var(--gain-bg)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] flex flex-wrap items-center justify-between gap-2">
-                        <span>{w.adminNote || 'Paiement exécuté'}</span>
+                        <span>{w.adminNote || t('withdrawals.paidNote')}</span>
                         {w.proofImageUrl && (
                           <a
                             href={w.proofImageUrl}
@@ -450,7 +468,7 @@ export default function WithdrawalsPage() {
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 font-bold text-[var(--brand-primary)] hover:underline"
                           >
-                            Preuve de paiement
+                            {t('withdrawals.proofLink')}
                             <ExternalLink className="h-3 w-3" />
                           </a>
                         )}

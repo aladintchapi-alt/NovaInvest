@@ -18,6 +18,7 @@ import api from '../../api/axios.js';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
 import OperatorLogo from '../../components/ui/OperatorLogo.jsx';
@@ -45,6 +46,8 @@ export default function AdminWithdrawalsPage() {
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [processingId, setProcessingId] = useState(null);
+  const [confirmState, setConfirmState] = useState(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   const buildQueryParams = useCallback(() => {
     const params = new URLSearchParams({
@@ -149,22 +152,41 @@ export default function AdminWithdrawalsPage() {
     }
   }
 
-  async function handleResendWhatsApp(withdrawalId) {
-    setProcessingId(withdrawalId);
-    try {
-      const { data } = await api.post(`/admin/withdrawals/${withdrawalId}/resend-whatsapp`);
-      const d = data.data;
-      if (d.whatsappNotified) {
-        toast.success(`Alerte WhatsApp envoyée (${d.notifiedCount}/${d.totalAdmins} admins).`);
-      } else {
-        toast.error('Envoi WhatsApp non abouti (vérifiez les identifiants Green-API).');
-      }
-      await fetchWithdrawals();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Erreur lors du renvoi WhatsApp.'));
-    } finally {
-      setProcessingId(null);
-    }
+  function handleResendWhatsApp(withdrawalId) {
+    const w = withdrawals.find((item) => item.id === withdrawalId);
+    setConfirmState({
+      tone: 'info',
+      title: 'Renvoyer l’alerte WhatsApp ?',
+      description: 'Le récapitulatif de ce retrait sera retransmis à tous les numéros WhatsApp administrateurs configurés.',
+      details: w
+        ? [
+            { label: 'Client', value: w.user?.username || '—' },
+            { label: 'Montant', value: formatFCFA(w.amount) },
+            { label: 'Bénéficiaire', value: `${w.recipientAccountName} (${w.recipientPhone})` },
+          ]
+        : [{ label: 'ID Demande', value: withdrawalId }],
+      confirmLabel: 'Envoyer l’alerte',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        setProcessingId(withdrawalId);
+        try {
+          const { data } = await api.post(`/admin/withdrawals/${withdrawalId}/resend-whatsapp`);
+          const d = data.data;
+          if (d.whatsappNotified) {
+            toast.success(`Alerte WhatsApp envoyée (${d.notifiedCount}/${d.totalAdmins} admins).`);
+          } else {
+            toast.error('Envoi WhatsApp non abouti (vérifiez les identifiants Green-API).');
+          }
+          setConfirmState(null);
+          await fetchWithdrawals();
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, 'Erreur lors du renvoi WhatsApp.'));
+        } finally {
+          setProcessingId(null);
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
   function handleExportCsv() {
@@ -555,6 +577,20 @@ export default function AdminWithdrawalsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmModal
+        open={Boolean(confirmState)}
+        tone={confirmState?.tone}
+        title={confirmState?.title}
+        description={confirmState?.description}
+        details={confirmState?.details}
+        confirmLabel={confirmState?.confirmLabel}
+        loading={confirmLoading}
+        onConfirm={() => confirmState?.onConfirm?.()}
+        onCancel={() => {
+          if (!confirmLoading) setConfirmState(null);
+        }}
+      />
     </div>
   );
 }

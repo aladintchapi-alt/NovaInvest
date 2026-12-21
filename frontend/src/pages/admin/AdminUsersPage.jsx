@@ -21,6 +21,7 @@ import api from '../../api/axios.js';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -58,6 +59,8 @@ export default function AdminUsersPage() {
   const [newPassword, setNewPassword] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
+  const [confirmState, setConfirmState] = useState(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   const buildUsersQuery = useCallback(() => {
     const params = new URLSearchParams({
@@ -147,24 +150,44 @@ export default function AdminUsersPage() {
     }
   }
 
-  async function handleToggleBlock(user) {
+  function handleToggleBlock(user) {
     if (user.id === currentUser?.id) {
       toast.error('Vous ne pouvez pas bloquer votre propre compte administrateur.');
       return;
     }
-    try {
-      await api.patch(`/admin/users/${user.id}/toggle-block`);
-      toast.success(user.isBlocked ? 'Compte débloqué.' : 'Compte bloqué.');
-      await fetchUsers();
-      if (drawerUser?.id === user.id) {
-        openUserDetail(user.id);
-      }
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Action impossible.'));
-    }
+    const willBlock = !user.isBlocked;
+    setConfirmState({
+      tone: willBlock ? 'danger' : 'success',
+      title: willBlock ? 'Bloquer ce compte ?' : 'Débloquer ce compte ?',
+      description: willBlock
+        ? 'L’utilisateur ne pourra plus se connecter ni effectuer de retraits tant qu’il reste bloqué.'
+        : 'L’utilisateur retrouvera immédiatement accès à son compte.',
+      details: [
+        { label: 'Compte', value: user.username },
+        { label: 'Téléphone', value: user.phone },
+        { label: 'Rôle', value: user.role === 'ADMIN' ? 'Administrateur' : 'Client investisseur' },
+      ],
+      confirmLabel: willBlock ? 'Confirmer le blocage' : 'Confirmer le déblocage',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          await api.patch(`/admin/users/${user.id}/toggle-block`);
+          toast.success(willBlock ? 'Compte bloqué.' : 'Compte débloqué.');
+          setConfirmState(null);
+          await fetchUsers();
+          if (drawerUser?.id === user.id) {
+            openUserDetail(user.id);
+          }
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, 'Action impossible.'));
+        } finally {
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
-  async function handleBalanceSubmit(e) {
+  function handleBalanceSubmit(e) {
     e.preventDefault();
     if (!balanceTarget) return;
     const numeric = Number(balanceDelta);
@@ -177,94 +200,177 @@ export default function AdminUsersPage() {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      await api.patch(`/admin/users/${balanceTarget.id}/balance`, {
-        amount: numeric,
-        reason: balanceReason.trim(),
-      });
-      toast.success('Solde ajusté et journalisé (ADMIN_ADJUSTMENT).');
-      setBalanceTarget(null);
-      setBalanceDelta('');
-      setBalanceReason('');
-      await fetchUsers();
-      if (drawerUser?.id === balanceTarget.id) {
-        openUserDetail(balanceTarget.id);
-      }
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, "Erreur lors de l'ajustement."));
-    } finally {
-      setSubmitting(false);
-    }
+    const target = balanceTarget;
+    const reason = balanceReason.trim();
+    const currentBal = Number(target.balance || 0);
+    const nextBal = currentBal + numeric;
+
+    setConfirmState({
+      tone: numeric >= 0 ? 'success' : 'warning',
+      title: 'Confirmer l’ajustement de solde',
+      description: 'Cette opération sera enregistrée dans le journal en ADMIN_ADJUSTMENT.',
+      details: [
+        { label: 'Investisseur', value: target.username },
+        { label: 'Solde actuel', value: formatFCFA(currentBal) },
+        {
+          label: 'Ajustement',
+          value: `${numeric > 0 ? '+' : ''}${formatFCFA(numeric)}`,
+        },
+        { label: 'Nouveau solde estimé', value: formatFCFA(nextBal) },
+        { label: 'Motif', value: reason },
+      ],
+      confirmLabel: 'Appliquer l’ajustement',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        setSubmitting(true);
+        try {
+          await api.patch(`/admin/users/${target.id}/balance`, {
+            amount: numeric,
+            reason,
+          });
+          toast.success('Solde ajusté et journalisé (ADMIN_ADJUSTMENT).');
+          setConfirmState(null);
+          setBalanceTarget(null);
+          setBalanceDelta('');
+          setBalanceReason('');
+          await fetchUsers();
+          if (drawerUser?.id === target.id) {
+            openUserDetail(target.id);
+          }
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, "Erreur lors de l'ajustement."));
+        } finally {
+          setSubmitting(false);
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
-  async function handleAssignPackSubmit(e) {
+  function handleAssignPackSubmit(e) {
     e.preventDefault();
     if (!assignTarget || !assignPackId) return;
 
-    setSubmitting(true);
-    try {
-      await api.post(`/admin/users/${assignTarget.id}/assign-pack`, {
-        packId: assignPackId,
-        triggerReferralBonus: assignTriggerRef,
-        ...(assignNote.trim() && { note: assignNote.trim() }),
-      });
-      toast.success('Pack attribué et activé manuellement.');
-      setAssignTarget(null);
-      setAssignNote('');
-      await fetchUsers();
-      if (drawerUser?.id === assignTarget.id) {
-        openUserDetail(assignTarget.id);
-      }
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, "Erreur lors de l'attribution du pack."));
-    } finally {
-      setSubmitting(false);
-    }
+    const target = assignTarget;
+    const chosenPack = packs.find((p) => p.id === assignPackId);
+    const note = assignNote.trim();
+    const triggerRef = assignTriggerRef;
+
+    setConfirmState({
+      tone: 'success',
+      title: 'Confirmer l’attribution manuelle',
+      description: 'Le pack sera activé immédiatement sans débit Mobile Money.',
+      details: [
+        { label: 'Investisseur', value: target.username },
+        { label: 'Pack', value: chosenPack?.name || assignPackId },
+        { label: 'Montant du pack', value: formatFCFA(chosenPack?.price || 0) },
+        { label: 'Bonus parrainage', value: triggerRef ? 'Oui (si 1er pack)' : 'Non' },
+        ...(note ? [{ label: 'Note', value: note }] : []),
+      ],
+      confirmLabel: 'Attribuer et activer',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        setSubmitting(true);
+        try {
+          await api.post(`/admin/users/${target.id}/assign-pack`, {
+            packId: assignPackId,
+            triggerReferralBonus: triggerRef,
+            ...(note && { note }),
+          });
+          toast.success('Pack attribué et activé manuellement.');
+          setConfirmState(null);
+          setAssignTarget(null);
+          setAssignNote('');
+          await fetchUsers();
+          if (drawerUser?.id === target.id) {
+            openUserDetail(target.id);
+          }
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, "Erreur lors de l'attribution du pack."));
+        } finally {
+          setSubmitting(false);
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
-  async function handleToggleRole(u) {
+  function handleToggleRole(u) {
     if (u.id === currentUser?.id) {
       toast.error('Vous ne pouvez pas retirer votre propre rôle administrateur.');
       return;
     }
     const nextRole = u.role === 'ADMIN' ? 'USER' : 'ADMIN';
-    const message =
-      nextRole === 'ADMIN'
-        ? `Promouvoir ${u.username} au rôle Administrateur ?`
-        : `Rétrograder ${u.username} en Client investisseur ?`;
-    if (!window.confirm(message)) return;
-    try {
-      await api.patch(`/admin/users/${u.id}/role`, { role: nextRole });
-      toast.success(
-        nextRole === 'ADMIN'
-          ? `${u.username} est désormais Administrateur.`
-          : `${u.username} a été déplacé vers les Clients investisseurs.`,
-      );
-      await fetchUsers();
-      if (drawerUser?.id === u.id) openUserDetail(u.id);
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Impossible de modifier le rôle.'));
-    }
+    const promoting = nextRole === 'ADMIN';
+    setConfirmState({
+      tone: 'warning',
+      title: promoting ? 'Promouvoir en Administrateur ?' : 'Rétrograder en Client ?',
+      description: promoting
+        ? 'Ce compte aura accès à toute la console d’administration et aux opérations sensibles.'
+        : 'Ce compte perdra l’accès à la console d’administration et passera dans l’onglet Clients.',
+      details: [
+        { label: 'Compte', value: u.username },
+        { label: 'Rôle actuel', value: u.role === 'ADMIN' ? 'Administrateur' : 'Client' },
+        { label: 'Nouveau rôle', value: promoting ? 'Administrateur' : 'Client investisseur' },
+      ],
+      confirmLabel: promoting ? 'Promouvoir' : 'Rétrograder',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          await api.patch(`/admin/users/${u.id}/role`, { role: nextRole });
+          toast.success(
+            promoting
+              ? `${u.username} est désormais Administrateur.`
+              : `${u.username} a été déplacé vers les Clients investisseurs.`,
+          );
+          setConfirmState(null);
+          await fetchUsers();
+          if (drawerUser?.id === u.id) openUserDetail(u.id);
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, 'Impossible de modifier le rôle.'));
+        } finally {
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
-  async function handleResetPasswordSubmit(e) {
+  function handleResetPasswordSubmit(e) {
     e.preventDefault();
     if (!passwordTarget || newPassword.length < 4) {
       toast.error('Le mot de passe doit contenir au moins 4 caractères.');
       return;
     }
-    setSubmitting(true);
-    try {
-      await api.patch(`/admin/users/${passwordTarget.id}/reset-password`, { newPassword });
-      toast.success(`Mot de passe réinitialisé pour ${passwordTarget.username}.`);
-      setPasswordTarget(null);
-      setNewPassword('');
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Réinitialisation impossible.'));
-    } finally {
-      setSubmitting(false);
-    }
+
+    const target = passwordTarget;
+    const pwd = newPassword;
+
+    setConfirmState({
+      tone: 'warning',
+      title: 'Confirmer la réinitialisation',
+      description: 'L’ancien mot de passe sera immédiatement remplacé par ce mot de passe temporaire.',
+      details: [
+        { label: 'Compte', value: target.username },
+        { label: 'Mot de passe temporaire', value: pwd },
+      ],
+      confirmLabel: 'Réinitialiser',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        setSubmitting(true);
+        try {
+          await api.patch(`/admin/users/${target.id}/reset-password`, { newPassword: pwd });
+          toast.success(`Mot de passe réinitialisé pour ${target.username}.`);
+          setConfirmState(null);
+          setPasswordTarget(null);
+          setNewPassword('');
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, 'Réinitialisation impossible.'));
+        } finally {
+          setSubmitting(false);
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
   function handleExportCsv() {
@@ -613,7 +719,7 @@ export default function AdminUsersPage() {
                               <p className="font-bold text-[var(--text-primary)] flex items-center gap-2">
                                 <span>{u.username}</span>
                                 {isSelf && (
-                                  <Badge tone="gain" className="text-[10px] px-2 py-0">
+                                  <Badge tone="gain" size="xs">
                                     Vous
                                   </Badge>
                                 )}
@@ -1100,6 +1206,20 @@ export default function AdminUsersPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmModal
+        open={Boolean(confirmState)}
+        tone={confirmState?.tone}
+        title={confirmState?.title}
+        description={confirmState?.description}
+        details={confirmState?.details}
+        confirmLabel={confirmState?.confirmLabel}
+        loading={confirmLoading}
+        onConfirm={() => confirmState?.onConfirm?.()}
+        onCancel={() => {
+          if (!confirmLoading) setConfirmState(null);
+        }}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import api from '../../api/axios.js';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import { exportToCsv } from '../../utils/csv.js';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
@@ -25,6 +26,8 @@ export default function AdminTransactionsPage() {
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
   const [validatingId, setValidatingId] = useState(null);
+  const [confirmState, setConfirmState] = useState(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   const buildTxQuery = useCallback(() => {
     const params = new URLSearchParams({
@@ -72,27 +75,36 @@ export default function AdminTransactionsPage() {
     };
   }, [buildTxQuery]);
 
-  async function handleManualValidate(tx) {
-    if (
-      !window.confirm(
-        `Valider manuellement le dépôt de ${formatFCFA(tx.amount)} pour @${tx.user?.username} ?`,
-      )
-    ) {
-      return;
-    }
-
-    setValidatingId(tx.id);
-    try {
-      await api.post(`/admin/transactions/${tx.id}/validate-deposit`, {
-        note: 'Validation manuelle depuis la console admin',
-      });
-      toast.success('Dépôt validé, pack activé et bonus parrainage traité !');
-      await fetchTransactions();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Impossible de valider ce dépôt.'));
-    } finally {
-      setValidatingId(null);
-    }
+  function handleManualValidate(tx) {
+    setConfirmState({
+      tone: 'success',
+      title: 'Valider manuellement ce dépôt ?',
+      description: 'Le dépôt sera marqué SUCCESS, le pack associé sera activé et le bonus parrainage éventuel crédité.',
+      details: [
+        { label: 'Client', value: tx.user?.username || '—' },
+        { label: 'Montant', value: formatFCFA(tx.amount) },
+        { label: 'Fournisseur', value: tx.provider || '—' },
+        { label: 'Référence', value: tx.externalRef || tx.id },
+      ],
+      confirmLabel: 'Valider le dépôt',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        setValidatingId(tx.id);
+        try {
+          await api.post(`/admin/transactions/${tx.id}/validate-deposit`, {
+            note: 'Validation manuelle depuis la console admin',
+          });
+          toast.success('Dépôt validé, pack activé et bonus parrainage traité !');
+          setConfirmState(null);
+          await fetchTransactions();
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, 'Impossible de valider ce dépôt.'));
+        } finally {
+          setValidatingId(null);
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
   function handleExportCsv() {
@@ -277,6 +289,20 @@ export default function AdminTransactionsPage() {
           </button>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmState)}
+        tone={confirmState?.tone}
+        title={confirmState?.title}
+        description={confirmState?.description}
+        details={confirmState?.details}
+        confirmLabel={confirmState?.confirmLabel}
+        loading={confirmLoading}
+        onConfirm={() => confirmState?.onConfirm?.()}
+        onCancel={() => {
+          if (!confirmLoading) setConfirmState(null);
+        }}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { Prisma } from '../../generated/prisma/client.ts';
 import prisma from '../config/db.js';
-import { env } from '../config/env.js';
+import { resolvePublicOrigin } from '../utils/origin.js';
 
 export async function getReferralStats(req, res) {
   const userId = req.user.id;
@@ -54,13 +54,14 @@ export async function getReferralStats(req, res) {
   const totalValidated = referrals.filter((r) => r.hasActiveOrPastPack).length;
   const totalPending = totalRegistered - totalValidated;
   const totalCommissions = new Prisma.Decimal(commissionAgg._sum.amount ?? 0).toDecimalPlaces(2);
+  const publicOrigin = resolvePublicOrigin(req);
 
   res.status(200).json({
     success: true,
     data: {
       isUnlocked,
       referralCode: isUnlocked ? user.referralCode : null,
-      referralLink: isUnlocked ? `${env.frontendUrl}/register?ref=${user.referralCode}` : null,
+      referralLink: isUnlocked ? `${publicOrigin}/register?ref=${user.referralCode}` : null,
       stats: {
         totalRegistered,
         totalValidated,

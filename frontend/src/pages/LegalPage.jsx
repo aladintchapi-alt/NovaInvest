@@ -3,55 +3,57 @@ import { Link } from 'react-router-dom';
 import BrandLogo from '../components/ui/BrandLogo.jsx';
 import Card from '../components/ui/Card.jsx';
 import Footer from '../components/ui/Footer.jsx';
+import LanguageToggle from '../components/ui/LanguageToggle.jsx';
 import ThemeToggle from '../components/ui/ThemeToggle.jsx';
+import { useLanguage } from '../hooks/useLanguage.js';
 import { useSiteSettings } from '../hooks/useSiteSettings.js';
 import { formatFCFA } from '../utils/format.js';
 
-function getLegalContent(siteName, minWithdrawal, maxPerDay) {
+function getLegalContent(t, siteName, minWithdrawal, maxPerDay) {
   return {
     terms: {
-      title: 'Conditions générales d’utilisation',
-      updated: 'Décembre 2026',
+      title: t('legal.termsTitle'),
+      updated: t('legal.updated'),
       sections: [
         {
-          heading: '1. Objet du service',
-          body: `${siteName} met à disposition une interface de gestion de souscriptions à durée déterminée (48 jours par cycle contractuel) et de suivi des validations quotidiennes associées.`,
+          heading: t('legal.termsS1H'),
+          body: t('legal.termsS1B', { siteName }),
         },
         {
-          heading: '2. Conditions d’accès',
-          body: 'L’inscription requiert un nom d’utilisateur unique et un numéro de téléphone mobile camerounais valide. Chaque utilisateur est responsable de la confidentialité de ses identifiants.',
+          heading: t('legal.termsS2H'),
+          body: t('legal.termsS2B'),
         },
         {
-          heading: '3. Retraits et vérifications',
-          body: `Les demandes de retrait sont soumises à un seuil minimum configurable (${formatFCFA(minWithdrawal)}) et à une limite de ${maxPerDay} demande(s) par jour calendaire. Le nom complet du titulaire du compte bénéficiaire doit correspondre au numéro Mobile Money fourni.`,
+          heading: t('legal.termsS3H'),
+          body: t('legal.termsS3B', { min: formatFCFA(minWithdrawal), max: maxPerDay }),
         },
       ],
     },
     privacy: {
-      title: 'Politique de confidentialité',
-      updated: 'Décembre 2026',
+      title: t('legal.privacyTitle'),
+      updated: t('legal.updated'),
       sections: [
         {
-          heading: '1. Données collectées',
-          body: 'Nous collectons uniquement les données nécessaires à l’exécution du service : nom d’utilisateur, numéro de téléphone, historique des souscriptions, validations de tâches et demandes de retrait.',
+          heading: t('legal.privacyS1H'),
+          body: t('legal.privacyS1B'),
         },
         {
-          heading: '2. Sécurité et conservation',
-          body: 'Les mots de passe sont hachés de manière irréversible. Les communications API utilisent des jetons signés et les écritures financières sont journalisées sur base PostgreSQL.',
+          heading: t('legal.privacyS2H'),
+          body: t('legal.privacyS2B'),
         },
       ],
     },
     risk: {
-      title: 'Avertissement sur les risques',
-      updated: 'Décembre 2026',
+      title: t('legal.riskTitle'),
+      updated: t('legal.updated'),
       sections: [
         {
-          heading: '1. Nature des engagements',
-          body: 'Tout engagement financier comporte un risque de perte en capital. Les montants journaliers et totaux affichés sur chaque contrat supposent le respect complet des validations quotidiennes sur la durée prévue.',
+          heading: t('legal.riskS1H'),
+          body: t('legal.riskS1B'),
         },
         {
-          heading: '2. Prudence financière',
-          body: 'N’engagez jamais de fonds dont vous avez un besoin immédiat pour vos dépenses essentielles. Consultez les règles de retrait et les éventuels frais applicables avant toute souscription.',
+          heading: t('legal.riskS2H'),
+          body: t('legal.riskS2B'),
         },
       ],
     },
@@ -60,7 +62,9 @@ function getLegalContent(siteName, minWithdrawal, maxPerDay) {
 
 export default function LegalPage({ docKey = 'terms' }) {
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
   const content = getLegalContent(
+    t,
     settings?.siteName || 'NovaInvest',
     settings?.minWithdrawal ?? '1000',
     settings?.maxWithdrawalsPerDay ?? 2,
@@ -74,14 +78,15 @@ export default function LegalPage({ docKey = 'terms' }) {
           <Link to="/">
             <BrandLogo size="sm" />
           </Link>
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
+          <div className="flex items-center gap-2 sm:gap-3">
+            <LanguageToggle responsive />
+            <ThemeToggle size="responsive" />
             <Link
               to="/"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--brand-primary)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Accueil
+              {t('common.home')}
             </Link>
           </div>
         </div>
@@ -89,7 +94,7 @@ export default function LegalPage({ docKey = 'terms' }) {
 
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 sm:px-6 py-12">
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
-          Conformité • Mise à jour {doc.updated}
+          {t('legal.eyebrow', { date: doc.updated })}
         </p>
         <h1 className="mt-2 font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]">
           {doc.title}

@@ -8,6 +8,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useLanguage } from '../../hooks/useLanguage.js';
 import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import { DEMO_REFERRALS } from '../../utils/demoData.js';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
@@ -16,6 +17,7 @@ import { REFERENCE_PACKS } from '../../utils/packs.js';
 export default function ReferralsPage() {
   const { isDemoMode } = useAuth();
   const { settings } = useSiteSettings();
+  const { lang, t } = useLanguage();
   const [loading, setLoading] = useState(() => !isDemoMode);
   const [data, setData] = useState(() => (isDemoMode ? DEMO_REFERRALS : null));
   const [packs, setPacks] = useState(REFERENCE_PACKS);
@@ -40,7 +42,7 @@ export default function ReferralsPage() {
         }
       } catch (err) {
         if (active) {
-          toast.error(getApiErrorMessage(err, 'Impossible de charger les données de parrainage.'));
+          toast.error(getApiErrorMessage(err, t('referrals.toastLoadError')));
         }
       } finally {
         if (active) setLoading(false);
@@ -51,7 +53,7 @@ export default function ReferralsPage() {
     return () => {
       active = false;
     };
-  }, [isDemoMode]);
+  }, [isDemoMode, t]);
 
   const commissionByUserId = useMemo(() => {
     const map = new Map();
@@ -64,20 +66,25 @@ export default function ReferralsPage() {
     return map;
   }, [data]);
 
+  const shareableLink =
+    data?.referralCode && typeof window !== 'undefined'
+      ? `${window.location.origin}/register?ref=${data.referralCode}`
+      : data?.referralLink || '';
+
   async function handleCopyLink() {
-    if (!data?.referralLink) return;
+    if (!shareableLink) return;
     try {
-      await navigator.clipboard.writeText(data.referralLink);
-      toast.success('Lien de parrainage copié.');
+      await navigator.clipboard.writeText(shareableLink);
+      toast.success(t('referrals.toastCopied'));
     } catch {
-      toast.error('Copie impossible.');
+      toast.error(t('referrals.toastCopyError'));
     }
   }
 
   function handleShareWhatsApp() {
-    if (!data?.referralLink) return;
+    if (!shareableLink) return;
     const siteName = settings?.siteName || 'NovaInvest';
-    const text = `Rejoignez ${siteName} avec mon lien de parrainage : ${data.referralLink}`;
+    const text = t('referrals.shareText', { siteName, link: shareableLink });
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   }
 
@@ -103,14 +110,13 @@ export default function ReferralsPage() {
       <div className="border-b border-[var(--border-subtle)] pb-6">
         <Badge tone="gold">
           <Gift className="h-3.5 w-3.5" />
-          Primes d’introduction
+          {t('referrals.badge')}
         </Badge>
         <h1 className="mt-2.5 font-display text-3xl font-bold text-[var(--text-primary)]">
-          Programme de parrainage
+          {t('referrals.title')}
         </h1>
         <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-          Recevez une prime immédiate dès qu’un filleul s’inscrit avec votre lien et active son
-          premier contrat.
+          {t('referrals.subtitle')}
         </p>
       </div>
 
@@ -121,14 +127,13 @@ export default function ReferralsPage() {
             <Lock className="h-6 w-6" />
           </div>
           <h2 className="mt-4 font-display text-2xl font-bold text-[var(--text-primary)]">
-            Lien de parrainage verrouillé
+            {t('referrals.lockedTitle')}
           </h2>
           <p className="mt-2 max-w-lg mx-auto text-sm text-[var(--text-secondary)]">
-            Votre lien unique se génère automatiquement dès la souscription et l’activation de votre
-            premier pack d’investissement.
+            {t('referrals.lockedDesc')}
           </p>
           <Link to="/packs" className="mt-6 inline-block">
-            <Button size="lg">Consulter les offres</Button>
+            <Button size="lg">{t('referrals.viewOffers')}</Button>
           </Link>
         </Card>
       ) : (
@@ -137,17 +142,17 @@ export default function ReferralsPage() {
           <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                Lien de parrainage actif
+                {t('referrals.activeLink')}
               </p>
               <p className="mt-1 text-sm text-slate-200">
-                Votre code :{' '}
+                {t('referrals.yourCode')}{' '}
                 <strong className="font-mono font-bold text-amber-300">{data.referralCode}</strong>
               </p>
             </div>
             <div className="flex flex-wrap gap-2.5">
               <Button size="sm" onClick={handleCopyLink}>
                 <Copy className="h-3.5 w-3.5" />
-                Copier le lien
+                {t('referrals.copyBtn')}
               </Button>
               <Button
                 size="sm"
@@ -155,13 +160,13 @@ export default function ReferralsPage() {
                 className="!bg-[#16A34A] hover:!bg-[#15803D] !text-white !border-transparent shadow-md"
               >
                 <Share2 className="h-3.5 w-3.5" />
-                Partager WhatsApp
+                {t('referrals.whatsappBtn')}
               </Button>
             </div>
           </div>
 
           <div className="relative rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-xs sm:text-sm font-mono text-white break-all">
-            {data.referralLink}
+            {shareableLink}
           </div>
         </div>
       )}
@@ -170,12 +175,14 @@ export default function ReferralsPage() {
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card interactive className="p-5 flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[var(--text-secondary)]">Filleuls inscrits</p>
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">
+              {t('referrals.kpiRegistered')}
+            </p>
             <p className="mt-1.5 font-display text-2xl font-bold text-[var(--text-primary)] tabular-nums">
               {stats.totalRegistered}
             </p>
             <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-              {stats.totalPending} en attente de souscription
+              {t('referrals.kpiPendingSub', { count: stats.totalPending })}
             </p>
           </div>
           <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--brand-secondary-soft)] text-[var(--brand-secondary)] flex items-center justify-center">
@@ -185,11 +192,15 @@ export default function ReferralsPage() {
 
         <Card interactive className="p-5 flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[var(--text-secondary)]">Filleuls validés</p>
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">
+              {t('referrals.kpiValidated')}
+            </p>
             <p className="mt-1.5 font-display text-2xl font-bold text-[var(--gain)] tabular-nums">
               {stats.totalValidated}
             </p>
-            <p className="mt-1 text-[11px] text-[var(--text-muted)]">Ayant activé un pack</p>
+            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+              {t('referrals.kpiValidatedSub')}
+            </p>
           </div>
           <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--gain-bg)] border border-[var(--gain-border)] text-[var(--gain)] flex items-center justify-center">
             <CheckCircle2 className="h-5 w-5" />
@@ -199,12 +210,14 @@ export default function ReferralsPage() {
         <Card interactive className="p-5 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-[var(--text-secondary)]">
-              Commissions perçues
+              {t('referrals.kpiCommissions')}
             </p>
             <p className="mt-1.5 font-display text-2xl font-bold text-[var(--brand-gold)] tabular-nums">
               {formatFCFA(stats.totalCommissions)}
             </p>
-            <p className="mt-1 text-[11px] text-[var(--text-muted)]">Créditées au portefeuille</p>
+            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+              {t('referrals.kpiCommissionsSub')}
+            </p>
           </div>
           <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--brand-gold-soft)] border border-[var(--brand-gold-border)] text-[var(--brand-gold)] flex items-center justify-center">
             <Coins className="h-5 w-5" />
@@ -216,24 +229,24 @@ export default function ReferralsPage() {
         {/* Referrals Table */}
         <Card className="p-6">
           <h2 className="font-display text-xl font-bold text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-4 mb-4">
-            Tableau des filleuls
+            {t('referrals.tableTitle')}
           </h2>
 
           {!data?.referrals || data.referrals.length === 0 ? (
             <EmptyState
               icon={<Users className="h-5 w-5" />}
-              title="Aucun filleul enregistré"
-              description="Partagez votre lien une fois débloqué pour suivre vos filleuls ici."
+              title={t('referrals.emptyTitle')}
+              description={t('referrals.emptyDesc')}
             />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[var(--border-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                    <th className="py-2.5 pr-3">Filleul</th>
-                    <th className="py-2.5 px-3">Date</th>
-                    <th className="py-2.5 px-3">Statut</th>
-                    <th className="py-2.5 pl-3 text-right">Prime</th>
+                    <th className="py-2.5 pr-3">{t('referrals.colUser')}</th>
+                    <th className="py-2.5 px-3">{t('referrals.colDate')}</th>
+                    <th className="py-2.5 px-3">{t('referrals.colStatus')}</th>
+                    <th className="py-2.5 pl-3 text-right">{t('referrals.colBonus')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
@@ -247,11 +260,13 @@ export default function ReferralsPage() {
                           @{ref.username}
                         </td>
                         <td className="py-3 px-3 text-xs text-[var(--text-secondary)] whitespace-nowrap">
-                          {formatDateTime(ref.createdAt)}
+                          {formatDateTime(ref.createdAt, lang)}
                         </td>
                         <td className="py-3 px-3">
                           <Badge tone={isValidated ? 'gain' : 'neutral'}>
-                            {isValidated ? 'Validé' : 'Inscrit'}
+                            {isValidated
+                              ? t('referrals.statusValidated')
+                              : t('referrals.statusRegistered')}
                           </Badge>
                         </td>
                         <td className="py-3 pl-3 text-right font-bold tabular-nums whitespace-nowrap">
@@ -273,7 +288,7 @@ export default function ReferralsPage() {
         {/* Bonus Scale */}
         <Card className="p-6">
           <h2 className="font-display text-xl font-bold text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-4 mb-4">
-            Barème des primes
+            {t('referrals.scaleTitle')}
           </h2>
 
           <div className="divide-y divide-[var(--border-subtle)]">
@@ -290,11 +305,11 @@ export default function ReferralsPage() {
                   <div>
                     <p className="font-bold text-[var(--text-primary)]">{pack.name}</p>
                     <p className="text-xs text-[var(--text-muted)] tabular-nums">
-                      Souscription {formatFCFA(pack.price)}
+                      {t('referrals.scaleSub', { amount: formatFCFA(pack.price) })}
                     </p>
                   </div>
                 </div>
-                <Badge tone="gold" className="tabular-nums text-xs px-3 py-1">
+                <Badge tone="gold" size="md" className="tabular-nums">
                   +{formatFCFA(pack.referralBonus)}
                 </Badge>
               </div>

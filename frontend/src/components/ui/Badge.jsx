@@ -7,12 +7,18 @@ const TONES = {
   loss: 'bg-[var(--loss-bg)] text-[var(--loss)] border-[var(--loss-border)]',
 };
 
-export default function Badge({ children, tone = 'neutral', className = '' }) {
+const SIZE_CLASSES = {
+  xs: 'px-2 py-0 text-[10px]',
+  sm: 'px-2.5 py-0.5 text-[11px]',
+  md: 'px-3.5 py-1 text-xs',
+};
+
+export default function Badge({ children, tone = 'neutral', size = 'sm', className = '' }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-        TONES[tone] || TONES.neutral
-      } ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold ${
+        SIZE_CLASSES[size] || SIZE_CLASSES.sm
+      } ${TONES[tone] || TONES.neutral} ${className}`}
     >
       {children}
     </span>

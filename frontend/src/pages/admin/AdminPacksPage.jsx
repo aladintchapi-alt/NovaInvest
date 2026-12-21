@@ -14,6 +14,7 @@ import api from '../../api/axios.js';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
 import PackIcon from '../../components/ui/PackIcon.jsx';
@@ -47,6 +48,8 @@ export default function AdminPacksPage() {
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [confirmState, setConfirmState] = useState(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   const fetchPacks = useCallback(async () => {
     try {
@@ -189,25 +192,61 @@ export default function AdminPacksPage() {
     }
   }
 
-  async function handleTogglePack(pack) {
-    try {
-      await api.patch(`/admin/packs/${pack.id}/toggle`);
-      toast.success(pack.isActive ? 'Pack désactivé.' : 'Pack activé.');
-      await fetchPacks();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Impossible de changer le statut.'));
-    }
+  function handleTogglePack(pack) {
+    const willActivate = !pack.isActive;
+    setConfirmState({
+      tone: 'warning',
+      title: willActivate ? 'Activer ce pack ?' : 'Désactiver ce pack ?',
+      description: willActivate
+        ? 'Ce pack deviendra immédiatement visible et disponible à la souscription côté client.'
+        : 'Ce pack ne sera plus proposé aux nouvelles souscriptions clients.',
+      details: [
+        { label: 'Pack', value: pack.name },
+        { label: 'Prix', value: formatFCFA(pack.price) },
+        { label: 'Statut actuel', value: pack.isActive ? 'Actif' : 'Inactif' },
+      ],
+      confirmLabel: willActivate ? 'Activer le pack' : 'Désactiver le pack',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          await api.patch(`/admin/packs/${pack.id}/toggle`);
+          toast.success(willActivate ? 'Pack activé.' : 'Pack désactivé.');
+          setConfirmState(null);
+          await fetchPacks();
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, 'Impossible de changer le statut.'));
+        } finally {
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
-  async function handleDeletePack(pack) {
-    if (!window.confirm(`Supprimer définitivement "${pack.name}" ?`)) return;
-    try {
-      await api.delete(`/admin/packs/${pack.id}`);
-      toast.success('Pack supprimé.');
-      await fetchPacks();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Suppression impossible.'));
-    }
+  function handleDeletePack(pack) {
+    setConfirmState({
+      tone: 'danger',
+      title: 'Supprimer définitivement ce pack ?',
+      description: 'Cette action est irréversible. Les packs déjà liés à des souscriptions peuvent être refusés par le serveur.',
+      details: [
+        { label: 'Pack', value: pack.name },
+        { label: 'Prix', value: formatFCFA(pack.price) },
+        { label: 'Souscriptions liées', value: String(pack._count?.subscriptions ?? 0) },
+      ],
+      confirmLabel: 'Supprimer définitivement',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          await api.delete(`/admin/packs/${pack.id}`);
+          toast.success('Pack supprimé.');
+          setConfirmState(null);
+          await fetchPacks();
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, 'Suppression impossible.'));
+        } finally {
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
   return (
@@ -542,6 +581,20 @@ export default function AdminPacksPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmModal
+        open={Boolean(confirmState)}
+        tone={confirmState?.tone}
+        title={confirmState?.title}
+        description={confirmState?.description}
+        details={confirmState?.details}
+        confirmLabel={confirmState?.confirmLabel}
+        loading={confirmLoading}
+        onConfirm={() => confirmState?.onConfirm?.()}
+        onCancel={() => {
+          if (!confirmLoading) setConfirmState(null);
+        }}
+      />
     </div>
   );
 }

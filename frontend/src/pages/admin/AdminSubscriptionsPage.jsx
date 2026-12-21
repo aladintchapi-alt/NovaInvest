@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios.js';
 import Badge from '../../components/ui/Badge.jsx';
 import Card from '../../components/ui/Card.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
 
@@ -30,6 +31,8 @@ export default function AdminSubscriptionsPage() {
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [confirmState, setConfirmState] = useState(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   const buildQuery = useCallback(() => {
     const params = new URLSearchParams({ page: String(page), limit: '20' });
@@ -70,49 +73,91 @@ export default function AdminSubscriptionsPage() {
     };
   }, [buildQuery]);
 
-  async function handleActivate(sub) {
-    if (!window.confirm(`Activer manuellement ${sub.pack?.name} pour @${sub.user?.username} ?`)) {
-      return;
-    }
-    setBusyId(sub.id);
-    try {
-      await api.post(`/admin/subscriptions/${sub.id}/activate`);
-      toast.success('Souscription activée.');
-      await reload();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Activation impossible.'));
-    } finally {
-      setBusyId(null);
-    }
+  function handleActivate(sub) {
+    setConfirmState({
+      tone: 'success',
+      title: 'Activer manuellement ce contrat ?',
+      description: 'Le pack deviendra actif immédiatement et le bonus parrainage éventuel sera traité.',
+      details: [
+        { label: 'Client', value: sub.user?.username || '—' },
+        { label: 'Pack', value: sub.pack?.name || '—' },
+        { label: 'Montant', value: formatFCFA(sub.investedAmount) },
+      ],
+      confirmLabel: 'Activer le contrat',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        setBusyId(sub.id);
+        try {
+          await api.post(`/admin/subscriptions/${sub.id}/activate`);
+          toast.success('Souscription activée.');
+          setConfirmState(null);
+          await reload();
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, 'Activation impossible.'));
+        } finally {
+          setBusyId(null);
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
-  async function handleResetCooldown(sub) {
-    setBusyId(sub.id);
-    try {
-      await api.patch(`/admin/subscriptions/${sub.id}/reset-cooldown`);
-      toast.success('Délai 4h réinitialisé pour cette souscription.');
-      await reload();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Action impossible.'));
-    } finally {
-      setBusyId(null);
-    }
+  function handleResetCooldown(sub) {
+    setConfirmState({
+      tone: 'warning',
+      title: 'Réinitialiser le délai de 4h ?',
+      description: 'Le client pourra effectuer sa prochaine validation immédiatement sur ce contrat.',
+      details: [
+        { label: 'Client', value: sub.user?.username || '—' },
+        { label: 'Pack', value: sub.pack?.name || '—' },
+        { label: 'Progression', value: `${sub.totalClicksCompleted} / ${sub.maxTotalClicks} clics` },
+      ],
+      confirmLabel: 'Réinitialiser le délai',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        setBusyId(sub.id);
+        try {
+          await api.patch(`/admin/subscriptions/${sub.id}/reset-cooldown`);
+          toast.success('Délai 4h réinitialisé pour cette souscription.');
+          setConfirmState(null);
+          await reload();
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, 'Action impossible.'));
+        } finally {
+          setBusyId(null);
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
-  async function handleCancel(sub) {
-    if (!window.confirm(`Annuler la souscription ${sub.pack?.name} de @${sub.user?.username} ?`)) {
-      return;
-    }
-    setBusyId(sub.id);
-    try {
-      await api.patch(`/admin/subscriptions/${sub.id}/cancel`);
-      toast.success('Souscription annulée.');
-      await reload();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Annulation impossible.'));
-    } finally {
-      setBusyId(null);
-    }
+  function handleCancel(sub) {
+    setConfirmState({
+      tone: 'danger',
+      title: 'Annuler cette souscription ?',
+      description: 'Le contrat passera au statut CANCELLED et ne générera plus de validations.',
+      details: [
+        { label: 'Client', value: sub.user?.username || '—' },
+        { label: 'Pack', value: sub.pack?.name || '—' },
+        { label: 'Montant investi', value: formatFCFA(sub.investedAmount) },
+      ],
+      confirmLabel: 'Confirmer l’annulation',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        setBusyId(sub.id);
+        try {
+          await api.patch(`/admin/subscriptions/${sub.id}/cancel`);
+          toast.success('Souscription annulée.');
+          setConfirmState(null);
+          await reload();
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, 'Annulation impossible.'));
+        } finally {
+          setBusyId(null);
+          setConfirmLoading(false);
+        }
+      },
+    });
   }
 
   return (
@@ -291,6 +336,20 @@ export default function AdminSubscriptionsPage() {
           </button>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmState)}
+        tone={confirmState?.tone}
+        title={confirmState?.title}
+        description={confirmState?.description}
+        details={confirmState?.details}
+        confirmLabel={confirmState?.confirmLabel}
+        loading={confirmLoading}
+        onConfirm={() => confirmState?.onConfirm?.()}
+        onCancel={() => {
+          if (!confirmLoading) setConfirmState(null);
+        }}
+      />
     </div>
   );
 }

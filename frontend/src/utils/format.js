@@ -1,4 +1,14 @@
 const CAMEROON_MOBILE_REGEX = /^2376\d{8}$/;
+const USERNAME_REGEX = /^[\p{L}\p{N}_.@+\-\s]+$/u;
+
+export function normalizeUsername(raw) {
+  return String(raw || '').trim().replace(/\s+/g, ' ');
+}
+
+export function isValidUsername(raw) {
+  const normalized = normalizeUsername(raw);
+  return normalized.length >= 3 && normalized.length <= 60 && USERNAME_REGEX.test(normalized);
+}
 
 export function formatFCFA(amount, { showDecimalsWhenWhole = false } = {}) {
   const num = Number(amount || 0);
@@ -13,9 +23,9 @@ export function formatFCFA(amount, { showDecimalsWhenWhole = false } = {}) {
   return `${formatted} FCFA`;
 }
 
-export function formatDateTime(dateInput) {
+export function formatDateTime(dateInput, lang = 'fr') {
   if (!dateInput) return '-';
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-FR', {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
@@ -38,10 +48,13 @@ export function isValidCameroonPhone(raw) {
 }
 
 export function getApiErrorMessage(err, fallback = 'Une erreur est survenue.') {
-  return (
-    err?.response?.data?.error?.message ||
-    err?.response?.data?.message ||
-    err?.message ||
-    fallback
-  );
+  const apiErr = err?.response?.data?.error;
+  const firstDetail = Array.isArray(apiErr?.details) ? apiErr.details[0]?.message : null;
+  if (apiErr?.message && apiErr.message !== 'Invalid request payload.') {
+    return apiErr.message;
+  }
+  if (firstDetail) {
+    return firstDetail;
+  }
+  return apiErr?.message || err?.response?.data?.message || fallback;
 }

@@ -16,19 +16,24 @@ import Badge from '../components/ui/Badge.jsx';
 import BrandLogo from '../components/ui/BrandLogo.jsx';
 import Button from '../components/ui/Button.jsx';
 import Input from '../components/ui/Input.jsx';
+import LanguageToggle from '../components/ui/LanguageToggle.jsx';
 import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { useLanguage } from '../hooks/useLanguage.js';
 import { useSiteSettings } from '../hooks/useSiteSettings.js';
 import {
   formatFCFA,
   getApiErrorMessage,
   isValidCameroonPhone,
+  isValidUsername,
   normalizeCameroonPhone,
+  normalizeUsername,
 } from '../utils/format.js';
 
 export default function RegisterPage() {
   const { register } = useAuth();
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -44,39 +49,46 @@ export default function RegisterPage() {
 
   const phoneEntered = phone.trim().length > 0;
   const phoneValid = isValidCameroonPhone(phone);
+  const normalizedUsername = normalizeUsername(username);
+  const usernameInvalidChars =
+    normalizedUsername.length >= 3 && !isValidUsername(normalizedUsername);
 
   async function handleSubmit(e) {
     e.preventDefault();
 
-    if (username.trim().length < 3) {
-      toast.error('Le nom d’utilisateur doit contenir au moins 3 caractères.');
+    if (normalizedUsername.length < 3) {
+      toast.error(t('register.toastUsername'));
+      return;
+    }
+    if (!isValidUsername(normalizedUsername)) {
+      toast.error(t('register.toastUsernameChars'));
       return;
     }
     if (!phoneValid) {
-      toast.error('Numéro invalide (ex: 677112233 ou +237 677 112 233).');
+      toast.error(t('register.toastPhone'));
       return;
     }
     if (password.length < 4) {
-      toast.error('Le mot de passe doit contenir au moins 4 caractères.');
+      toast.error(t('register.toastPassword'));
       return;
     }
     if (password !== confirmPassword) {
-      toast.error('Les mots de passe ne correspondent pas.');
+      toast.error(t('register.toastMismatch'));
       return;
     }
 
     setSubmitting(true);
     try {
       const createdUser = await register({
-        username: username.trim(),
+        username: normalizedUsername,
         phone: normalizeCameroonPhone(phone),
         password,
         ...(referralCode.trim() && { referralCode: referralCode.trim().toUpperCase() }),
       });
-      toast.success(`Compte créé pour ${createdUser.username}`);
+      toast.success(t('register.toastSuccess', { username: createdUser.username }));
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      toast.error(getApiErrorMessage(err, "Impossible de finaliser l'inscription."));
+      toast.error(getApiErrorMessage(err, t('register.toastError')));
     } finally {
       setSubmitting(false);
     }
@@ -104,18 +116,17 @@ export default function RegisterPage() {
               <BrandLogo inverted />
             </Link>
             <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-amber-200">
-              Gratuit
+              {t('register.badge')}
             </span>
           </div>
 
           <div className="relative z-10 space-y-6 my-8">
             <div className="space-y-3">
               <h2 className="font-display text-3xl xl:text-4xl font-bold leading-tight text-white">
-                Démarrez dès 3 000 FCFA sur 48 jours.
+                {t('register.heroTitle')}
               </h2>
               <p className="text-sm xl:text-[15px] text-slate-200 leading-relaxed">
-                Ouvrez votre compte gratuitement et accédez à six contrats adaptés à votre budget,
-                gérés entièrement par Mobile Money.
+                {t('register.heroSubtitle')}
               </p>
             </div>
 
@@ -123,18 +134,18 @@ export default function RegisterPage() {
               {[
                 {
                   icon: Smartphone,
-                  title: 'Inscription en 30 secondes',
-                  desc: 'Simple numéro Orange Money ou MTN MoMo (6XXXXXXXX).',
+                  title: t('register.feat1Title'),
+                  desc: t('register.feat1Desc'),
                 },
                 {
                   icon: CheckCircle2,
-                  title: `Retraits dès ${minWithdrawalLabel}`,
-                  desc: `Jusqu’à ${maxPerDay} demande(s) par jour directement vers votre mobile.`,
+                  title: t('register.feat2Title', { min: minWithdrawalLabel }),
+                  desc: t('register.feat2Desc', { max: maxPerDay }),
                 },
                 {
                   icon: Gift,
-                  title: 'Primes de parrainage',
-                  desc: 'Lien unique débloqué automatiquement dès votre premier pack.',
+                  title: t('register.feat3Title'),
+                  desc: t('register.feat3Desc'),
                 },
               ].map((item) => {
                 const Icon = item.icon;
@@ -159,37 +170,42 @@ export default function RegisterPage() {
           <div className="relative z-10 space-y-4">
             <div className="grid grid-cols-3 gap-2.5 rounded-2xl border border-white/12 bg-black/20 p-3.5 text-center">
               <div>
-                <p className="font-display text-base font-bold text-white tabular-nums">6 packs</p>
-                <p className="text-[11px] text-slate-300">Au choix</p>
+                <p className="font-display text-base font-bold text-white tabular-nums">
+                  {t('register.statPacksValue')}
+                </p>
+                <p className="text-[11px] text-slate-300">{t('register.statPacksLabel')}</p>
               </div>
               <div className="border-x border-white/12">
                 <p className="font-display text-base font-bold text-emerald-300 tabular-nums">
                   {minWithdrawalLabel}
                 </p>
-                <p className="text-[11px] text-slate-300">Retrait min.</p>
+                <p className="text-[11px] text-slate-300">{t('register.statMinLabel')}</p>
               </div>
               <div>
                 <p className="font-display text-base font-bold text-amber-300 tabular-nums">
-                  {maxPerDay} / jour
+                  {maxPerDay} {t('common.perDay')}
                 </p>
-                <p className="text-[11px] text-slate-300">Quota</p>
+                <p className="text-[11px] text-slate-300">{t('register.statQuotaLabel')}</p>
               </div>
             </div>
-            <p className="text-xs text-slate-300">Support : support@novainvest.cm</p>
+            <p className="text-xs text-slate-300">{t('common.support')} : support@novainvest.cm</p>
           </div>
         </div>
 
-        {/* Right Form Panel (mobile intact, desktop cleanly integrated inside shell) */}
-        <div className="min-h-screen lg:min-h-0 lg:col-span-7 flex flex-col justify-between p-4 sm:p-8 lg:p-10 xl:p-12">
-          <div className="flex items-center justify-between max-w-md lg:max-w-none mx-auto w-full">
+        {/* Right Form Panel (mobile intact, desktop generously spaced inside shell) */}
+        <div className="min-h-screen lg:min-h-0 lg:col-span-7 flex flex-col justify-between p-5 sm:p-8 lg:px-12 lg:py-10 xl:px-14 xl:py-12">
+          <div className="flex items-center justify-between max-w-md lg:max-w-none mx-auto w-full gap-3">
             <Link
               to="/"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--brand-primary)] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Retour à l’accueil
+              {t('common.backHome')}
             </Link>
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <LanguageToggle compact size="sm" />
+              <ThemeToggle size="sm" />
+            </div>
           </div>
 
           <motion.div
@@ -202,16 +218,16 @@ export default function RegisterPage() {
               <BrandLogo />
             </div>
 
-            <div className="fintech-card p-6 sm:p-8 lg:border-0 lg:shadow-none lg:bg-transparent lg:p-0">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-6 sm:p-8 lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none lg:p-0">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
-                  Ouverture de compte
+                  {t('register.eyebrow')}
                 </p>
                 <h1 className="mt-1.5 font-display text-3xl lg:text-[34px] font-bold text-[var(--text-primary)]">
-                  Inscription
+                  {t('register.title')}
                 </h1>
                 <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-                  Créez votre compte en quelques secondes avec votre numéro Mobile Money.
+                  {t('register.subtitle')}
                 </p>
               </div>
 
@@ -219,7 +235,7 @@ export default function RegisterPage() {
                 <div className="mt-4">
                   <Badge tone="gain">
                     <Check className="h-3 w-3" />
-                    Code parrain appliqué : <span className="font-mono">{refFromUrl}</span>
+                    {t('register.refApplied')} <span className="font-mono">{refFromUrl}</span>
                   </Badge>
                 </div>
               )}
@@ -228,22 +244,23 @@ export default function RegisterPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <Input
                     id="reg-username"
-                    label="Nom d’utilisateur"
+                    label={t('register.usernameLabel')}
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="ex: samuel_cm"
+                    placeholder={t('register.usernamePlaceholder')}
                     autoComplete="username"
+                    error={usernameInvalidChars ? t('register.usernameError') : ''}
                   />
 
                   <Input
                     id="reg-phone"
-                    label="Téléphone (Orange / MTN)"
+                    label={t('register.phoneLabel')}
                     hint={
                       phoneEntered
                         ? phoneValid
-                          ? 'Valide (+237)'
-                          : '9 chiffres dès 6'
+                          ? t('register.phoneHintValid')
+                          : t('register.phoneHintInvalid')
                         : '6XXXXXXXX'
                     }
                     type="tel"
@@ -252,29 +269,25 @@ export default function RegisterPage() {
                     placeholder="677 11 22 33"
                     autoComplete="tel"
                     className="tabular-nums"
-                    error={
-                      phoneEntered && !phoneValid
-                        ? 'Format attendu : 6XXXXXXXX ou +2376XXXXXXXX'
-                        : ''
-                    }
+                    error={phoneEntered && !phoneValid ? t('register.phoneError') : ''}
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     id="reg-password"
-                    label="Mot de passe"
+                    label={t('register.passwordLabel')}
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Min. 4 car."
+                    placeholder={t('register.passwordPlaceholder')}
                     autoComplete="new-password"
                     rightSlot={
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
                         className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-1"
-                        aria-label="Afficher le mot de passe"
+                        aria-label={t('register.showPasswordAria')}
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -283,51 +296,51 @@ export default function RegisterPage() {
 
                   <Input
                     id="reg-confirm"
-                    label="Confirmation"
+                    label={t('register.confirmLabel')}
                     type={showPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirmer"
+                    placeholder={t('register.confirmPlaceholder')}
                     autoComplete="new-password"
                   />
                 </div>
 
                 <Input
                   id="reg-ref"
-                  label="Code de parrainage (facultatif)"
+                  label={t('register.refLabel')}
                   type="text"
                   value={referralCode}
                   onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                  placeholder="ex: NOVA12AB34"
+                  placeholder={t('register.refPlaceholder')}
                   className="font-mono uppercase placeholder:font-sans placeholder:normal-case"
                 />
 
                 <Button type="submit" loading={submitting} size="lg" className="w-full mt-2">
-                  {submitting ? 'Création en cours...' : 'Créer mon compte'}
+                  {submitting ? t('register.submitting') : t('register.submit')}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </form>
 
               <p className="mt-6 border-t border-[var(--border-subtle)] pt-5 text-center text-xs text-[var(--text-secondary)]">
-                Déjà inscrit ?{' '}
+                {t('register.alreadyRegistered')}{' '}
                 <Link
                   to="/login"
                   className="font-semibold text-[var(--brand-primary)] hover:underline"
                 >
-                  Se connecter
+                  {t('register.signIn')}
                 </Link>
               </p>
             </div>
           </motion.div>
 
           <div className="text-center text-[11px] text-[var(--text-muted)]">
-            En ouvrant un compte, vous acceptez nos{' '}
+            {t('register.legalPrefix')}{' '}
             <Link to="/legal/terms" className="underline hover:text-[var(--text-primary)]">
-              conditions générales
+              {t('register.legalTerms')}
             </Link>{' '}
-            et notre{' '}
+            {t('register.legalAnd')}{' '}
             <Link to="/legal/risk" className="underline hover:text-[var(--text-primary)]">
-              avertissement sur les risques
+              {t('register.legalRisk')}
             </Link>
             .
           </div>

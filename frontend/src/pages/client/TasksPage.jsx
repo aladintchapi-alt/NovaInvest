@@ -10,16 +10,17 @@ import Card from '../../components/ui/Card.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import PackIcon from '../../components/ui/PackIcon.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useLanguage } from '../../hooks/useLanguage.js';
 import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import { DEMO_TASK_PACKS } from '../../utils/demoData.js';
 import { formatFCFA, getApiErrorMessage } from '../../utils/format.js';
 import { getPackCardClasses } from '../../utils/packTheme.js';
 
 const FILTERS = [
-  { id: 'ALL', label: 'Tous' },
-  { id: 'READY', label: 'Prêts à collecter' },
-  { id: 'COOLDOWN', label: 'En recharge' },
-  { id: 'COMPLETED', label: 'Terminés' },
+  { id: 'ALL', labelKey: 'tasks.filterAll' },
+  { id: 'READY', labelKey: 'tasks.filterReady' },
+  { id: 'COOLDOWN', labelKey: 'tasks.filterCooldown' },
+  { id: 'COMPLETED', labelKey: 'tasks.filterCompleted' },
 ];
 
 function formatCountdown(seconds) {
@@ -103,6 +104,7 @@ function CoinBurstLayer({ bursts, onCompleteBurst }) {
 export default function TasksPage() {
   const { user, isDemoMode, refreshUser, updateDemoBalance } = useAuth();
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const customClientStyle = Boolean(settings?.customStyleClient);
 
@@ -126,7 +128,7 @@ export default function TasksPage() {
         if (active) setPacks(data.data.packs || []);
       })
       .catch((err) => {
-        if (active) toast.error(getApiErrorMessage(err, 'Impossible de charger vos tâches.'));
+        if (active) toast.error(getApiErrorMessage(err, t('tasks.toastLoadError')));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -135,7 +137,7 @@ export default function TasksPage() {
     return () => {
       active = false;
     };
-  }, [isDemoMode]);
+  }, [isDemoMode, t]);
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
@@ -252,7 +254,7 @@ export default function TasksPage() {
             : p,
         ),
       );
-      toast.success(`+[Démo] ${formatFCFA(reward)} crédités`);
+      toast.success(t('tasks.toastDemoCredited', { amount: formatFCFA(reward) }));
       return;
     }
 
@@ -286,10 +288,10 @@ export default function TasksPage() {
         }),
       );
 
-      toast.success(`+${formatFCFA(clickLog.amountEarned)} crédités`);
+      toast.success(t('tasks.toastCredited', { amount: formatFCFA(clickLog.amountEarned) }));
       refreshUser();
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Validation impossible.'));
+      toast.error(getApiErrorMessage(err, t('tasks.toastClickError')));
       api
         .get('/tasks/my-packs')
         .then((res) => setPacks(res.data.data.packs || []))
@@ -314,14 +316,14 @@ export default function TasksPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
-                Centre de validations
+                {t('tasks.title')}
               </h1>
               <Badge tone={readyCount > 0 ? 'gain' : 'neutral'}>
-                {readyCount} prête(s)
+                {t('tasks.readyCount', { count: readyCount })}
               </Badge>
             </div>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              6 validations par période de 24h • Intervalle strict de 4h entre deux clics
+              {t('tasks.subtitle')}
             </p>
           </div>
 
@@ -335,7 +337,7 @@ export default function TasksPage() {
             </div>
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--brand-gold)]">
-                Solde disponible
+                {t('tasks.balanceLabel')}
               </p>
               <p className="font-display text-lg font-bold text-[var(--text-primary)]">
                 <AnimatedCounter value={displayedBalance} />
@@ -357,7 +359,7 @@ export default function TasksPage() {
                   : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
               }`}
             >
-              {f.label}
+              {t(f.labelKey)}
             </button>
           ))}
         </div>
@@ -366,10 +368,7 @@ export default function TasksPage() {
       {/* Rules Bar */}
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-start gap-3 text-xs sm:text-sm text-[var(--text-secondary)]">
         <Info className="h-4 w-4 text-[var(--brand-secondary)] shrink-0 mt-0.5" />
-        <p>
-          Chaque clic verse exactement un sixième du gain journalier de votre pack, avec un
-          ajustement au centime près lors de la 6e validation du cycle.
-        </p>
+        <p>{t('tasks.rules')}</p>
       </div>
 
       {/* Tasks List */}
@@ -381,18 +380,18 @@ export default function TasksPage() {
       ) : filteredPacks.length === 0 ? (
         <EmptyState
           icon={<Package className="h-5 w-5" />}
-          title={packs.length === 0 ? 'Aucun contrat actif' : 'Aucune tâche pour ce filtre'}
+          title={packs.length === 0 ? t('tasks.emptyNoPacksTitle') : t('tasks.emptyFilterTitle')}
           description={
             packs.length === 0
-              ? 'Souscrivez à une offre pour démarrer vos validations quotidiennes.'
-              : 'Sélectionnez un autre filtre ci-dessus.'
+              ? t('tasks.emptyNoPacksDesc')
+              : t('tasks.emptyFilterDesc')
           }
           action={
             packs.length === 0 ? (
               <Link to="/packs">
                 <Button>
                   <Package className="h-4 w-4" />
-                  Consulter les offres
+                  {t('tasks.viewOffers')}
                 </Button>
               </Link>
             ) : null
@@ -426,18 +425,22 @@ export default function TasksPage() {
                           )}
                         </div>
                         <p className="mt-0.5 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
-                          Jour {item.currentDay}/{item.pack.durationDays} •{' '}
+                          {t('common.day', {
+                            current: item.currentDay,
+                            total: item.pack.durationDays,
+                          })}{' '}
+                          •{' '}
                           <span className="text-[var(--gain)] font-semibold">
-                            {formatFCFA(item.dailyReward)}/jour
+                            {formatFCFA(item.dailyReward)} {t('common.perDay')}
                           </span>
                         </p>
                       </div>
                     </div>
 
                       {item.isCompleted ? (
-                        <Badge tone="gold">Terminé</Badge>
+                        <Badge tone="gold">{t('tasks.statusDone')}</Badge>
                       ) : item.isReady ? (
-                        <Badge tone="gain">Prêt</Badge>
+                        <Badge tone="gain">{t('tasks.statusReady')}</Badge>
                       ) : (
                         <Badge tone="neutral" className="tabular-nums">
                           <Clock className="h-3 w-3" />
@@ -450,7 +453,7 @@ export default function TasksPage() {
                     <div className="mt-5">
                       <div className="flex items-center justify-between text-xs mb-2">
                         <span className="font-medium text-[var(--text-secondary)]">
-                          Validations du jour
+                          {t('tasks.dailyValidations')}
                         </span>
                         <span className="font-bold text-[var(--text-primary)] tabular-nums">
                           {item.clicksToday} / {item.dailyClicksRequired}
@@ -480,7 +483,10 @@ export default function TasksPage() {
                     <div className="mt-5">
                       <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] tabular-nums mb-1.5">
                         <span>
-                          Cycle : {item.totalClicksCompleted}/{item.maxTotalClicks} clics
+                          {t('tasks.cycleProgress', {
+                            done: item.totalClicksCompleted,
+                            total: item.maxTotalClicks,
+                          })}
                         </span>
                         <span className="text-[var(--text-primary)] font-bold">
                           {formatFCFA(item.totalEarnedSoFar)} / {formatFCFA(item.totalExpectedReturn)}
@@ -500,7 +506,7 @@ export default function TasksPage() {
                   {item.isCompleted ? (
                     <div className="min-h-[48px] rounded-xl border border-[var(--gain-border)] bg-[var(--gain-bg)] px-4 flex items-center justify-center gap-2 text-xs font-bold text-[var(--gain)]">
                       <Check className="h-4 w-4" />
-                      Cycle de {item.pack.durationDays} jours achevé
+                      {t('tasks.completedBanner', { days: item.pack.durationDays })}
                     </div>
                   ) : item.isReady ? (
                     <Button
@@ -513,13 +519,13 @@ export default function TasksPage() {
                     >
                       <Coins className="h-4 w-4" />
                       {isClickingThis
-                        ? 'Validation...'
-                        : `Collecter +${formatFCFA(item.nextClickReward)}`}
+                        ? t('tasks.collecting')
+                        : t('tasks.collectBtn', { amount: formatFCFA(item.nextClickReward) })}
                     </Button>
                   ) : (
                     <Button size="lg" variant="secondary" disabled className="w-full tabular-nums">
                       <Timer className="h-4 w-4 text-[var(--brand-gold)]" />
-                      Disponible dans {formatCountdown(item.liveSecondsRemaining)}
+                      {t('tasks.cooldownBtn', { time: formatCountdown(item.liveSecondsRemaining) })}
                     </Button>
                   )}
                 </div>
