@@ -11,11 +11,17 @@ import {
   Shield,
   ShieldAlert,
   Unlock,
+  Users,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios.js';
+import Badge from '../../components/ui/Badge.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Card from '../../components/ui/Card.jsx';
+import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
+import Input from '../../components/ui/Input.jsx';
 import { exportToCsv } from '../../utils/csv.js';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
 
@@ -29,23 +35,19 @@ export default function AdminUsersPage() {
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
 
-  // Detail Drawer
   const [drawerUser, setDrawerUser] = useState(null);
   const [drawerTab, setDrawerTab] = useState('PACKS');
   const [loadingDetail, setLoadingDetail] = useState(false);
 
-  // Balance adjustment modal
   const [balanceTarget, setBalanceTarget] = useState(null);
   const [balanceDelta, setBalanceDelta] = useState('');
   const [balanceReason, setBalanceReason] = useState('');
 
-  // Assign pack modal
   const [assignTarget, setAssignTarget] = useState(null);
   const [assignPackId, setAssignPackId] = useState('');
   const [assignTriggerRef, setAssignTriggerRef] = useState(true);
   const [assignNote, setAssignNote] = useState('');
 
-  // Reset password modal
   const [passwordTarget, setPasswordTarget] = useState(null);
   const [newPassword, setNewPassword] = useState('');
 
@@ -170,57 +172,6 @@ export default function AdminUsersPage() {
     }
   }
 
-  async function handleToggleRole(u) {
-    const nextRole = u.role === 'ADMIN' ? 'USER' : 'ADMIN';
-    if (!window.confirm(`Passer @${u.username} au rôle ${nextRole} ?`)) return;
-    try {
-      await api.patch(`/admin/users/${u.id}/role`, { role: nextRole });
-      toast.success(`Rôle mis à jour : ${nextRole}`);
-      await fetchUsers();
-      if (drawerUser?.id === u.id) openUserDetail(u.id);
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Impossible de modifier le rôle.'));
-    }
-  }
-
-  async function handleResetPasswordSubmit(e) {
-    e.preventDefault();
-    if (!passwordTarget || newPassword.length < 6) {
-      toast.error('Le mot de passe doit contenir au moins 6 caractères.');
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await api.patch(`/admin/users/${passwordTarget.id}/reset-password`, { newPassword });
-      toast.success(`Mot de passe réinitialisé pour @${passwordTarget.username}.`);
-      setPasswordTarget(null);
-      setNewPassword('');
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Réinitialisation impossible.'));
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  function handleExportCsv() {
-    exportToCsv(
-      `novainvest-users-${new Date().toISOString().slice(0, 10)}.csv`,
-      ['ID', 'Username', 'Telephone', 'Role', 'Solde FCFA', 'Total Gagne FCFA', 'Packs', 'Filleuls', 'Bloque', 'Inscription'],
-      users.map((u) => [
-        u.id,
-        u.username,
-        u.phone,
-        u.role,
-        u.balance,
-        u.totalEarned,
-        u._count?.subscriptions ?? 0,
-        u._count?.referrals ?? 0,
-        u.isBlocked ? 'OUI' : 'NON',
-        u.createdAt,
-      ]),
-    );
-  }
-
   async function handleAssignPackSubmit(e) {
     e.preventDefault();
     if (!assignTarget || !assignPackId) return;
@@ -281,7 +232,18 @@ export default function AdminUsersPage() {
   function handleExportCsv() {
     exportToCsv(
       `novainvest-users-${new Date().toISOString().slice(0, 10)}.csv`,
-      ['ID', 'Username', 'Telephone', 'Role', 'Solde FCFA', 'Total Gagne FCFA', 'Packs', 'Filleuls', 'Bloque', 'Inscription'],
+      [
+        'ID',
+        'Username',
+        'Telephone',
+        'Role',
+        'Solde FCFA',
+        'Total Gagne FCFA',
+        'Packs',
+        'Filleuls',
+        'Bloque',
+        'Inscription',
+      ],
       users.map((u) => [
         u.id,
         u.username,
@@ -299,19 +261,20 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+          <Badge tone="blue">Comptes & Support</Badge>
+          <h1 className="mt-2.5 font-display text-3xl font-bold text-[var(--text-primary)]">
             Gestion des Utilisateurs
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Consultez les portefeuilles, ajustez les soldes, attribuez des packs ou bloquez des comptes.
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Consultez les portefeuilles, ajustez les soldes, attribuez des packs ou gérez les accès.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+          <div className="relative w-full sm:w-60">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="text"
               value={search}
@@ -320,7 +283,7 @@ export default function AdminUsersPage() {
                 setSearch(e.target.value);
               }}
               placeholder="Username ou téléphone..."
-              className="w-full rounded-xl border border-white/10 bg-slate-900/80 pl-10 pr-4 py-2.5 text-xs text-white focus:border-amber-400/50 focus:outline-none"
+              className="w-full min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-10 pr-4 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-secondary)] focus:outline-none"
             />
           </div>
 
@@ -330,7 +293,7 @@ export default function AdminUsersPage() {
               setPage(1);
               setBlockedFilter(e.target.value);
             }}
-            className="rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2.5 text-xs text-slate-200 focus:outline-none"
+            className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] focus:outline-none"
           >
             <option value="ALL">Tous statuts</option>
             <option value="ACTIVE">Actifs</option>
@@ -343,90 +306,92 @@ export default function AdminUsersPage() {
               setPage(1);
               setPackFilter(e.target.value);
             }}
-            className="rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2.5 text-xs text-slate-200 focus:outline-none"
+            className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] focus:outline-none"
           >
             <option value="ALL">Tous packs</option>
             <option value="WITH_PACK">Avec pack</option>
             <option value="NO_PACK">Sans pack</option>
           </select>
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#22262C] bg-[#16191D] px-3 py-2.5 text-xs font-medium text-[#C9A96A] hover:border-[#C9A96A]/40 cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5" />
+          <Button variant="secondary" size="sm" onClick={handleExportCsv}>
+            <Download className="h-3.5 w-3.5 text-[var(--brand-secondary)]" />
             CSV
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Users Table */}
-      <div className="bank-surface overflow-hidden">
+      <Card className="overflow-hidden">
         {loading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-14 rounded-xl bg-slate-800/50 animate-pulse" />
+              <Skeleton key={i} className="h-14 w-full" />
             ))}
           </div>
         ) : users.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-400">Aucun utilisateur trouvé.</div>
+          <div className="p-6">
+            <EmptyState
+              icon={<Users className="h-5 w-5" />}
+              title="Aucun utilisateur"
+              description="Aucun compte ne correspond aux filtres sélectionnés."
+            />
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900/60">
-                  <th className="px-4 py-3 font-medium">Utilisateur</th>
-                  <th className="px-4 py-3 font-medium">Solde</th>
-                  <th className="px-4 py-3 font-medium">Total gagné</th>
-                  <th className="px-4 py-3 font-medium">Packs / Filleuls</th>
-                  <th className="px-4 py-3 font-medium">Statut</th>
-                  <th className="px-4 py-3 text-right font-medium">Actions</th>
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <th className="px-4 py-3">Utilisateur</th>
+                  <th className="px-4 py-3">Solde</th>
+                  <th className="px-4 py-3">Total gagné</th>
+                  <th className="px-4 py-3">Packs / Filleuls</th>
+                  <th className="px-4 py-3">Statut</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-sm">
+              <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
                 {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-white/[0.02]">
+                  <tr key={u.id} className="hover:bg-[var(--bg-elevated)]/50 transition-colors">
                     <td className="px-4 py-3.5">
-                      <p className="font-semibold text-white">
+                      <p className="font-bold text-[var(--text-primary)]">
                         @{u.username}{' '}
                         {u.role === 'ADMIN' && (
-                          <span className="ml-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">
+                          <Badge tone="blue" className="ml-1 text-[10px] px-2 py-0">
                             ADMIN
-                          </span>
+                          </Badge>
                         )}
                       </p>
-                      <p className="text-xs text-slate-400 tabular-nums">{u.phone}</p>
+                      <p className="text-xs text-[var(--text-muted)] tabular-nums">{u.phone}</p>
                     </td>
-                    <td className="px-4 py-3.5 font-bold text-amber-300 tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-3.5 font-bold text-[var(--brand-gold)] tabular-nums whitespace-nowrap">
                       {formatFCFA(u.balance)}
                     </td>
-                    <td className="px-4 py-3.5 text-emerald-400 tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-3.5 font-semibold text-[var(--gain)] tabular-nums whitespace-nowrap">
                       {formatFCFA(u.totalEarned)}
                     </td>
-                    <td className="px-4 py-3.5 text-xs text-slate-300 tabular-nums">
+                    <td className="px-4 py-3.5 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
                       {u._count?.subscriptions ?? 0} pack(s) • {u._count?.referrals ?? 0} filleul(s)
                     </td>
                     <td className="px-4 py-3.5">
                       {u.isBlocked ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 border border-rose-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-rose-300">
+                        <Badge tone="loss">
                           <ShieldAlert className="h-3 w-3" />
                           Bloqué
-                        </span>
+                        </Badge>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                        <Badge tone="gain">
                           <CheckCircle2 className="h-3 w-3" />
                           Actif
-                        </span>
+                        </Badge>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => openUserDetail(u.id)}
                           title="Voir détails"
-                          className="rounded-lg border border-white/10 bg-slate-900 p-2 text-slate-300 hover:text-white cursor-pointer"
+                          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                         >
                           <Eye className="h-3.5 w-3.5" />
                         </button>
@@ -438,7 +403,7 @@ export default function AdminUsersPage() {
                             setBalanceReason('');
                           }}
                           title="Ajuster solde"
-                          className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-amber-300 hover:bg-amber-500/20 cursor-pointer"
+                          className="rounded-lg border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] p-2 text-[var(--brand-gold)] hover:brightness-95 cursor-pointer"
                         >
                           <Coins className="h-3.5 w-3.5" />
                         </button>
@@ -449,7 +414,7 @@ export default function AdminUsersPage() {
                             setAssignNote('');
                           }}
                           title="Attribuer un pack"
-                          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2 text-emerald-300 hover:bg-emerald-500/20 cursor-pointer"
+                          className="rounded-lg border border-[var(--gain-border)] bg-[var(--gain-bg)] p-2 text-[var(--gain)] hover:brightness-95 cursor-pointer"
                         >
                           <PackagePlus className="h-3.5 w-3.5" />
                         </button>
@@ -460,7 +425,7 @@ export default function AdminUsersPage() {
                             setNewPassword('');
                           }}
                           title="Réinitialiser mot de passe"
-                          className="rounded-lg border border-white/10 bg-slate-900 p-2 text-slate-300 hover:text-[#C9A96A] cursor-pointer"
+                          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--brand-secondary)] cursor-pointer"
                         >
                           <KeyRound className="h-3.5 w-3.5" />
                         </button>
@@ -468,7 +433,7 @@ export default function AdminUsersPage() {
                           type="button"
                           onClick={() => handleToggleRole(u)}
                           title={`Changer rôle (${u.role === 'ADMIN' ? 'USER' : 'ADMIN'})`}
-                          className="rounded-lg border border-white/10 bg-slate-900 p-2 text-slate-300 hover:text-[#C9A96A] cursor-pointer"
+                          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--brand-secondary)] cursor-pointer"
                         >
                           <Shield className="h-3.5 w-3.5" />
                         </button>
@@ -478,8 +443,8 @@ export default function AdminUsersPage() {
                           title={u.isBlocked ? 'Débloquer' : 'Bloquer'}
                           className={`rounded-lg border p-2 cursor-pointer ${
                             u.isBlocked
-                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                              : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                              ? 'border-[var(--gain-border)] bg-[var(--gain-bg)] text-[var(--gain)]'
+                              : 'border-[var(--loss-border)] bg-[var(--loss-bg)] text-[var(--loss)]'
                           }`}
                         >
                           {u.isBlocked ? (
@@ -496,7 +461,7 @@ export default function AdminUsersPage() {
             </table>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Pagination */}
       {pagination.totalPages > 1 && (
@@ -505,18 +470,18 @@ export default function AdminUsersPage() {
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            className="rounded-xl border border-white/10 px-3.5 py-2 text-xs text-slate-300 disabled:opacity-40 cursor-pointer"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
           >
             Précédent
           </button>
-          <span className="text-xs text-slate-400 tabular-nums">
+          <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
             Page {pagination.page} / {pagination.totalPages} ({pagination.total})
           </span>
           <button
             type="button"
             disabled={page >= pagination.totalPages}
             onClick={() => setPage((p) => p + 1)}
-            className="rounded-xl border border-white/10 px-3.5 py-2 text-xs text-slate-300 disabled:opacity-40 cursor-pointer"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
           >
             Suivant
           </button>
@@ -530,22 +495,22 @@ export default function AdminUsersPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm"
           >
             <motion.div
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-              className="w-full max-w-xl bg-[#0B1220] border-l border-white/10 h-full overflow-y-auto p-6 space-y-5"
+              className="w-full max-w-xl bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] h-full overflow-y-auto p-6 space-y-5 shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-white">
+                  <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
                     {drawerUser ? `@${drawerUser.username}` : 'Chargement...'}
                   </h2>
                   {drawerUser && (
-                    <p className="text-xs text-slate-400 tabular-nums">
+                    <p className="text-xs text-[var(--text-secondary)] tabular-nums">
                       {drawerUser.phone} • Code : {drawerUser.referralCode}
                     </p>
                   )}
@@ -553,7 +518,8 @@ export default function AdminUsersPage() {
                 <button
                   type="button"
                   onClick={() => setDrawerUser(null)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white cursor-pointer"
+                  aria-label="Fermer"
+                  className="rounded-xl p-2 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -562,21 +528,21 @@ export default function AdminUsersPage() {
               {drawerUser && (
                 <>
                   <div className="grid grid-cols-3 gap-3 text-xs">
-                    <div className="rounded-2xl bg-slate-900/80 p-3 border border-white/10">
-                      <span className="text-slate-400">Solde</span>
-                      <p className="mt-1 font-bold text-amber-300 tabular-nums">
+                    <div className="rounded-2xl bg-[var(--bg-elevated)] p-3 border border-[var(--border-subtle)]">
+                      <span className="text-[var(--text-muted)]">Solde</span>
+                      <p className="mt-1 font-bold text-[var(--brand-gold)] tabular-nums">
                         {formatFCFA(drawerUser.balance)}
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-slate-900/80 p-3 border border-white/10">
-                      <span className="text-slate-400">Total gagné</span>
-                      <p className="mt-1 font-bold text-emerald-400 tabular-nums">
+                    <div className="rounded-2xl bg-[var(--bg-elevated)] p-3 border border-[var(--border-subtle)]">
+                      <span className="text-[var(--text-muted)]">Total gagné</span>
+                      <p className="mt-1 font-bold text-[var(--gain)] tabular-nums">
                         {formatFCFA(drawerUser.totalEarned)}
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-slate-900/80 p-3 border border-white/10">
-                      <span className="text-slate-400">Total retiré</span>
-                      <p className="mt-1 font-bold text-white tabular-nums">
+                    <div className="rounded-2xl bg-[var(--bg-elevated)] p-3 border border-[var(--border-subtle)]">
+                      <span className="text-[var(--text-muted)]">Total retiré</span>
+                      <p className="mt-1 font-bold text-[var(--text-primary)] tabular-nums">
                         {formatFCFA(drawerUser.totalWithdrawn)}
                       </p>
                     </div>
@@ -594,10 +560,10 @@ export default function AdminUsersPage() {
                         key={t.id}
                         type="button"
                         onClick={() => setDrawerTab(t.id)}
-                        className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                        className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold border cursor-pointer ${
                           drawerTab === t.id
-                            ? 'bg-amber-400 text-slate-950'
-                            : 'bg-slate-900 text-slate-400 border border-white/10'
+                            ? 'bg-[var(--brand-secondary)] text-white border-[var(--brand-secondary)]'
+                            : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                         }`}
                       >
                         {t.label}
@@ -608,18 +574,20 @@ export default function AdminUsersPage() {
                   {drawerTab === 'PACKS' && (
                     <div className="space-y-2.5">
                       {drawerUser.subscriptions?.length === 0 ? (
-                        <p className="text-xs text-slate-400">Aucune souscription.</p>
+                        <p className="text-xs text-[var(--text-muted)]">Aucune souscription.</p>
                       ) : (
                         drawerUser.subscriptions.map((s) => (
                           <div
                             key={s.id}
-                            className="rounded-xl border border-white/10 bg-slate-900/60 p-3.5 text-xs"
+                            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-3.5 text-xs"
                           >
                             <div className="flex items-center justify-between">
-                              <strong className="text-white">{s.pack?.name}</strong>
-                              <span className="text-emerald-300 font-semibold">{s.status}</span>
+                              <strong className="text-[var(--text-primary)]">{s.pack?.name}</strong>
+                              <Badge tone={s.status === 'ACTIVE' ? 'gain' : 'neutral'}>
+                                {s.status}
+                              </Badge>
                             </div>
-                            <p className="mt-1 text-slate-400 tabular-nums">
+                            <p className="mt-1 text-[var(--text-secondary)] tabular-nums">
                               Clics : {s.totalClicksCompleted}/{s.maxTotalClicks} • Gagné :{' '}
                               {formatFCFA(s.totalEarnedSoFar)} / {formatFCFA(s.totalExpectedReturn)}
                             </p>
@@ -632,22 +600,22 @@ export default function AdminUsersPage() {
                   {drawerTab === 'CLICKS' && (
                     <div className="space-y-2">
                       {drawerUser.clickLogs?.length === 0 ? (
-                        <p className="text-xs text-slate-400">Aucun clic enregistré.</p>
+                        <p className="text-xs text-[var(--text-muted)]">Aucun clic enregistré.</p>
                       ) : (
                         drawerUser.clickLogs.map((c) => (
                           <div
                             key={c.id}
-                            className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-900/60 px-3.5 py-2.5 text-xs"
+                            className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-3.5 py-2.5 text-xs"
                           >
                             <div>
-                              <p className="font-medium text-white">
+                              <p className="font-semibold text-[var(--text-primary)]">
                                 {c.packName} (Clic #{c.clickNumberOfDay})
                               </p>
-                              <p className="text-[11px] text-slate-400">
+                              <p className="text-[11px] text-[var(--text-muted)]">
                                 {formatDateTime(c.createdAt)}
                               </p>
                             </div>
-                            <span className="font-bold text-emerald-400 tabular-nums">
+                            <span className="font-bold text-[var(--gain)] tabular-nums">
                               +{formatFCFA(c.amountEarned)}
                             </span>
                           </div>
@@ -659,26 +627,22 @@ export default function AdminUsersPage() {
                   {drawerTab === 'REFERRALS' && (
                     <div className="space-y-2">
                       {drawerUser.referrals?.length === 0 ? (
-                        <p className="text-xs text-slate-400">Aucun filleul.</p>
+                        <p className="text-xs text-[var(--text-muted)]">Aucun filleul.</p>
                       ) : (
                         drawerUser.referrals.map((r) => (
                           <div
                             key={r.id}
-                            className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-900/60 px-3.5 py-2.5 text-xs"
+                            className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-3.5 py-2.5 text-xs"
                           >
                             <div>
-                              <p className="font-semibold text-white">@{r.username}</p>
-                              <p className="text-[11px] text-slate-400">{r.phone}</p>
+                              <p className="font-semibold text-[var(--text-primary)]">
+                                @{r.username}
+                              </p>
+                              <p className="text-[11px] text-[var(--text-muted)]">{r.phone}</p>
                             </div>
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                r.hasActiveOrPastPack
-                                  ? 'bg-emerald-500/15 text-emerald-300'
-                                  : 'bg-slate-800 text-slate-400'
-                              }`}
-                            >
+                            <Badge tone={r.hasActiveOrPastPack ? 'gain' : 'neutral'}>
                               {r.hasActiveOrPastPack ? 'Validé' : 'Inscrit'}
-                            </span>
+                            </Badge>
                           </div>
                         ))
                       )}
@@ -688,20 +652,20 @@ export default function AdminUsersPage() {
                   {drawerTab === 'TX' && (
                     <div className="space-y-2">
                       {drawerUser.transactions?.length === 0 ? (
-                        <p className="text-xs text-slate-400">Aucune transaction.</p>
+                        <p className="text-xs text-[var(--text-muted)]">Aucune transaction.</p>
                       ) : (
                         drawerUser.transactions.map((t) => (
                           <div
                             key={t.id}
-                            className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-900/60 px-3.5 py-2.5 text-xs"
+                            className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-3.5 py-2.5 text-xs"
                           >
                             <div>
-                              <p className="font-semibold text-white">{t.type}</p>
-                              <p className="text-[11px] text-slate-400">
+                              <p className="font-semibold text-[var(--text-primary)]">{t.type}</p>
+                              <p className="text-[11px] text-[var(--text-muted)]">
                                 {formatDateTime(t.createdAt)} • {t.status}
                               </p>
                             </div>
-                            <span className="font-bold text-amber-300 tabular-nums">
+                            <span className="font-bold text-[var(--brand-gold)] tabular-nums">
                               {formatFCFA(t.amount)}
                             </span>
                           </div>
@@ -723,58 +687,49 @@ export default function AdminUsersPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
           >
-            <div className="w-full max-w-md bank-surface p-6 relative">
+            <Card className="w-full max-w-md p-6 relative shadow-2xl">
               <button
                 type="button"
                 onClick={() => setBalanceTarget(null)}
-                className="absolute right-4 top-4 text-slate-400 hover:text-white cursor-pointer"
+                aria-label="Fermer"
+                className="absolute right-4 top-4 rounded-xl p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
-              <h3 className="font-display text-lg font-bold text-white">
-                Ajuster le solde — @{balanceTarget.username}
+              <Badge tone="gold">Ajustement</Badge>
+              <h3 className="mt-2 font-display text-xl font-bold text-[var(--text-primary)]">
+                Solde — @{balanceTarget.username}
               </h3>
-              <p className="mt-1 text-xs text-slate-400 tabular-nums">
+              <p className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
                 Solde actuel : {formatFCFA(balanceTarget.balance)}
               </p>
 
               <form onSubmit={handleBalanceSubmit} className="mt-4 space-y-4">
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1">
-                    Montant signé (+ crédit / - débit)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={balanceDelta}
-                    onChange={(e) => setBalanceDelta(e.target.value)}
-                    placeholder="ex: 5000 ou -1500"
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white tabular-nums focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1">
-                    Motif (journalisé en ADMIN_ADJUSTMENT)
-                  </label>
-                  <input
-                    type="text"
-                    value={balanceReason}
-                    onChange={(e) => setBalanceReason(e.target.value)}
-                    placeholder="ex: Bonus commercial / Régularisation"
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full rounded-xl bg-amber-400 py-3 text-xs font-bold text-slate-950 hover:bg-amber-300 cursor-pointer"
-                >
-                  {submitting ? 'Enregistrement...' : 'Appliquer ajustement'}
-                </button>
+                <Input
+                  id="bal-delta"
+                  label="Montant signé (+ crédit / - débit)"
+                  type="number"
+                  step="0.01"
+                  value={balanceDelta}
+                  onChange={(e) => setBalanceDelta(e.target.value)}
+                  placeholder="ex: 5000 ou -1500"
+                  className="tabular-nums"
+                />
+                <Input
+                  id="bal-reason"
+                  label="Motif (journalisé en ADMIN_ADJUSTMENT)"
+                  type="text"
+                  value={balanceReason}
+                  onChange={(e) => setBalanceReason(e.target.value)}
+                  placeholder="ex: Bonus commercial / Régularisation"
+                />
+                <Button type="submit" variant="gold" loading={submitting} className="w-full">
+                  Appliquer ajustement
+                </Button>
               </form>
-            </div>
+            </Card>
           </motion.div>
         )}
       </AnimatePresence>
@@ -786,27 +741,35 @@ export default function AdminUsersPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
           >
-            <div className="w-full max-w-md bank-surface p-6 relative">
+            <Card className="w-full max-w-md p-6 relative shadow-2xl">
               <button
                 type="button"
                 onClick={() => setAssignTarget(null)}
-                className="absolute right-4 top-4 text-slate-400 hover:text-white cursor-pointer"
+                aria-label="Fermer"
+                className="absolute right-4 top-4 rounded-xl p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
-              <h3 className="font-display text-lg font-bold text-white">
-                Attribuer un pack — @{assignTarget.username}
+              <Badge tone="gain">Attribution manuelle</Badge>
+              <h3 className="mt-2 font-display text-xl font-bold text-[var(--text-primary)]">
+                Pack — @{assignTarget.username}
               </h3>
 
               <form onSubmit={handleAssignPackSubmit} className="mt-4 space-y-4">
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1">Choisir un pack</label>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="asg-pack"
+                    className="block text-xs font-semibold text-[var(--text-primary)]"
+                  >
+                    Choisir un pack
+                  </label>
                   <select
+                    id="asg-pack"
                     value={assignPackId}
                     onChange={(e) => setAssignPackId(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white focus:outline-none"
+                    className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none"
                   >
                     {packs.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -816,36 +779,30 @@ export default function AdminUsersPage() {
                   </select>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={assignTriggerRef}
                     onChange={(e) => setAssignTriggerRef(e.target.checked)}
-                    className="rounded border-white/20"
+                    className="h-4 w-4 accent-emerald-600 rounded"
                   />
                   Déclencher le bonus parrainage si premier pack
                 </label>
 
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1">Note (optionnelle)</label>
-                  <input
-                    type="text"
-                    value={assignNote}
-                    onChange={(e) => setAssignNote(e.target.value)}
-                    placeholder="ex: Activation manuelle suite dépôt vérifié"
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white focus:outline-none"
-                  />
-                </div>
+                <Input
+                  id="asg-note"
+                  label="Note (optionnelle)"
+                  type="text"
+                  value={assignNote}
+                  onChange={(e) => setAssignNote(e.target.value)}
+                  placeholder="ex: Activation manuelle suite dépôt vérifié"
+                />
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full rounded-xl bg-emerald-500 py-3 text-xs font-bold text-slate-950 hover:bg-emerald-400 cursor-pointer"
-                >
-                  {submitting ? 'Attribution...' : 'Attribuer et activer'}
-                </button>
+                <Button type="submit" loading={submitting} className="w-full">
+                  Attribuer et activer
+                </Button>
               </form>
-            </div>
+            </Card>
           </motion.div>
         )}
       </AnimatePresence>
@@ -857,42 +814,36 @@ export default function AdminUsersPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
           >
-            <div className="w-full max-w-md bank-surface p-6 relative">
+            <Card className="w-full max-w-md p-6 relative shadow-2xl">
               <button
                 type="button"
                 onClick={() => setPasswordTarget(null)}
-                className="absolute right-4 top-4 text-[#8A8F98] hover:text-white cursor-pointer"
+                aria-label="Fermer"
+                className="absolute right-4 top-4 rounded-xl p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
-              <h3 className="font-display text-lg font-medium text-[#F5F5F4]">
-                Réinitialiser le mot de passe — @{passwordTarget.username}
+              <Badge tone="blue">Sécurité</Badge>
+              <h3 className="mt-2 font-display text-xl font-bold text-[var(--text-primary)]">
+                Mot de passe — @{passwordTarget.username}
               </h3>
 
               <form onSubmit={handleResetPasswordSubmit} className="mt-4 space-y-4">
-                <div>
-                  <label className="block text-xs text-[#8A8F98] mb-1">
-                    Nouveau mot de passe (min. 6 caractères)
-                  </label>
-                  <input
-                    type="text"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Saisir un mot de passe temporaire"
-                    className="w-full rounded-[8px] border border-[#22262C] bg-[#0A0B0D] px-3.5 py-2.5 text-sm text-[#F5F5F4] focus:border-[#C9A96A] focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full rounded-[8px] bg-[#C9A96A] py-3 text-xs font-semibold text-[#0A0B0D] hover:bg-[#D8BA7E] cursor-pointer"
-                >
-                  {submitting ? 'Mise à jour...' : 'Confirmer la réinitialisation'}
-                </button>
+                <Input
+                  id="rst-pwd"
+                  label="Nouveau mot de passe (min. 6 caractères)"
+                  type="text"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Saisir un mot de passe temporaire"
+                />
+                <Button type="submit" variant="blue" loading={submitting} className="w-full">
+                  Confirmer la réinitialisation
+                </Button>
               </form>
-            </div>
+            </Card>
           </motion.div>
         )}
       </AnimatePresence>

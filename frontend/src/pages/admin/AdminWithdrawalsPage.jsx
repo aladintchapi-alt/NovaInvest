@@ -8,12 +8,18 @@ import {
   MessageCircle,
   Search,
   Send,
+  Wallet,
   X,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios.js';
+import Badge from '../../components/ui/Badge.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Card from '../../components/ui/Card.jsx';
+import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
+import Input from '../../components/ui/Input.jsx';
 import { exportToCsv } from '../../utils/csv.js';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
 
@@ -31,7 +37,6 @@ export default function AdminWithdrawalsPage() {
   const [withdrawals, setWithdrawals] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Action modals
   const [approveTarget, setApproveTarget] = useState(null);
   const [approveNote, setApproveNote] = useState('');
   const [proofFile, setProofFile] = useState(null);
@@ -164,7 +169,17 @@ export default function AdminWithdrawalsPage() {
   function handleExportCsv() {
     exportToCsv(
       `novainvest-retraits-${statusTab.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`,
-      ['ID', 'Utilisateur', 'Montant FCFA', 'Operateur', 'Numero Beneficiaire', 'Nom Compte', 'Statut', 'Date', 'Note'],
+      [
+        'ID',
+        'Utilisateur',
+        'Montant FCFA',
+        'Operateur',
+        'Numero Beneficiaire',
+        'Nom Compte',
+        'Statut',
+        'Date',
+        'Note',
+      ],
       withdrawals.map((w) => [
         w.id,
         w.user?.username,
@@ -181,19 +196,20 @@ export default function AdminWithdrawalsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+          <Badge tone="blue">Règlements manuels</Badge>
+          <h1 className="mt-2.5 font-display text-3xl font-bold text-[var(--text-primary)]">
             Gestion des Retraits
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Vérifiez les bénéficiaires Mobile Money, payez manuellement et joignez la preuve.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-72">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="text"
               value={search}
@@ -202,17 +218,13 @@ export default function AdminWithdrawalsPage() {
                 setSearch(e.target.value);
               }}
               placeholder="Rechercher @user, téléphone, nom..."
-              className="w-full rounded-xl border border-white/10 bg-slate-900/80 pl-10 pr-4 py-2.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-400/50 focus:outline-none"
+              className="w-full min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-10 pr-4 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-secondary)] focus:outline-none"
             />
           </div>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#22262C] bg-[#16191D] px-3 py-2.5 text-xs font-medium text-[#C9A96A] hover:border-[#C9A96A]/40 cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5" />
+          <Button variant="secondary" size="sm" onClick={handleExportCsv}>
+            <Download className="h-3.5 w-3.5 text-[var(--brand-secondary)]" />
             CSV
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -226,16 +238,16 @@ export default function AdminWithdrawalsPage() {
               setStatusTab(t.id);
               setPage(1);
             }}
-            className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+            className={`shrink-0 rounded-full px-4 min-h-[38px] text-xs font-semibold border transition-all cursor-pointer ${
               statusTab === t.id
-                ? 'bg-amber-400 text-slate-950 shadow-sm'
-                : 'bg-slate-900/80 text-slate-400 border border-white/10 hover:text-white'
+                ? 'bg-[var(--brand-secondary)] text-white border-[var(--brand-secondary)] shadow-sm'
+                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
             }`}
           >
             {t.label}
           </button>
         ))}
-        <span className="ml-auto text-xs text-slate-400 tabular-nums">
+        <span className="ml-auto text-xs font-semibold text-[var(--text-muted)] tabular-nums">
           Total : {pagination.total}
         </span>
       </div>
@@ -244,87 +256,94 @@ export default function AdminWithdrawalsPage() {
       {loading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-36 rounded-3xl bg-slate-900/70 animate-pulse" />
+            <Skeleton key={i} className="h-40 w-full" />
           ))}
         </div>
       ) : withdrawals.length === 0 ? (
-        <div className="bank-surface p-8 text-center text-sm text-[#8A8F98]">
-          Aucune demande dans cet onglet.
-        </div>
+        <EmptyState
+          icon={<Wallet className="h-5 w-5" />}
+          title="Aucune demande"
+          description="Aucune demande de retrait dans cet onglet."
+        />
       ) : (
         <div className="space-y-4">
           {withdrawals.map((w) => (
-            <article key={w.id} className="bank-surface p-5 sm:p-6 space-y-4">
+            <Card key={w.id} className="p-5 sm:p-6 space-y-4">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-display text-xl font-bold text-amber-300 tabular-nums">
+                    <span className="font-display text-2xl font-bold text-[var(--text-primary)] tabular-nums">
                       {formatFCFA(w.amount)}
                     </span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
                         w.operator === 'ORANGE_MONEY'
-                          ? 'bg-orange-500/15 text-orange-300 border border-orange-500/30'
-                          : 'bg-yellow-400/15 text-yellow-300 border border-yellow-400/30'
+                          ? 'bg-orange-500/10 text-orange-600 border-orange-500/25'
+                          : 'bg-yellow-500/10 text-yellow-700 border-yellow-500/30'
                       }`}
                     >
-                      {w.operator === 'ORANGE_MONEY' ? 'Orange Money' : 'MTN MoMo'}
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-300">
-                      <MessageCircle
-                        className={`h-3 w-3 ${
-                          w.whatsappNotified ? 'text-emerald-400' : 'text-amber-400'
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          w.operator === 'ORANGE_MONEY' ? 'bg-[#F97316]' : 'bg-[#EAB308]'
                         }`}
                       />
-                      WhatsApp : {w.whatsappNotified ? 'Envoyé' : 'Non notifié'}
+                      {w.operator === 'ORANGE_MONEY' ? 'Orange Money' : 'MTN MoMo'}
                     </span>
+                    <Badge tone={w.whatsappNotified ? 'gain' : 'gold'}>
+                      <MessageCircle className="h-3 w-3" />
+                      WhatsApp : {w.whatsappNotified ? 'Envoyé' : 'Non notifié'}
+                    </Badge>
                   </div>
 
-                  <p className="text-xs text-slate-400">
-                    Compte : <strong className="text-white">@{w.user?.username}</strong> (
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Compte :{' '}
+                    <strong className="text-[var(--text-primary)]">@{w.user?.username}</strong> (
                     {w.user?.phone}) • Solde restant :{' '}
-                    <strong className="text-emerald-300 tabular-nums">
+                    <strong className="text-[var(--gain)] tabular-nums">
                       {formatFCFA(w.user?.balance)}
                     </strong>
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-[var(--text-muted)]">
                     ID : <span className="font-mono">{w.id}</span> • {formatDateTime(w.createdAt)}
                   </p>
                 </div>
 
                 {/* Manual Payout Target Box */}
-                <div className="rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 flex items-center justify-between gap-4 min-w-[260px]">
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 flex items-center justify-between gap-4 min-w-[260px]">
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                       Bénéficiaire exact
                     </p>
-                    <p className="text-sm font-bold text-white">{w.recipientAccountName}</p>
-                    <p className="text-sm font-mono text-emerald-300 tabular-nums">
+                    <p className="text-sm font-bold text-[var(--text-primary)]">
+                      {w.recipientAccountName}
+                    </p>
+                    <p className="text-sm font-mono font-bold text-[var(--gain)] tabular-nums">
                       {w.recipientPhone}
                     </p>
                   </div>
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleCopyPhone(w.recipientPhone)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs font-semibold text-amber-300 hover:bg-slate-800 cursor-pointer"
                   >
-                    <Copy className="h-3.5 w-3.5" />
+                    <Copy className="h-3.5 w-3.5 text-[var(--brand-secondary)]" />
                     Copier
-                  </button>
+                  </Button>
                 </div>
               </div>
 
               {(w.adminNote || w.proofImageUrl) && (
-                <div className="rounded-xl border border-white/10 bg-slate-900/60 px-4 py-2.5 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-2.5 text-xs text-[var(--text-secondary)] flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    <strong>Note admin :</strong> {w.adminNote || '—'}
+                    <strong className="text-[var(--text-primary)]">Note admin :</strong>{' '}
+                    {w.adminNote || '—'}
                   </span>
                   {w.proofImageUrl && (
                     <a
                       href={w.proofImageUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-emerald-400 hover:underline"
+                      className="inline-flex items-center gap-1 font-bold text-[var(--brand-primary)] hover:underline"
                     >
                       Voir preuve Cloudinary
                       <ExternalLink className="h-3 w-3" />
@@ -334,49 +353,49 @@ export default function AdminWithdrawalsPage() {
               )}
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-white/10">
+              <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
                 {w.status === 'PENDING' && (
                   <>
-                    <button
-                      type="button"
+                    <Button
+                      size="sm"
+                      variant="gain"
                       disabled={processingId === w.id}
                       onClick={() => {
                         setApproveTarget(w);
                         setApproveNote('');
                         setProofFile(null);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 cursor-pointer"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Approuver (Payé)
-                    </button>
+                    </Button>
 
-                    <button
-                      type="button"
+                    <Button
+                      size="sm"
+                      variant="danger"
                       disabled={processingId === w.id}
                       onClick={() => {
                         setRejectTarget(w);
                         setRejectReason('');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25 cursor-pointer"
                     >
                       <XCircle className="h-3.5 w-3.5" />
                       Rejeter (Rembourser)
-                    </button>
+                    </Button>
                   </>
                 )}
 
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="secondary"
                   disabled={processingId === w.id}
                   onClick={() => handleResendWhatsApp(w.id)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 hover:border-amber-400/40 cursor-pointer"
                 >
-                  <Send className="h-3.5 w-3.5 text-amber-400" />
+                  <Send className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
                   Renvoyer WhatsApp
-                </button>
+                </Button>
               </div>
-            </article>
+            </Card>
           ))}
         </div>
       )}
@@ -388,18 +407,18 @@ export default function AdminWithdrawalsPage() {
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            className="rounded-xl border border-white/10 px-3.5 py-2 text-xs text-slate-300 disabled:opacity-40 cursor-pointer"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
           >
             Précédent
           </button>
-          <span className="text-xs text-slate-400 tabular-nums">
+          <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
             Page {pagination.page} / {pagination.totalPages}
           </span>
           <button
             type="button"
             disabled={page >= pagination.totalPages}
             onClick={() => setPage((p) => p + 1)}
-            className="rounded-xl border border-white/10 px-3.5 py-2 text-xs text-slate-300 disabled:opacity-40 cursor-pointer"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
           >
             Suivant
           </button>
@@ -413,61 +432,63 @@ export default function AdminWithdrawalsPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
           >
             <motion.div
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
-              className="w-full max-w-md bank-surface p-6 relative"
+              className="w-full max-w-md"
             >
-              <button
-                type="button"
-                onClick={() => setApproveTarget(null)}
-                className="absolute right-4 top-4 text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-              <h3 className="font-display text-lg font-bold text-white">
-                Approuver le retrait ({formatFCFA(approveTarget.amount)})
-              </h3>
-              <p className="mt-1 text-xs text-slate-400">
-                Bénéficiaire : {approveTarget.recipientAccountName} ({approveTarget.recipientPhone})
-              </p>
+              <Card className="p-6 relative shadow-2xl">
+                <button
+                  type="button"
+                  onClick={() => setApproveTarget(null)}
+                  aria-label="Fermer"
+                  className="absolute right-4 top-4 rounded-xl p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+                <Badge tone="gain">Approbation</Badge>
+                <h3 className="mt-2 font-display text-xl font-bold text-[var(--text-primary)]">
+                  Approuver ({formatFCFA(approveTarget.amount)})
+                </h3>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  Bénéficiaire : {approveTarget.recipientAccountName} (
+                  {approveTarget.recipientPhone})
+                </p>
 
-              <form onSubmit={handleApproveSubmit} className="mt-4 space-y-4">
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1">
-                    Note admin (optionnel)
-                  </label>
-                  <input
+                <form onSubmit={handleApproveSubmit} className="mt-4 space-y-4">
+                  <Input
+                    id="appr-note"
+                    label="Note admin (optionnel)"
                     type="text"
                     value={approveNote}
                     onChange={(e) => setApproveNote(e.target.value)}
                     placeholder="ex: Payé par OM ID #..."
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white focus:outline-none"
                   />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1 flex items-center gap-1.5">
-                    <ImagePlus className="h-3.5 w-3.5 text-emerald-400" />
-                    Capture preuve de paiement (Cloudinary, optionnel)
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                    className="block w-full text-xs text-slate-400 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-500 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 cursor-pointer"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={Boolean(processingId)}
-                  className="w-full rounded-xl bg-emerald-500 py-3 text-xs font-bold text-slate-950 hover:bg-emerald-400 cursor-pointer"
-                >
-                  {processingId ? 'Validation...' : 'Confirmer le paiement'}
-                </button>
-              </form>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                      <ImagePlus className="h-3.5 w-3.5 text-[var(--gain)]" />
+                      Capture preuve (Cloudinary, optionnel)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                      className="block w-full text-xs text-[var(--text-secondary)] file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand-primary)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white cursor-pointer"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    variant="gain"
+                    loading={Boolean(processingId)}
+                    className="w-full"
+                  >
+                    Confirmer le paiement
+                  </Button>
+                </form>
+              </Card>
             </motion.div>
           </motion.div>
         )}
@@ -480,49 +501,59 @@ export default function AdminWithdrawalsPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
           >
             <motion.div
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
-              className="w-full max-w-md bank-surface p-6 relative"
+              className="w-full max-w-md"
             >
-              <button
-                type="button"
-                onClick={() => setRejectTarget(null)}
-                className="absolute right-4 top-4 text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-              <h3 className="font-display text-lg font-bold text-white">
-                Rejeter et rembourser ({formatFCFA(rejectTarget.amount)})
-              </h3>
-              <p className="mt-1 text-xs text-slate-400">
-                Le montant sera automatiquement recrédité sur le solde de @{rejectTarget.user?.username}.
-              </p>
-
-              <form onSubmit={handleRejectSubmit} className="mt-4 space-y-4">
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1">
-                    Motif obligatoire du rejet
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={rejectReason}
-                    onChange={(e) => setRejectReason(e.target.value)}
-                    placeholder="ex: Le nom du compte ne correspond pas au numéro Mobile Money."
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white focus:outline-none"
-                  />
-                </div>
+              <Card className="p-6 relative shadow-2xl">
                 <button
-                  type="submit"
-                  disabled={Boolean(processingId)}
-                  className="w-full rounded-xl bg-rose-500 py-3 text-xs font-bold text-white hover:bg-rose-400 cursor-pointer"
+                  type="button"
+                  onClick={() => setRejectTarget(null)}
+                  aria-label="Fermer"
+                  className="absolute right-4 top-4 rounded-xl p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
-                  {processingId ? 'Traitement...' : 'Confirmer le rejet & rembourser'}
+                  <X className="h-5 w-5" />
                 </button>
-              </form>
+                <Badge tone="loss">Rejet & Remboursement</Badge>
+                <h3 className="mt-2 font-display text-xl font-bold text-[var(--text-primary)]">
+                  Rejeter ({formatFCFA(rejectTarget.amount)})
+                </h3>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  Le montant sera automatiquement recrédité sur le solde de @
+                  {rejectTarget.user?.username}.
+                </p>
+
+                <form onSubmit={handleRejectSubmit} className="mt-4 space-y-4">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="rej-reason"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      Motif obligatoire du rejet
+                    </label>
+                    <textarea
+                      id="rej-reason"
+                      rows={3}
+                      value={rejectReason}
+                      onChange={(e) => setRejectReason(e.target.value)}
+                      placeholder="ex: Le nom du compte ne correspond pas au numéro Mobile Money."
+                      className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--loss)] focus:outline-none"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    variant="danger"
+                    loading={Boolean(processingId)}
+                    className="w-full"
+                  >
+                    Confirmer le rejet & rembourser
+                  </Button>
+                </form>
+              </Card>
             </motion.div>
           </motion.div>
         )}

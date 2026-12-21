@@ -1,10 +1,14 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowRight,
+  CalendarClock,
   CheckCircle2,
   Clock,
+  Gift,
   Info,
   Loader2,
   ShieldCheck,
+  Smartphone,
   X,
   XCircle,
 } from 'lucide-react';
@@ -201,114 +205,141 @@ export default function PacksPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[#22262C] pb-6">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <p className="text-xs uppercase tracking-[0.14em] text-[#C9A96A]">
-            Contrats à terme • 48 jours
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-normal text-[#F5F5F4]">
-            Offres d’investissement
+          <Badge tone="blue">Contrats à terme • 48 jours</Badge>
+          <h1 className="mt-2.5 font-display text-3xl font-bold text-[var(--text-primary)]">
+            Offres & Packs d’investissement
           </h1>
-          <p className="mt-1.5 text-sm text-[#8A8F98]">
-            Souscrivez à un ou plusieurs contrats simultanément selon votre capacité d’engagement.
+          <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+            Activez un ou plusieurs packs simultanément (doublons autorisés) via Mobile Money.
           </p>
         </div>
 
-        <Badge tone="neutral">Agrégateur : {aggregator}</Badge>
+        <Badge tone={aggregator === 'SANDBOX' ? 'gold' : 'gain'}>
+          <Smartphone className="h-3.5 w-3.5" />
+          Passerelle : {aggregator}
+        </Badge>
       </div>
 
-      {/* Referral Rule Notice (zero percentages) */}
-      <Card elevated className="p-4 flex items-start gap-3 text-xs sm:text-sm text-[#8A8F98]">
-        <Info className="h-4 w-4 text-[#C9A96A] shrink-0 mt-0.5" />
-        <p>
-          <strong className="text-[#F5F5F4] font-medium">Parrainage :</strong> la prime associée au
-          contrat (de 500 FCFA à 7 000 FCFA) est créditée au parrain uniquement lorsque le filleul
-          s’inscrit et règle sa première souscription.
+      {/* Referral Rule Callout */}
+      <div className="rounded-2xl border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] p-4 flex items-start gap-3 text-sm">
+        <span className="h-8 w-8 shrink-0 rounded-xl bg-amber-500/15 text-[var(--brand-gold)] flex items-center justify-center">
+          <Info className="h-4 w-4" />
+        </span>
+        <p className="text-[var(--text-secondary)] leading-relaxed">
+          <strong className="text-[var(--text-primary)] font-semibold">Parrainage :</strong> la
+          prime associée au pack (de 500 FCFA à 7 000 FCFA) est versée au parrain uniquement lorsque
+          le filleul s’inscrit et valide son premier contrat.
         </p>
-      </Card>
+      </div>
 
-      {/* Packs Grid — Strictly NO Percentages */}
+      {/* Packs Grid — Strictly FCFA figures and durations only */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {[1, 2, 3, 4, 5, 6].map((idx) => (
-            <Skeleton key={idx} className="h-80 w-full" />
+            <Skeleton key={idx} className="h-92 w-full" />
           ))}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {packs.map((pack, index) => {
             const netProfit = Number(pack.totalExpectedReturn) - Number(pack.price);
+            const accent = pack.badgeColor || '#059669';
 
             return (
               <motion.article
                 key={pack.id}
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, delay: index * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.28, delay: index * 0.04, ease: [0.22, 1, 0.36, 1] }}
               >
-                <Card className="p-6 h-full flex flex-col justify-between hover:border-[#30353D] transition-colors">
+                <Card interactive className="h-full overflow-hidden flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between gap-3 border-b border-[#22262C] pb-4">
-                      <div className="flex items-center gap-3">
-                        {pack.imageUrl && (
-                          <img
-                            src={pack.imageUrl}
-                            alt={pack.name}
-                            loading="lazy"
-                            className="h-9 w-9 rounded-[8px] object-cover border border-[#22262C]"
-                          />
-                        )}
-                        <h2 className="font-display text-xl font-normal text-[#F5F5F4]">
-                          {pack.name}
-                        </h2>
+                    <div className="h-1.5 w-full" style={{ backgroundColor: accent }} />
+                    <div className="p-6">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {pack.imageUrl ? (
+                            <img
+                              src={pack.imageUrl}
+                              alt={pack.name}
+                              loading="lazy"
+                              className="h-11 w-11 shrink-0 rounded-xl object-cover border border-[var(--border-subtle)]"
+                            />
+                          ) : (
+                            <div
+                              className="h-11 w-11 shrink-0 rounded-xl flex items-center justify-center text-white font-display font-bold text-base shadow-sm"
+                              style={{ backgroundColor: accent }}
+                            >
+                              {pack.name.replace(/^Nova\s+/i, '').charAt(0)}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <h2 className="truncate font-display text-xl font-bold text-[var(--text-primary)]">
+                              {pack.name}
+                            </h2>
+                            <p className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] tabular-nums">
+                              <CalendarClock className="h-3 w-3" />
+                              {pack.durationDays} jours
+                            </p>
+                          </div>
+                        </div>
                       </div>
-                      <span className="text-xs text-[#8A8F98] tabular-nums">
-                        {pack.durationDays} jours
-                      </span>
-                    </div>
 
-                    <div className="mt-5">
-                      <p className="text-xs text-[#8A8F98]">Capital engagé</p>
-                      <p className="mt-1 font-display text-3xl text-[#F5F5F4] tabular-nums">
-                        {formatFCFA(pack.price)}
-                      </p>
-                      <p className="mt-1 text-xs text-[#2FBF8F] tabular-nums">
-                        +{formatFCFA(netProfit)} de gain net à terme
-                      </p>
-                    </div>
+                      <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-4">
+                        <p className="text-xs font-medium text-[var(--text-secondary)]">
+                          Capital engagé
+                        </p>
+                        <p className="mt-0.5 font-display text-3xl font-bold text-[var(--text-primary)] tabular-nums">
+                          {formatFCFA(pack.price)}
+                        </p>
+                        <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[var(--gain)] tabular-nums">
+                          +{formatFCFA(netProfit)} de gain net sur le cycle
+                        </p>
+                      </div>
 
-                    <dl className="mt-6 space-y-3 border-t border-[#22262C] pt-4 text-sm">
-                      <div className="flex items-center justify-between">
-                        <dt className="text-[#8A8F98]">Gain journalier</dt>
-                        <dd className="font-medium text-[#2FBF8F] tabular-nums">
-                          {formatFCFA(pack.dailyReward)} / j
-                        </dd>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <dt className="text-[#8A8F98]">Retour total ({pack.durationDays}j)</dt>
-                        <dd className="font-medium text-[#F5F5F4] tabular-nums">
-                          {formatFCFA(pack.totalExpectedReturn)}
-                        </dd>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <dt className="text-[#8A8F98]">Validations</dt>
-                        <dd className="text-[#F5F5F4] tabular-nums">
-                          {pack.dailyClicksRequired} / jour (intervalle {pack.clickCooldownHours}h)
-                        </dd>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <dt className="text-[#8A8F98]">Prime parrainage</dt>
-                        <dd className="text-[#C9A96A] tabular-nums">
-                          {formatFCFA(pack.referralBonus)}
-                        </dd>
-                      </div>
-                    </dl>
+                      <dl className="mt-5 space-y-3 text-sm">
+                        <div className="flex items-center justify-between gap-2">
+                          <dt className="text-[var(--text-secondary)]">Gain journalier</dt>
+                          <dd className="font-bold text-[var(--gain)] tabular-nums">
+                            {formatFCFA(pack.dailyReward)} / jour
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <dt className="text-[var(--text-secondary)]">
+                            Total à terme ({pack.durationDays}j)
+                          </dt>
+                          <dd className="font-bold text-[var(--text-primary)] tabular-nums">
+                            {formatFCFA(pack.totalExpectedReturn)}
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <dt className="text-[var(--text-secondary)]">Validations</dt>
+                          <dd className="font-medium text-[var(--text-primary)] tabular-nums">
+                            {pack.dailyClicksRequired} / jour (délai {pack.clickCooldownHours}h)
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+                          <dt className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                            <Gift className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
+                            Prime parrainage
+                          </dt>
+                          <dd className="font-bold text-[var(--brand-gold)] tabular-nums">
+                            {formatFCFA(pack.referralBonus)}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
                   </div>
 
-                  <Button onClick={() => openSubscribeModal(pack)} className="mt-6 w-full">
-                    Souscrire à {pack.name}
-                  </Button>
+                  <div className="px-6 pb-6">
+                    <Button onClick={() => openSubscribeModal(pack)} className="w-full" size="lg">
+                      Souscrire à {pack.name}
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </Card>
               </motion.article>
             );
@@ -323,65 +354,77 @@ export default function PacksPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
           >
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               className="w-full max-w-md"
             >
-              <Card className="p-6 relative">
+              <Card className="p-6 relative shadow-2xl">
                 <button
                   type="button"
                   onClick={closeModal}
                   aria-label="Fermer"
-                  className="absolute right-4 top-4 rounded-[8px] p-1.5 text-[#8A8F98] hover:bg-[#16191D] hover:text-[#F5F5F4] cursor-pointer"
+                  className="absolute right-4 top-4 rounded-xl p-2 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                 >
                   <X className="h-5 w-5" />
                 </button>
 
-                <p className="text-xs uppercase tracking-wider text-[#C9A96A]">Règlement Mobile Money</p>
-                <h3 className="mt-1 font-display text-xl font-normal text-[#F5F5F4]">
+                <Badge tone="blue">Règlement Mobile Money</Badge>
+                <h3 className="mt-2 font-display text-2xl font-bold text-[var(--text-primary)]">
                   {selectedPack.name}
                 </h3>
-                <p className="mt-1 text-sm text-[#8A8F98] tabular-nums">
+                <p className="mt-1 text-sm text-[var(--text-secondary)] tabular-nums">
                   Montant à régler :{' '}
-                  <strong className="text-[#F5F5F4]">{formatFCFA(selectedPack.price)}</strong>
+                  <strong className="text-[var(--text-primary)] font-bold">
+                    {formatFCFA(selectedPack.price)}
+                  </strong>
                 </p>
 
                 {!pendingCheckout ? (
                   <form onSubmit={handleInitiatePayment} className="mt-6 space-y-4">
                     <div>
-                      <span className="block text-xs font-medium text-[#8A8F98] mb-2">
-                        Opérateur
+                      <span className="block text-xs font-semibold text-[var(--text-primary)] mb-2">
+                        Choisissez votre opérateur
                       </span>
                       <div className="grid grid-cols-2 gap-3">
                         <button
                           type="button"
                           onClick={() => setOperator('ORANGE_MONEY')}
-                          className={`min-h-[56px] rounded-[8px] border p-3 text-left transition-colors cursor-pointer ${
+                          className={`min-h-[64px] rounded-2xl border-2 p-3 text-left transition-all cursor-pointer ${
                             operator === 'ORANGE_MONEY'
-                              ? 'border-[#C9A96A] bg-[#16191D] text-[#F5F5F4]'
-                              : 'border-[#22262C] bg-[#0A0B0D] text-[#8A8F98] hover:border-[#30353D]'
+                              ? 'border-[#F97316] bg-orange-500/10 text-[var(--text-primary)] shadow-sm'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#F97316]/50'
                           }`}
                         >
-                          <span className="block text-xs font-semibold">Orange Money</span>
-                          <span className="block text-[11px] text-[#8A8F98]">USSD #150#</span>
+                          <div className="flex items-center gap-2">
+                            <span className="h-3 w-3 rounded-full bg-[#F97316]" />
+                            <span className="text-xs font-bold">Orange Money</span>
+                          </div>
+                          <span className="mt-1 block text-[11px] text-[var(--text-muted)]">
+                            Validation #150#
+                          </span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setOperator('MTN_MOMO')}
-                          className={`min-h-[56px] rounded-[8px] border p-3 text-left transition-colors cursor-pointer ${
+                          className={`min-h-[64px] rounded-2xl border-2 p-3 text-left transition-all cursor-pointer ${
                             operator === 'MTN_MOMO'
-                              ? 'border-[#C9A96A] bg-[#16191D] text-[#F5F5F4]'
-                              : 'border-[#22262C] bg-[#0A0B0D] text-[#8A8F98] hover:border-[#30353D]'
+                              ? 'border-[#EAB308] bg-yellow-500/10 text-[var(--text-primary)] shadow-sm'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#EAB308]/50'
                           }`}
                         >
-                          <span className="block text-xs font-semibold">MTN MoMo</span>
-                          <span className="block text-[11px] text-[#8A8F98]">USSD *126#</span>
+                          <div className="flex items-center gap-2">
+                            <span className="h-3 w-3 rounded-full bg-[#EAB308]" />
+                            <span className="text-xs font-bold">MTN MoMo</span>
+                          </div>
+                          <span className="mt-1 block text-[11px] text-[var(--text-muted)]">
+                            Validation *126#
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -396,18 +439,18 @@ export default function PacksPage() {
                       className="tabular-nums"
                     />
 
-                    <div className="rounded-[8px] border border-[#22262C] bg-[#16191D] p-3 text-xs text-[#8A8F98] flex items-start gap-2.5">
-                      <ShieldCheck className="h-4 w-4 text-[#2FBF8F] shrink-0 mt-0.5" />
+                    <div className="rounded-xl border border-[var(--gain-border)] bg-[var(--gain-bg)] p-3 text-xs text-[var(--text-primary)] flex items-start gap-2.5">
+                      <ShieldCheck className="h-4 w-4 text-[var(--gain)] shrink-0 mt-0.5" />
                       <span>
                         Contrat de {selectedPack.durationDays} jours • Gain journalier :{' '}
-                        <strong className="text-[#F5F5F4]">
+                        <strong className="font-bold">
                           {formatFCFA(selectedPack.dailyReward)}
                         </strong>
                         .
                       </span>
                     </div>
 
-                    <Button type="submit" loading={submitting} className="w-full">
+                    <Button type="submit" loading={submitting} size="lg" className="w-full">
                       {submitting ? 'Initialisation...' : 'Initier le paiement'}
                     </Button>
                   </form>
@@ -415,24 +458,24 @@ export default function PacksPage() {
                   <div className="mt-6 space-y-4">
                     {pendingCheckout.status === 'PENDING_PAYMENT' && (
                       <>
-                        <div className="rounded-[8px] border border-[#22262C] bg-[#16191D] p-5 text-center">
-                          <Loader2 className="mx-auto h-6 w-6 animate-spin text-[#C9A96A]" />
-                          <p className="mt-3 text-sm font-medium text-[#F5F5F4]">
+                        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 text-center">
+                          <Loader2 className="mx-auto h-7 w-7 animate-spin text-[var(--brand-primary)]" />
+                          <p className="mt-3 text-sm font-bold text-[var(--text-primary)]">
                             En attente de confirmation USSD
                           </p>
-                          <p className="mt-1 text-xs text-[#8A8F98]">
+                          <p className="mt-1 text-xs text-[var(--text-secondary)]">
                             {pendingCheckout.operator === 'ORANGE_MONEY'
                               ? 'Confirmez la requête sur votre téléphone (#150#).'
                               : 'Confirmez la requête sur votre téléphone (*126#).'}
                           </p>
-                          <p className="mt-2 text-[11px] font-mono text-[#5C616A]">
+                          <p className="mt-2 text-[11px] font-mono text-[var(--text-muted)]">
                             Réf : {pendingCheckout.externalRef}
                           </p>
                         </div>
 
                         {pendingCheckout.provider === 'SANDBOX' && (
-                          <div className="rounded-[8px] border border-[#C9A96A]/35 bg-[#16191D] p-4 space-y-3">
-                            <p className="text-xs font-medium text-[#C9A96A]">
+                          <div className="rounded-2xl border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] p-4 space-y-3">
+                            <p className="text-xs font-bold text-[var(--brand-gold)]">
                               Mode SANDBOX — Simulation webhook
                             </p>
                             <div className="grid grid-cols-2 gap-2.5">
@@ -459,10 +502,12 @@ export default function PacksPage() {
                     )}
 
                     {pendingCheckout.status === 'ACTIVE' && (
-                      <div className="rounded-[8px] border border-[#2FBF8F]/35 bg-[#16191D] p-5 text-center space-y-3">
-                        <CheckCircle2 className="mx-auto h-8 w-8 text-[#2FBF8F]" />
-                        <h4 className="font-display text-lg text-[#F5F5F4]">Contrat activé</h4>
-                        <p className="text-xs text-[#8A8F98]">
+                      <div className="rounded-2xl border border-[var(--gain-border)] bg-[var(--gain-bg)] p-5 text-center space-y-3">
+                        <CheckCircle2 className="mx-auto h-9 w-9 text-[var(--gain)]" />
+                        <h4 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                          Contrat activé !
+                        </h4>
+                        <p className="text-xs text-[var(--text-secondary)]">
                           Vos 6 validations quotidiennes sont immédiatement disponibles.
                         </p>
                         <Button
@@ -472,16 +517,19 @@ export default function PacksPage() {
                             navigate('/tasks');
                           }}
                         >
-                          Accéder aux tâches
+                          Accéder à mes tâches
+                          <ArrowRight className="h-4 w-4" />
                         </Button>
                       </div>
                     )}
 
                     {pendingCheckout.status === 'CANCELLED' && (
-                      <div className="rounded-[8px] border border-[#D9534F]/35 bg-[#16191D] p-5 text-center space-y-3">
-                        <XCircle className="mx-auto h-8 w-8 text-[#D9534F]" />
-                        <h4 className="font-display text-lg text-[#F5F5F4]">Paiement annulé</h4>
-                        <p className="text-xs text-[#8A8F98]">
+                      <div className="rounded-2xl border border-[var(--loss-border)] bg-[var(--loss-bg)] p-5 text-center space-y-3">
+                        <XCircle className="mx-auto h-9 w-9 text-[var(--loss)]" />
+                        <h4 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                          Paiement annulé
+                        </h4>
+                        <p className="text-xs text-[var(--text-secondary)]">
                           La transaction n’a pas abouti. Aucun contrat n’a été activé.
                         </p>
                         <Button
@@ -494,8 +542,8 @@ export default function PacksPage() {
                       </div>
                     )}
 
-                    <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#5C616A]">
-                      <Clock className="h-3 w-3" />
+                    <div className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                      <Clock className="h-3.5 w-3.5" />
                       <span>Vérification automatique toutes les 3 secondes</span>
                     </div>
                   </div>

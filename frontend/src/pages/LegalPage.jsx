@@ -1,7 +1,9 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import BrandLogo from '../components/ui/BrandLogo.jsx';
 import Card from '../components/ui/Card.jsx';
 import Footer from '../components/ui/Footer.jsx';
+import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 
 const LEGAL_CONTENT = {
   terms: {
@@ -56,35 +58,40 @@ export default function LegalPage({ docKey = 'terms' }) {
   const doc = LEGAL_CONTENT[docKey] || LEGAL_CONTENT.terms;
 
   return (
-    <div className="min-h-screen bg-[#0A0B0D] text-[#F5F5F4] flex flex-col">
-      <header className="border-b border-[#22262C] bg-[#0A0B0D]">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="font-display text-lg text-[#F5F5F4]">
-            NovaInvest
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col">
+      <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <Link to="/">
+            <BrandLogo size="sm" />
           </Link>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8A8F98] hover:text-[#F5F5F4]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Retour à l’accueil
-          </Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--brand-primary)]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Accueil
+            </Link>
+          </div>
         </div>
       </header>
 
       <main className="flex-1 mx-auto w-full max-w-4xl px-4 sm:px-6 py-12">
-        <p className="text-xs uppercase tracking-wider text-[#C9A96A]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
           Conformité • Mise à jour {doc.updated}
         </p>
-        <h1 className="mt-2 font-display text-3xl sm:text-4xl font-normal text-[#F5F5F4]">
+        <h1 className="mt-2 font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]">
           {doc.title}
         </h1>
 
         <Card className="mt-8 p-6 sm:p-8 space-y-6">
           {doc.sections.map((s) => (
             <section key={s.heading} className="space-y-2">
-              <h2 className="font-sans text-base font-semibold text-[#F5F5F4]">{s.heading}</h2>
-              <p className="text-sm text-[#8A8F98] leading-relaxed">{s.body}</p>
+              <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                {s.heading}
+              </h2>
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{s.body}</p>
             </section>
           ))}
         </Card>

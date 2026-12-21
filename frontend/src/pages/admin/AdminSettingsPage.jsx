@@ -12,6 +12,11 @@ import {
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios.js';
+import Badge from '../../components/ui/Badge.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Card from '../../components/ui/Card.jsx';
+import { Skeleton } from '../../components/ui/Feedback.jsx';
+import Input from '../../components/ui/Input.jsx';
 import {
   getApiErrorMessage,
   isValidCameroonPhone,
@@ -160,56 +165,53 @@ export default function AdminSettingsPage() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-44 rounded-3xl bg-slate-900/70 animate-pulse" />
-        <div className="h-44 rounded-3xl bg-slate-900/70 animate-pulse" />
+        <Skeleton className="h-44 w-full" />
+        <Skeleton className="h-44 w-full" />
       </div>
     );
   }
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+          <Badge tone="blue">Configuration</Badge>
+          <h1 className="mt-2.5 font-display text-3xl font-bold text-[var(--text-primary)]">
             Paramètres Globaux
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Identité, retraits, notifications WhatsApp Green API et agrégateur Mobile Money.
           </p>
         </div>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg hover:brightness-110 disabled:opacity-60 cursor-pointer"
-        >
+        <Button type="submit" loading={saving} size="lg">
           <Save className="h-4 w-4" />
           {saving ? 'Enregistrement...' : 'Enregistrer tout'}
-        </button>
+        </Button>
       </div>
 
       {/* Identity & Maintenance */}
-      <section className="bank-surface p-6 space-y-4">
-        <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
-          <ShieldAlert className="h-4.5 w-4.5 text-amber-400" />
+      <Card className="p-6 space-y-4">
+        <h2 className="font-display text-xl font-bold text-[var(--text-primary)] flex items-center gap-2.5">
+          <span className="h-8 w-8 rounded-lg bg-[var(--brand-gold-soft)] text-[var(--brand-gold)] flex items-center justify-center">
+            <ShieldAlert className="h-4.5 w-4.5" />
+          </span>
           Identité & Maintenance
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs text-slate-300 mb-1">Nom de la plateforme</label>
-            <input
-              type="text"
-              value={siteName}
-              onChange={(e) => setSiteName(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white focus:outline-none"
-            />
-          </div>
+          <Input
+            id="st-name"
+            label="Nom de la plateforme"
+            type="text"
+            value={siteName}
+            onChange={(e) => setSiteName(e.target.value)}
+          />
 
-          <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-slate-900/60 px-4 py-3">
+          <div className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3">
             <div>
-              <p className="text-sm font-semibold text-white">Mode Maintenance</p>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-sm font-bold text-[var(--text-primary)]">Mode Maintenance</p>
+              <p className="text-xs text-[var(--text-secondary)]">
                 Bloque les opérations clients (hors admins)
               </p>
             </div>
@@ -217,38 +219,42 @@ export default function AdminSettingsPage() {
               type="checkbox"
               checked={maintenanceMode}
               onChange={(e) => setMaintenanceMode(e.target.checked)}
-              className="h-5 w-5 accent-amber-400 cursor-pointer"
+              className="h-5 w-5 accent-amber-500 cursor-pointer"
             />
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs text-slate-300 mb-1">
+        <div className="space-y-1.5">
+          <label
+            htmlFor="st-banner"
+            className="block text-xs font-semibold text-[var(--text-primary)]"
+          >
             Bannière d’annonce (affichée sur le tableau de bord client)
           </label>
           <textarea
+            id="st-banner"
             rows={2}
             value={announcementBanner}
             onChange={(e) => setAnnouncementBanner(e.target.value)}
             placeholder="Message d'information affiché aux utilisateurs..."
-            className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white focus:outline-none"
+            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none"
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-2xl border border-white/10 bg-slate-900/60 p-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
           {logoPreview ? (
             <img
               src={logoPreview}
               alt="Logo plateforme"
-              className="h-14 w-14 rounded-xl object-cover border border-white/15"
+              className="h-14 w-14 rounded-xl object-cover border border-[var(--border-subtle)]"
             />
           ) : (
-            <div className="h-14 w-14 rounded-xl border border-dashed border-white/15 flex items-center justify-center text-slate-500">
+            <div className="h-14 w-14 rounded-xl border border-dashed border-[var(--border-strong)] flex items-center justify-center text-[var(--text-muted)]">
               <ImagePlus className="h-5 w-5" />
             </div>
           )}
           <div className="flex-1">
-            <label className="block text-xs font-medium text-slate-200 mb-1">
+            <label className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
               Logo du site (Cloudinary)
             </label>
             <input
@@ -260,62 +266,63 @@ export default function AdminSettingsPage() {
                 setLogoFile(file);
                 setLogoPreview(URL.createObjectURL(file));
               }}
-              className="block w-full text-xs text-slate-400 file:mr-3 file:rounded-lg file:border-0 file:bg-amber-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 cursor-pointer"
+              className="block w-full text-xs text-[var(--text-secondary)] file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand-secondary)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white cursor-pointer"
             />
           </div>
         </div>
-      </section>
+      </Card>
 
       {/* Withdrawal Rules & Aggregator */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bank-surface p-6 space-y-4">
-          <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
-            <Wallet className="h-4.5 w-4.5 text-emerald-400" />
+        <Card className="p-6 space-y-4">
+          <h2 className="font-display text-xl font-bold text-[var(--text-primary)] flex items-center gap-2.5">
+            <span className="h-8 w-8 rounded-lg bg-[var(--gain-bg)] text-[var(--gain)] flex items-center justify-center">
+              <Wallet className="h-4.5 w-4.5" />
+            </span>
             Règles de retrait
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs text-slate-300 mb-1">Minimum (FCFA)</label>
-              <input
-                type="number"
-                min="0"
-                value={minWithdrawal}
-                onChange={(e) => setMinWithdrawal(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3 py-2.5 text-sm text-white tabular-nums focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-300 mb-1">Max / jour</label>
-              <input
-                type="number"
-                min="1"
-                value={maxWithdrawalsPerDay}
-                onChange={(e) => setMaxWithdrawalsPerDay(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3 py-2.5 text-sm text-white tabular-nums focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-300 mb-1">Frais (%)</label>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                step="0.1"
-                value={withdrawalFeePercent}
-                onChange={(e) => setWithdrawalFeePercent(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-slate-950/75 px-3 py-2.5 text-sm text-white tabular-nums focus:outline-none"
-              />
-            </div>
+            <Input
+              id="st-min"
+              label="Minimum (FCFA)"
+              type="number"
+              min="0"
+              value={minWithdrawal}
+              onChange={(e) => setMinWithdrawal(e.target.value)}
+              className="tabular-nums"
+            />
+            <Input
+              id="st-max"
+              label="Max / jour"
+              type="number"
+              min="1"
+              value={maxWithdrawalsPerDay}
+              onChange={(e) => setMaxWithdrawalsPerDay(e.target.value)}
+              className="tabular-nums"
+            />
+            <Input
+              id="st-fee"
+              label="Frais (%)"
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              value={withdrawalFeePercent}
+              onChange={(e) => setWithdrawalFeePercent(e.target.value)}
+              className="tabular-nums"
+            />
           </div>
-        </section>
+        </Card>
 
-        <section className="bank-surface p-6 space-y-4">
-          <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
-            <CreditCard className="h-4.5 w-4.5 text-amber-400" />
+        <Card className="p-6 space-y-4">
+          <h2 className="font-display text-xl font-bold text-[var(--text-primary)] flex items-center gap-2.5">
+            <span className="h-8 w-8 rounded-lg bg-[var(--brand-secondary-soft)] text-[var(--brand-secondary)] flex items-center justify-center">
+              <CreditCard className="h-4.5 w-4.5" />
+            </span>
             Agrégateur Mobile Money
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--text-secondary)]">
             Sélectionnez l’agrégateur actif pour les dépôts Orange Money & MTN MoMo.
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -324,10 +331,10 @@ export default function AdminSettingsPage() {
                 key={agg}
                 type="button"
                 onClick={() => setPaymentAggregator(agg)}
-                className={`rounded-xl border py-2.5 text-xs font-bold transition cursor-pointer ${
+                className={`rounded-xl border-2 py-2.5 text-xs font-bold transition-all cursor-pointer ${
                   paymentAggregator === agg
-                    ? 'border-amber-400 bg-amber-400/20 text-amber-300'
-                    : 'border-white/10 bg-slate-900/70 text-slate-400 hover:text-white'
+                    ? 'border-[var(--brand-secondary)] bg-[var(--brand-secondary-soft)] text-[var(--brand-secondary)] shadow-sm'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {agg}
@@ -336,7 +343,7 @@ export default function AdminSettingsPage() {
           </div>
 
           {integrations && (
-            <div className="pt-3 border-t border-[#22262C] grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+            <div className="pt-3 border-t border-[var(--border-subtle)] grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
               {[
                 { label: 'Cloudinary', ok: integrations.cloudinaryConfigured },
                 { label: 'Green API', ok: integrations.greenApiConfigured },
@@ -346,54 +353,60 @@ export default function AdminSettingsPage() {
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="flex items-center justify-between rounded-[6px] border border-[#22262C] bg-[#0A0B0D] px-2.5 py-1.5"
+                  className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5"
                 >
-                  <span className="text-[#8A8F98]">{item.label}</span>
-                  <span className={item.ok ? 'text-[#2FBF8F]' : 'text-[#5C616A]'}>
-                    {item.ok ? 'Prêt' : 'Non configuré'}
+                  <span className="font-medium text-[var(--text-secondary)]">{item.label}</span>
+                  <span
+                    className={`font-bold ${
+                      item.ok ? 'text-[var(--gain)]' : 'text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {item.ok ? 'Prêt' : 'Non config.'}
                   </span>
                 </div>
               ))}
             </div>
           )}
-        </section>
+        </Card>
       </div>
 
       {/* WhatsApp Green API Admin Numbers */}
-      <section className="bank-surface p-6 space-y-4">
+      <Card className="p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="font-display text-lg font-bold text-white flex items-center gap-2">
-              <MessageCircle className="h-4.5 w-4.5 text-emerald-400" />
+            <h2 className="font-display text-xl font-bold text-[var(--text-primary)] flex items-center gap-2.5">
+              <span className="h-8 w-8 rounded-lg bg-[#16A34A]/15 text-[#16A34A] flex items-center justify-center">
+                <MessageCircle className="h-4.5 w-4.5" />
+              </span>
               Notifications WhatsApp Admin (Green API)
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
               Format cible Green API : <span className="font-mono">237XXXXXXXXX@c.us</span>
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={testingWa}
+          <Button
+            size="sm"
+            loading={testingWa}
             onClick={handleTestWhatsApp}
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-60 cursor-pointer"
+            className="!bg-[#16A34A] hover:!bg-[#15803D] !text-white !border-transparent"
           >
             <Send className="h-3.5 w-3.5" />
             {testingWa ? 'Envoi test...' : 'Envoyer un message test WhatsApp'}
-          </button>
+          </Button>
         </div>
 
         <div className="flex flex-wrap gap-2.5">
           {whatsappNumbers.map((num) => (
             <div
               key={num}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2 text-xs"
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--gain-border)] bg-[var(--gain-bg)] px-3 py-2 text-xs"
             >
-              <span className="font-mono text-emerald-300">{num}@c.us</span>
+              <span className="font-mono font-bold text-[var(--gain)]">{num}@c.us</span>
               <button
                 type="button"
                 onClick={() => handleRemoveWaNumber(num)}
-                className="text-slate-400 hover:text-rose-400 cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-[var(--loss)] cursor-pointer"
                 aria-label={`Supprimer ${num}`}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -408,18 +421,14 @@ export default function AdminSettingsPage() {
             value={newWaNumber}
             onChange={(e) => setNewWaNumber(e.target.value)}
             placeholder="Ajouter un numéro (ex: 656232129)"
-            className="flex-1 rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2 text-xs text-white tabular-nums focus:outline-none"
+            className="flex-1 min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] tabular-nums focus:border-[var(--brand-primary)] focus:outline-none"
           />
-          <button
-            type="button"
-            onClick={handleAddWaNumber}
-            className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-700 cursor-pointer"
-          >
+          <Button variant="secondary" size="sm" onClick={handleAddWaNumber}>
             <Plus className="h-3.5 w-3.5" />
             Ajouter
-          </button>
+          </Button>
         </div>
-      </section>
+      </Card>
     </form>
   );
 }

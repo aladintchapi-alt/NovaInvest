@@ -4,7 +4,7 @@ import { useAuth } from '../../hooks/useAuth.js';
 
 function FullscreenLoader() {
   return (
-    <div className="min-h-screen bg-[#0A0B0D] flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-4">
         <Skeleton className="h-5 w-32" />
         <Skeleton className="h-24 w-full" />

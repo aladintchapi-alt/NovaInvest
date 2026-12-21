@@ -1,4 +1,4 @@
-import { CheckCircle2, RotateCcw, Search, XCircle } from 'lucide-react';
+import { CheckCircle2, Layers, RotateCcw, Search, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios.js';
@@ -17,8 +17,8 @@ const STATUS_TABS = [
 
 const STATUS_TONES = {
   ACTIVE: 'gain',
-  PENDING_PAYMENT: 'accent',
-  COMPLETED: 'neutral',
+  PENDING_PAYMENT: 'gold',
+  COMPLETED: 'blue',
   CANCELLED: 'loss',
 };
 
@@ -117,19 +117,19 @@ export default function AdminSubscriptionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#22262C] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
         <div>
-          <p className="text-xs uppercase tracking-[0.14em] text-[#C9A96A]">Supervision contrats</p>
-          <h1 className="mt-2 font-display text-3xl font-normal text-[#F5F5F4]">
+          <Badge tone="blue">Supervision contrats</Badge>
+          <h1 className="mt-2.5 font-display text-3xl font-bold text-[var(--text-primary)]">
             Souscriptions clients
           </h1>
-          <p className="mt-1 text-sm text-[#8A8F98]">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Suivez l’avancement de chaque contrat, activez les dépôts en attente ou gérez le support.
           </p>
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5C616A]" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
           <input
             type="text"
             value={search}
@@ -138,7 +138,7 @@ export default function AdminSubscriptionsPage() {
               setSearch(e.target.value);
             }}
             placeholder="@username, téléphone ou pack..."
-            className="w-full min-h-[42px] rounded-[8px] border border-[#22262C] bg-[#111316] pl-10 pr-4 text-xs text-[#F5F5F4] focus:border-[#C9A96A] focus:outline-none"
+            className="w-full min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-10 pr-4 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-secondary)] focus:outline-none"
           />
         </div>
       </div>
@@ -153,16 +153,16 @@ export default function AdminSubscriptionsPage() {
               setStatusFilter(t.id);
               setPage(1);
             }}
-            className={`shrink-0 rounded-[8px] px-3.5 min-h-[38px] text-xs font-medium border transition-colors cursor-pointer ${
+            className={`shrink-0 rounded-full px-4 min-h-[38px] text-xs font-semibold border transition-all cursor-pointer ${
               statusFilter === t.id
-                ? 'bg-[#C9A96A] text-[#0A0B0D] border-[#C9A96A]'
-                : 'bg-[#111316] text-[#8A8F98] border-[#22262C] hover:text-[#F5F5F4]'
+                ? 'bg-[var(--brand-secondary)] text-white border-[var(--brand-secondary)] shadow-sm'
+                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
             }`}
           >
             {t.label}
           </button>
         ))}
-        <span className="ml-auto text-xs text-[#8A8F98] tabular-nums">
+        <span className="ml-auto text-xs font-semibold text-[var(--text-muted)] tabular-nums">
           Total : {pagination.total}
         </span>
       </div>
@@ -177,6 +177,7 @@ export default function AdminSubscriptionsPage() {
         ) : subscriptions.length === 0 ? (
           <div className="p-6">
             <EmptyState
+              icon={<Layers className="h-5 w-5" />}
               title="Aucune souscription"
               description="Aucune souscription ne correspond aux filtres sélectionnés."
             />
@@ -185,37 +186,37 @@ export default function AdminSubscriptionsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#22262C] bg-[#16191D] text-[11px] uppercase tracking-wider text-[#8A8F98]">
-                  <th className="px-4 py-3 font-medium">Client</th>
-                  <th className="px-4 py-3 font-medium">Pack & Montant</th>
-                  <th className="px-4 py-3 font-medium">Avancement</th>
-                  <th className="px-4 py-3 font-medium">Dates</th>
-                  <th className="px-4 py-3 font-medium">Statut</th>
-                  <th className="px-4 py-3 text-right font-medium">Actions</th>
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <th className="px-4 py-3">Client</th>
+                  <th className="px-4 py-3">Pack & Montant</th>
+                  <th className="px-4 py-3">Avancement</th>
+                  <th className="px-4 py-3">Dates</th>
+                  <th className="px-4 py-3">Statut</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#22262C] text-sm">
+              <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
                 {subscriptions.map((s) => (
-                  <tr key={s.id} className="hover:bg-[#16191D]/60">
+                  <tr key={s.id} className="hover:bg-[var(--bg-elevated)]/50 transition-colors">
                     <td className="px-4 py-3.5">
-                      <p className="font-medium text-[#F5F5F4]">@{s.user?.username}</p>
-                      <p className="text-xs text-[#8A8F98] tabular-nums">{s.user?.phone}</p>
+                      <p className="font-bold text-[var(--text-primary)]">@{s.user?.username}</p>
+                      <p className="text-xs text-[var(--text-muted)] tabular-nums">{s.user?.phone}</p>
                     </td>
                     <td className="px-4 py-3.5">
-                      <p className="font-medium text-[#F5F5F4]">{s.pack?.name}</p>
-                      <p className="text-xs text-[#C9A96A] tabular-nums">
+                      <p className="font-semibold text-[var(--text-primary)]">{s.pack?.name}</p>
+                      <p className="text-xs font-semibold text-[var(--brand-gold)] tabular-nums">
                         {formatFCFA(s.investedAmount)} ({formatFCFA(s.dailyReward)}/j)
                       </p>
                     </td>
                     <td className="px-4 py-3.5 text-xs tabular-nums">
-                      <p className="text-[#F5F5F4]">
+                      <p className="font-semibold text-[var(--text-primary)]">
                         {s.totalClicksCompleted} / {s.maxTotalClicks} clics
                       </p>
-                      <p className="text-[#2FBF8F]">
+                      <p className="font-semibold text-[var(--gain)]">
                         {formatFCFA(s.totalEarnedSoFar)} / {formatFCFA(s.totalExpectedReturn)}
                       </p>
                     </td>
-                    <td className="px-4 py-3.5 text-xs text-[#8A8F98] whitespace-nowrap">
+                    <td className="px-4 py-3.5 text-xs text-[var(--text-secondary)] whitespace-nowrap">
                       <p>Créée : {formatDateTime(s.createdAt)}</p>
                       {s.endDate && <p>Fin : {formatDateTime(s.endDate)}</p>}
                     </td>
@@ -230,9 +231,9 @@ export default function AdminSubscriptionsPage() {
                             disabled={busyId === s.id}
                             onClick={() => handleActivate(s)}
                             title="Activer manuellement"
-                            className="rounded-[8px] border border-[#2FBF8F]/40 bg-[#2FBF8F]/10 p-2 text-[#2FBF8F] hover:bg-[#2FBF8F]/20 cursor-pointer"
+                            className="rounded-lg border border-[var(--gain-border)] bg-[var(--gain-bg)] p-2 text-[var(--gain)] hover:brightness-95 cursor-pointer"
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <CheckCircle2 className="h-4 w-4" />
                           </button>
                         )}
                         {s.status === 'ACTIVE' && (
@@ -241,9 +242,9 @@ export default function AdminSubscriptionsPage() {
                             disabled={busyId === s.id}
                             onClick={() => handleResetCooldown(s)}
                             title="Réinitialiser cooldown 4h"
-                            className="rounded-[8px] border border-[#C9A96A]/40 bg-[#C9A96A]/10 p-2 text-[#C9A96A] hover:bg-[#C9A96A]/20 cursor-pointer"
+                            className="rounded-lg border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] p-2 text-[var(--brand-gold)] hover:brightness-95 cursor-pointer"
                           >
-                            <RotateCcw className="h-3.5 w-3.5" />
+                            <RotateCcw className="h-4 w-4" />
                           </button>
                         )}
                         {(s.status === 'ACTIVE' || s.status === 'PENDING_PAYMENT') && (
@@ -252,9 +253,9 @@ export default function AdminSubscriptionsPage() {
                             disabled={busyId === s.id}
                             onClick={() => handleCancel(s)}
                             title="Annuler la souscription"
-                            className="rounded-[8px] border border-[#D9534F]/40 bg-[#D9534F]/10 p-2 text-[#D9534F] hover:bg-[#D9534F]/20 cursor-pointer"
+                            className="rounded-lg border border-[var(--loss-border)] bg-[var(--loss-bg)] p-2 text-[var(--loss)] hover:brightness-95 cursor-pointer"
                           >
-                            <XCircle className="h-3.5 w-3.5" />
+                            <XCircle className="h-4 w-4" />
                           </button>
                         )}
                       </div>
@@ -273,18 +274,18 @@ export default function AdminSubscriptionsPage() {
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            className="rounded-[8px] border border-[#22262C] px-3.5 py-2 text-xs text-[#8A8F98] disabled:opacity-40 cursor-pointer"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
           >
             Précédent
           </button>
-          <span className="text-xs text-[#8A8F98] tabular-nums">
+          <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
             Page {pagination.page} / {pagination.totalPages}
           </span>
           <button
             type="button"
             disabled={page >= pagination.totalPages}
             onClick={() => setPage((p) => p + 1)}
-            className="rounded-[8px] border border-[#22262C] px-3.5 py-2 text-xs text-[#8A8F98] disabled:opacity-40 cursor-pointer"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
           >
             Suivant
           </button>

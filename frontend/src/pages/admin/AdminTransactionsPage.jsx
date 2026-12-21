@@ -1,9 +1,20 @@
-import { CheckCircle2, Download, Search } from 'lucide-react';
+import { CheckCircle2, Download, Receipt, Search } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios.js';
+import Badge from '../../components/ui/Badge.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Card from '../../components/ui/Card.jsx';
+import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import { exportToCsv } from '../../utils/csv.js';
 import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/format.js';
+
+const TX_STATUS_TONES = {
+  SUCCESS: 'gain',
+  PENDING: 'gold',
+  FAILED: 'loss',
+  REJECTED: 'loss',
+};
 
 export default function AdminTransactionsPage() {
   const [transactions, setTransactions] = useState([]);
@@ -103,11 +114,12 @@ export default function AdminTransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+      <div className="border-b border-[var(--border-subtle)] pb-6">
+        <Badge tone="blue">Journal financier</Badge>
+        <h1 className="mt-2.5 font-display text-3xl font-bold text-[var(--text-primary)]">
           Historique des Transactions
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
           Filtrez tous les flux financiers et validez manuellement les dépôts en attente.
         </p>
       </div>
@@ -115,7 +127,7 @@ export default function AdminTransactionsPage() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
           <input
             type="text"
             value={search}
@@ -124,7 +136,7 @@ export default function AdminTransactionsPage() {
               setSearch(e.target.value);
             }}
             placeholder="Référence, @username, téléphone..."
-            className="w-full rounded-xl border border-white/10 bg-slate-900/80 pl-10 pr-4 py-2.5 text-xs text-white focus:border-amber-400/50 focus:outline-none"
+            className="w-full min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-10 pr-4 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-secondary)] focus:outline-none"
           />
         </div>
 
@@ -134,7 +146,7 @@ export default function AdminTransactionsPage() {
             setPage(1);
             setTypeFilter(e.target.value);
           }}
-          className="rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2.5 text-xs text-slate-200 focus:outline-none"
+          className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] focus:outline-none"
         >
           <option value="">Tous les types</option>
           <option value="DEPOSIT">DEPOSIT</option>
@@ -150,7 +162,7 @@ export default function AdminTransactionsPage() {
             setPage(1);
             setStatusFilter(e.target.value);
           }}
-          className="rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2.5 text-xs text-slate-200 focus:outline-none"
+          className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] focus:outline-none"
         >
           <option value="">Tous les statuts</option>
           <option value="PENDING">PENDING</option>
@@ -159,86 +171,78 @@ export default function AdminTransactionsPage() {
           <option value="REJECTED">REJECTED</option>
         </select>
 
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#22262C] bg-[#16191D] px-3 py-2.5 text-xs font-medium text-[#C9A96A] hover:border-[#C9A96A]/40 cursor-pointer"
-        >
-          <Download className="h-3.5 w-3.5" />
+        <Button variant="secondary" size="sm" onClick={handleExportCsv}>
+          <Download className="h-3.5 w-3.5 text-[var(--brand-secondary)]" />
           Export CSV
-        </button>
+        </Button>
       </div>
 
       {/* Table */}
-      <div className="bank-surface overflow-hidden">
+      <Card className="overflow-hidden">
         {loading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-14 rounded-xl bg-slate-800/50 animate-pulse" />
+              <Skeleton key={i} className="h-14 w-full" />
             ))}
           </div>
         ) : transactions.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-400">Aucune transaction trouvée.</div>
+          <div className="p-6">
+            <EmptyState
+              icon={<Receipt className="h-5 w-5" />}
+              title="Aucune transaction"
+              description="Aucune opération ne correspond aux filtres sélectionnés."
+            />
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900/60">
-                  <th className="px-4 py-3 font-medium">Date</th>
-                  <th className="px-4 py-3 font-medium">Utilisateur</th>
-                  <th className="px-4 py-3 font-medium">Type / Provider</th>
-                  <th className="px-4 py-3 font-medium">Montant</th>
-                  <th className="px-4 py-3 font-medium">Statut</th>
-                  <th className="px-4 py-3 text-right font-medium">Action</th>
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3">Utilisateur</th>
+                  <th className="px-4 py-3">Type / Provider</th>
+                  <th className="px-4 py-3">Montant</th>
+                  <th className="px-4 py-3">Statut</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-sm">
+              <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
                 {transactions.map((tx) => {
                   const canValidateDeposit = tx.type === 'DEPOSIT' && tx.status === 'PENDING';
                   return (
-                    <tr key={tx.id} className="hover:bg-white/[0.02]">
-                      <td className="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">
+                    <tr key={tx.id} className="hover:bg-[var(--bg-elevated)]/50 transition-colors">
+                      <td className="px-4 py-3 text-xs text-[var(--text-secondary)] whitespace-nowrap">
                         {formatDateTime(tx.createdAt)}
                       </td>
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-white">@{tx.user?.username}</p>
-                        <p className="text-[11px] text-slate-400 font-mono">
+                        <p className="font-bold text-[var(--text-primary)]">@{tx.user?.username}</p>
+                        <p className="text-[11px] text-[var(--text-muted)] font-mono">
                           {tx.externalRef || tx.user?.phone}
                         </p>
                       </td>
                       <td className="px-4 py-3 text-xs">
-                        <p className="font-medium text-slate-200">{tx.type}</p>
-                        <p className="text-[11px] text-slate-400">{tx.provider}</p>
+                        <p className="font-semibold text-[var(--text-primary)]">{tx.type}</p>
+                        <p className="text-[11px] text-[var(--text-muted)]">{tx.provider}</p>
                       </td>
-                      <td className="px-4 py-3 font-bold text-amber-300 tabular-nums whitespace-nowrap">
+                      <td className="px-4 py-3 font-bold text-[var(--brand-gold)] tabular-nums whitespace-nowrap">
                         {formatFCFA(tx.amount)}
                       </td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
-                            tx.status === 'SUCCESS'
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                              : tx.status === 'PENDING'
-                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                                : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                          }`}
-                        >
-                          {tx.status}
-                        </span>
+                        <Badge tone={TX_STATUS_TONES[tx.status] || 'neutral'}>{tx.status}</Badge>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
                         {canValidateDeposit ? (
-                          <button
-                            type="button"
+                          <Button
+                            size="sm"
+                            variant="gain"
                             disabled={validatingId === tx.id}
                             onClick={() => handleManualValidate(tx)}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-60 cursor-pointer"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Valider dépôt
-                          </button>
+                          </Button>
                         ) : (
-                          <span className="text-xs text-slate-600">—</span>
+                          <span className="text-xs text-[var(--text-muted)]">—</span>
                         )}
                       </td>
                     </tr>
@@ -248,7 +252,7 @@ export default function AdminTransactionsPage() {
             </table>
           </div>
         )}
-      </div>
+      </Card>
 
       {pagination.totalPages > 1 && (
         <div className="flex items-center justify-center gap-3">
@@ -256,18 +260,18 @@ export default function AdminTransactionsPage() {
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            className="rounded-xl border border-white/10 px-3.5 py-2 text-xs text-slate-300 disabled:opacity-40 cursor-pointer"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
           >
             Précédent
           </button>
-          <span className="text-xs text-slate-400 tabular-nums">
+          <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
             Page {pagination.page} / {pagination.totalPages} ({pagination.total})
           </span>
           <button
             type="button"
             disabled={page >= pagination.totalPages}
             onClick={() => setPage((p) => p + 1)}
-            className="rounded-xl border border-white/10 px-3.5 py-2 text-xs text-slate-300 disabled:opacity-40 cursor-pointer"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
           >
             Suivant
           </button>

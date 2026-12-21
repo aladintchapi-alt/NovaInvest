@@ -1,24 +1,55 @@
-import { motion } from 'framer-motion';
-import { ArrowRight, Check, Lock, Shield, Smartphone } from 'lucide-react';
+import { animate, motion } from 'framer-motion';
+import {
+  ArrowRight,
+  CalendarClock,
+  CheckCircle2,
+  Gift,
+  Lock,
+  ShieldCheck,
+  Smartphone,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios.js';
+import Badge from '../components/ui/Badge.jsx';
+import BrandLogo from '../components/ui/BrandLogo.jsx';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import Footer from '../components/ui/Footer.jsx';
+import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { formatFCFA } from '../utils/format.js';
 import { REFERENCE_PACKS } from '../utils/packs.js';
 
 const MOTION_EASE = [0.22, 1, 0.36, 1];
 
+function AnimatedFCFA({ value, className = '' }) {
+  const target = Number(value || 0);
+  const [shown, setShown] = useState(target);
+
+  useEffect(() => {
+    const ctrl = animate(shown, target, {
+      duration: 0.45,
+      ease: MOTION_EASE,
+      onUpdate: (latest) => setShown(latest),
+    });
+    return () => ctrl.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target]);
+
+  return <span className={`tabular-nums ${className}`}>{formatFCFA(shown)}</span>;
+}
+
 export default function LandingPage() {
   const { isAuthenticated, isAdmin } = useAuth();
   const [packs, setPacks] = useState(REFERENCE_PACKS);
+  const [selectedIdx, setSelectedIdx] = useState(2); // Default highlight: Silver
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16);
+    const onScroll = () => setScrolled(window.scrollY > 12);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -33,41 +64,51 @@ export default function LandingPage() {
         }
       })
       .catch(() => {
-        // Silent fallback to reference packs for public preview
+        // Silent fallback to reference packs for public showcase
       });
     return () => {
       active = false;
     };
   }, []);
 
+  const activePack = packs[Math.min(selectedIdx, packs.length - 1)] || REFERENCE_PACKS[0];
+  const activeNetProfit = Number(activePack.totalExpectedReturn) - Number(activePack.price);
+
   return (
-    <div className="min-h-screen bg-[#0A0B0D] text-[#F5F5F4] flex flex-col">
-      {/* Sticky Minimal Navbar */}
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col">
+      {/* Sticky Bright Navbar */}
       <header
-        className={`sticky top-0 z-40 transition-colors duration-200 ${
+        className={`sticky top-0 z-40 transition-all duration-200 ${
           scrolled
-            ? 'bg-[#0A0B0D]/95 border-b border-[#22262C]'
-            : 'bg-[#0A0B0D] border-b border-transparent'
+            ? 'bg-[var(--bg-surface)]/92 backdrop-blur-md border-b border-[var(--border-subtle)] shadow-sm'
+            : 'bg-[var(--bg-surface)]/75 backdrop-blur-sm border-b border-transparent'
         }`}
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link to="/" className="font-display text-xl font-medium tracking-tight text-[#F5F5F4]">
-            NovaInvest
+          <Link to="/" className="shrink-0">
+            <BrandLogo />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm text-[#8A8F98]">
-            <a href="#offres" className="hover:text-[#F5F5F4] transition-colors">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--text-secondary)]">
+            <a href="#simulateur" className="hover:text-[var(--brand-primary)] transition-colors">
+              Simulateur
+            </a>
+            <a href="#offres" className="hover:text-[var(--brand-primary)] transition-colors">
               Offres
             </a>
-            <a href="#fonctionnement" className="hover:text-[#F5F5F4] transition-colors">
-              Fonctionnement
+            <a
+              href="#fonctionnement"
+              className="hover:text-[var(--brand-primary)] transition-colors"
+            >
+              Comment ça marche
             </a>
-            <a href="#securite" className="hover:text-[#F5F5F4] transition-colors">
+            <a href="#securite" className="hover:text-[var(--brand-primary)] transition-colors">
               Sécurité
             </a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle />
             {isAuthenticated ? (
               <Link to={isAdmin ? '/admin/dashboard' : '/dashboard'}>
                 <Button size="sm">
@@ -79,7 +120,7 @@ export default function LandingPage() {
               <>
                 <Link
                   to="/login"
-                  className="text-sm font-medium text-[#8A8F98] hover:text-[#F5F5F4] px-3 py-2 transition-colors"
+                  className="hidden sm:inline-flex items-center min-h-[38px] px-3.5 rounded-xl text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
                 >
                   Connexion
                 </Link>
@@ -93,248 +134,446 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Editorial Hero */}
-        <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-16 pb-20 sm:pt-24 sm:pb-28">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: MOTION_EASE }}
-            className="max-w-3xl"
-          >
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-[#C9A96A]">
-              Gestion de souscriptions • Cameroun
-            </p>
-            <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-6xl font-normal leading-[1.08] text-[#F5F5F4]">
-              La gestion de capital privée, accessible par Mobile Money.
-            </h1>
-            <p className="mt-6 max-w-2xl text-base sm:text-lg text-[#8A8F98] leading-relaxed">
-              Souscrivez à des contrats à échéance définie de 48 jours, validez vos opérations
-              quotidiennes selon un calendrier précis et retirez vos avoirs sur Orange Money ou
-              MTN MoMo.
-            </p>
+        {/* Vibrant 2-Column Hero with Live Simulator */}
+        <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-gradient-to-b from-[var(--bg-surface)] via-[var(--bg-canvas)] to-[var(--bg-canvas)]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-28 -left-24 h-72 w-72 rounded-full bg-blue-500/10 blur-3xl"
+          />
 
-            <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link to={isAuthenticated ? (isAdmin ? '/admin/dashboard' : '/dashboard') : '/register'}>
-                <Button size="lg">
-                  {isAuthenticated
-                    ? isAdmin
-                      ? 'Accéder à la console admin'
-                      : 'Accéder à mon tableau de bord'
-                    : 'Ouvrir un compte'}
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <a href="#offres">
-                <Button variant="secondary" size="lg">
-                  Consulter les offres
-                </Button>
-              </a>
-            </div>
-          </motion.div>
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-16 sm:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Copy */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: MOTION_EASE }}
+              className="lg:col-span-6 space-y-6"
+            >
+              <Badge tone="gain" className="px-3.5 py-1 text-xs">
+                <Smartphone className="h-3.5 w-3.5" />
+                Orange Money & MTN MoMo • Cameroun
+              </Badge>
 
-          {/* Key Credible Figures Strip */}
-          <div className="mt-16 grid grid-cols-1 sm:grid-cols-3 border-t border-b border-[#22262C] divide-y sm:divide-y-0 sm:divide-x divide-[#22262C]">
-            <div className="py-6 sm:pr-8">
-              <p className="text-xs uppercase tracking-wider text-[#8A8F98]">Ticket d’entrée</p>
-              <p className="mt-1.5 font-display text-2xl sm:text-3xl text-[#F5F5F4] tabular-nums">
-                3 000 FCFA
-              </p>
-            </div>
-            <div className="py-6 sm:px-8">
-              <p className="text-xs uppercase tracking-wider text-[#8A8F98]">Durée contractuelle</p>
-              <p className="mt-1.5 font-display text-2xl sm:text-3xl text-[#F5F5F4] tabular-nums">
-                48 jours
-              </p>
-            </div>
-            <div className="py-6 sm:pl-8">
-              <p className="text-xs uppercase tracking-wider text-[#8A8F98]">Règlement local</p>
-              <p className="mt-1.5 font-display text-2xl sm:text-3xl text-[#F5F5F4]">
-                Orange & MTN MoMo
-              </p>
-            </div>
-          </div>
-        </section>
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold leading-[1.06] text-[var(--text-primary)]">
+                Faites fructifier votre capital en toute{' '}
+                <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-blue-600 bg-clip-text text-transparent">
+                  simplicité.
+                </span>
+              </h1>
 
-        {/* Offers Section (ZERO Percentages) */}
-        <section id="offres" className="border-t border-[#22262C] bg-[#111316]/40 py-20">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl">
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C9A96A]">
-                Gamme de contrats
+              <p className="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-xl">
+                Choisissez un contrat clair sur 48 jours, validez vos tâches quotidiennes en un
+                geste et suivez vos retraits Mobile Money en temps réel.
               </p>
-              <h2 className="mt-2 font-display text-3xl sm:text-4xl font-normal text-[#F5F5F4]">
-                Six niveaux d’engagement clairs
-              </h2>
-              <p className="mt-3 text-sm sm:text-base text-[#8A8F98]">
-                Chaque offre indique exactement le capital engagé, le versement journalier et le
-                montant total à l’échéance des 48 jours.
-              </p>
-            </div>
 
-            <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {packs.map((pack) => (
-                <Card
-                  key={pack.id || pack.slug}
-                  className="p-6 flex flex-col justify-between hover:border-[#30353D] transition-colors duration-200"
-                >
+              <div className="flex flex-wrap items-center gap-3.5 pt-1">
+                <Link to={isAuthenticated ? (isAdmin ? '/admin/dashboard' : '/dashboard') : '/register'}>
+                  <Button size="lg">
+                    {isAuthenticated
+                      ? isAdmin
+                        ? 'Accéder à la console admin'
+                        : 'Accéder à mon espace'
+                      : 'Ouvrir un compte gratuit'}
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <a href="#simulateur">
+                  <Button variant="secondary" size="lg">
+                    Simuler mes gains
+                  </Button>
+                </a>
+              </div>
+
+              <div className="pt-4 grid grid-cols-3 gap-3 max-w-lg">
+                {[
+                  { label: 'Ticket minimum', val: '3 000 FCFA' },
+                  { label: 'Cycle fixe', val: '48 jours' },
+                  { label: 'Retraits dès', val: '1 000 FCFA' },
+                ].map((chip) => (
+                  <div
+                    key={chip.label}
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 shadow-sm"
+                  >
+                    <p className="text-[11px] font-medium text-[var(--text-muted)]">{chip.label}</p>
+                    <p className="mt-0.5 font-display text-sm sm:text-base font-bold text-[var(--text-primary)] tabular-nums">
+                      {chip.val}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+
+            {/* Right Interactive Simulator Card (Zero percentages) */}
+            <motion.div
+              id="simulateur"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.08, ease: MOTION_EASE }}
+              className="lg:col-span-6 scroll-mt-24"
+            >
+              <Card className="p-5 sm:p-7 border-[var(--border-subtle)] shadow-xl">
+                <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-subtle)]">
                   <div>
-                    <div className="flex items-center justify-between border-b border-[#22262C] pb-4">
-                      <h3 className="font-display text-xl font-normal text-[#F5F5F4]">
-                        {pack.name}
-                      </h3>
-                      <span className="text-xs text-[#8A8F98] tabular-nums">
-                        {pack.durationDays} jours
-                      </span>
-                    </div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
+                      Simulateur interactif
+                    </p>
+                    <h2 className="mt-0.5 font-display text-xl font-bold text-[var(--text-primary)]">
+                      Estimez vos versements nets
+                    </h2>
+                  </div>
+                  <div className="h-10 w-10 rounded-xl bg-[var(--brand-primary-soft)] flex items-center justify-center text-[var(--brand-primary)]">
+                    <TrendingUp className="h-5 w-5" />
+                  </div>
+                </div>
 
-                    <div className="mt-5">
-                      <p className="text-xs text-[#8A8F98]">Souscription</p>
-                      <p className="mt-1 font-display text-3xl text-[#F5F5F4] tabular-nums">
-                        {formatFCFA(pack.price)}
+                {/* Animated Pill Selector */}
+                <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-1.5 rounded-xl bg-[var(--bg-elevated)] p-1.5">
+                  {packs.slice(0, 6).map((pack, idx) => {
+                    const active = idx === Math.min(selectedIdx, packs.length - 1);
+                    return (
+                      <button
+                        key={pack.id || pack.slug}
+                        type="button"
+                        onClick={() => setSelectedIdx(idx)}
+                        className={`relative rounded-lg py-2 px-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'text-white'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="landing-pack-pill"
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-lg bg-[#0F172A] shadow-sm"
+                          />
+                        )}
+                        <span className="relative z-10">
+                          {pack.name.replace('Nova ', '')}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Live Highlight Panel */}
+                <div className="mt-5 wallet-hero-card p-5 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs text-slate-300">Total reçu à l’échéance ({activePack.durationDays} jours)</p>
+                      <p className="mt-1 font-display text-3xl sm:text-4xl font-bold text-white">
+                        <AnimatedFCFA value={activePack.totalExpectedReturn} />
                       </p>
                     </div>
-
-                    <dl className="mt-6 space-y-3 border-t border-[#22262C] pt-4 text-sm">
-                      <div className="flex items-center justify-between">
-                        <dt className="text-[#8A8F98]">Gain journalier</dt>
-                        <dd className="font-medium text-[#2FBF8F] tabular-nums">
-                          {formatFCFA(pack.dailyReward)} / j
-                        </dd>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <dt className="text-[#8A8F98]">Total à l’échéance</dt>
-                        <dd className="font-medium text-[#F5F5F4] tabular-nums">
-                          {formatFCFA(pack.totalExpectedReturn)}
-                        </dd>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <dt className="text-[#8A8F98]">Rythme quotidien</dt>
-                        <dd className="text-[#F5F5F4] tabular-nums">
-                          {pack.dailyClicksRequired} validations / {pack.clickCooldownHours}h
-                        </dd>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <dt className="text-[#8A8F98]">Prime parrainage</dt>
-                        <dd className="text-[#C9A96A] tabular-nums">
-                          {formatFCFA(pack.referralBonus)}
-                        </dd>
-                      </div>
-                    </dl>
+                    <span
+                      className="h-3.5 w-3.5 rounded-full ring-4 ring-white/15 shrink-0 mt-1"
+                      style={{ backgroundColor: activePack.badgeColor || '#10B981' }}
+                    />
                   </div>
 
-                  <Link to={isAuthenticated ? '/packs' : '/register'} className="mt-6 block">
-                    <Button variant="secondary" className="w-full">
-                      Souscrire à {pack.name}
-                    </Button>
-                  </Link>
-                </Card>
-              ))}
+                  <div className="grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-xs">
+                    <div>
+                      <span className="text-slate-300">Capital investi</span>
+                      <p className="mt-0.5 font-display text-base font-semibold text-white">
+                        <AnimatedFCFA value={activePack.price} />
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-slate-300">Gain journalier</span>
+                      <p className="mt-0.5 font-display text-base font-semibold text-emerald-300">
+                        <AnimatedFCFA value={activePack.dailyReward} />
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
+                  <div className="rounded-xl bg-[var(--brand-primary-soft)] border border-[var(--gain-border)] p-3">
+                    <span className="text-[var(--text-secondary)]">Gain net sur 48j</span>
+                    <p className="mt-0.5 font-display text-base font-bold text-[var(--gain)]">
+                      +<AnimatedFCFA value={activeNetProfit} />
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[var(--brand-gold-soft)] border border-[var(--brand-gold-border)] p-3">
+                    <span className="text-[var(--text-secondary)]">Prime parrainage</span>
+                    <p className="mt-0.5 font-display text-base font-bold text-[var(--brand-gold)]">
+                      +<AnimatedFCFA value={activePack.referralBonus} />
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  to={isAuthenticated ? (isAdmin ? '/admin/dashboard' : '/packs') : '/register'}
+                  className="mt-5 block"
+                >
+                  <Button variant="gold" size="lg" className="w-full">
+                    Démarrer avec {activePack.name}
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              </Card>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Tiered Pack Grid (ZERO Percentages) */}
+        <section id="offres" className="py-16 sm:py-24 scroll-mt-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <Badge tone="blue" className="px-3 py-1 text-xs">
+                Gamme de contrats
+              </Badge>
+              <h2 className="mt-3 font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]">
+                Six formules claires et transparentes
+              </h2>
+              <p className="mt-2.5 text-sm sm:text-base text-[var(--text-secondary)]">
+                Chaque offre affiche directement le capital engagé, le versement journalier et le
+                montant total cumulé à la fin des 48 jours.
+              </p>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {packs.map((pack, index) => {
+                const accent = pack.badgeColor || '#059669';
+                const netProfit = Number(pack.totalExpectedReturn) - Number(pack.price);
+
+                return (
+                  <motion.div
+                    key={pack.id || pack.slug}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.35, delay: index * 0.04, ease: MOTION_EASE }}
+                  >
+                    <Card
+                      interactive
+                      className="h-full overflow-hidden flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="h-1.5 w-full" style={{ backgroundColor: accent }} />
+                        <div className="p-6">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                              {pack.imageUrl ? (
+                                <img
+                                  src={pack.imageUrl}
+                                  alt={pack.name}
+                                  loading="lazy"
+                                  className="h-9 w-9 rounded-xl object-cover border border-[var(--border-subtle)]"
+                                />
+                              ) : (
+                                <span
+                                  className="h-3.5 w-3.5 rounded-full"
+                                  style={{ backgroundColor: accent }}
+                                />
+                              )}
+                              <h3 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                                {pack.name}
+                              </h3>
+                            </div>
+                            <Badge tone="neutral" className="tabular-nums">
+                              {pack.durationDays} jours
+                            </Badge>
+                          </div>
+
+                          <div className="mt-5">
+                            <p className="text-xs font-medium text-[var(--text-muted)]">
+                              Souscription
+                            </p>
+                            <p className="mt-1 font-display text-3xl font-bold text-[var(--text-primary)] tabular-nums">
+                              {formatFCFA(pack.price)}
+                            </p>
+                            <p className="mt-1 text-xs font-semibold text-[var(--gain)] tabular-nums">
+                              +{formatFCFA(netProfit)} de gain net sur {pack.durationDays} jours
+                            </p>
+                          </div>
+
+                          <dl className="mt-6 space-y-3 border-t border-[var(--border-subtle)] pt-4 text-sm">
+                            <div className="flex items-center justify-between">
+                              <dt className="text-[var(--text-secondary)]">Gain journalier</dt>
+                              <dd className="font-semibold text-[var(--gain)] tabular-nums">
+                                {formatFCFA(pack.dailyReward)} / j
+                              </dd>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <dt className="text-[var(--text-secondary)]">Total à l’échéance</dt>
+                              <dd className="font-bold text-[var(--text-primary)] tabular-nums">
+                                {formatFCFA(pack.totalExpectedReturn)}
+                              </dd>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <dt className="text-[var(--text-secondary)]">Validations</dt>
+                              <dd className="font-medium text-[var(--text-primary)] tabular-nums">
+                                {pack.dailyClicksRequired} / jour (pause {pack.clickCooldownHours}h)
+                              </dd>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <dt className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                                <Gift className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
+                                Prime parrainage
+                              </dt>
+                              <dd className="font-semibold text-[var(--brand-gold)] tabular-nums">
+                                +{formatFCFA(pack.referralBonus)}
+                              </dd>
+                            </div>
+                          </dl>
+                        </div>
+                      </div>
+
+                      <div className="px-6 pb-6">
+                        <Link
+                          to={isAuthenticated ? (isAdmin ? '/admin/dashboard' : '/packs') : '/register'}
+                          className="block"
+                        >
+                          <Button variant="secondary" className="w-full hover:border-emerald-500 hover:text-[var(--brand-primary)]">
+                            Choisir {pack.name}
+                            <ArrowRight className="h-4 w-4" />
+                          </Button>
+                        </Link>
+                      </div>
+                    </Card>
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* How it works */}
-        <section id="fonctionnement" className="border-t border-[#22262C] py-20">
+        {/* How It Works */}
+        <section
+          id="fonctionnement"
+          className="border-t border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] py-16 sm:py-24 scroll-mt-16"
+        >
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl">
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C9A96A]">
-                Processus opérationnel
-              </p>
-              <h2 className="mt-2 font-display text-3xl sm:text-4xl font-normal text-[#F5F5F4]">
-                Trois étapes vérifiables
+            <div className="text-center max-w-2xl mx-auto">
+              <Badge tone="gold" className="px-3 py-1 text-xs">
+                Simple & rapide
+              </Badge>
+              <h2 className="mt-3 font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]">
+                Comment ça fonctionne ?
               </h2>
+              <p className="mt-2.5 text-sm sm:text-base text-[var(--text-secondary)]">
+                Un parcours fluide conçu pour être pris en main en moins de deux minutes sur mobile.
+              </p>
             </div>
 
             <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
               {[
                 {
                   num: '01',
-                  title: 'Activation Mobile Money',
-                  text: 'Sélectionnez un ou plusieurs packs et confirmez le règlement via Orange Money ou MTN MoMo. Votre souscription devient active dès réception du webhook opérateur.',
+                  icon: Wallet,
+                  color: 'bg-blue-50 text-blue-600 border-blue-200',
+                  title: 'Activez votre pack',
+                  text: 'Sélectionnez une ou plusieurs formules et confirmez par Orange Money ou MTN MoMo. L’activation est immédiate dès confirmation.',
                 },
                 {
                   num: '02',
-                  title: 'Validations quotidiennes',
-                  text: 'Effectuez vos 6 validations espacées de 4 heures dans le centre de tâches. Chaque validation crédite exactement un sixième du gain journalier au centime près.',
+                  icon: CalendarClock,
+                  color: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+                  title: 'Collectez 6 tâches par jour',
+                  text: 'Ouvrez votre centre de validations toutes les 4 heures et cliquez pour créditer instantanément votre portefeuille.',
                 },
                 {
                   num: '03',
-                  title: 'Retraits encadrés',
-                  text: 'À partir de 1 000 FCFA, demandez un versement sur votre numéro Orange Money ou MTN MoMo. En cas de rejet, le montant est recrédité immédiatement.',
+                  icon: Smartphone,
+                  color: 'bg-amber-50 text-amber-600 border-amber-200',
+                  title: 'Retirez sur OM / MoMo',
+                  text: 'Dès 1 000 FCFA, demandez un retrait vers votre numéro vérifié. En cas de rejet, votre solde est recrédité automatiquement.',
                 },
-              ].map((step) => (
-                <div
-                  key={step.num}
-                  className="border-t border-[#22262C] pt-6 space-y-3"
-                >
-                  <span className="font-display text-sm text-[#C9A96A] tabular-nums">
-                    {step.num}
-                  </span>
-                  <h3 className="font-display text-xl font-normal text-[#F5F5F4]">
-                    {step.title}
-                  </h3>
-                  <p className="text-sm text-[#8A8F98] leading-relaxed">{step.text}</p>
-                </div>
-              ))}
+              ].map((step, i) => {
+                const Icon = step.icon;
+                return (
+                  <motion.div
+                    key={step.num}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.35, delay: i * 0.08, ease: MOTION_EASE }}
+                  >
+                    <Card interactive className="p-6 h-full space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div
+                          className={`h-12 w-12 rounded-2xl border flex items-center justify-center ${step.color}`}
+                        >
+                          <Icon className="h-5 w-5" />
+                        </div>
+                        <span className="font-display text-2xl font-bold text-[var(--border-strong)] tabular-nums">
+                          {step.num}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                        {step.title}
+                      </h3>
+                      <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                        {step.text}
+                      </p>
+                    </Card>
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* Trust & Security */}
-        <section id="securite" className="border-t border-[#22262C] bg-[#111316]/40 py-20">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C9A96A]">
-                Sécurité & Conformité
-              </p>
-              <h2 className="mt-2 font-display text-3xl sm:text-4xl font-normal text-[#F5F5F4]">
-                Intégrité financière et traçabilité
-              </h2>
-              <p className="mt-4 text-sm sm:text-base text-[#8A8F98] leading-relaxed">
-                Chaque mouvement — dépôt, rémunération de tâche, commission de parrainage ou
-                demande de retrait — est exécuté dans une transaction base de données atomique et
-                horodatée.
-              </p>
-            </div>
-
-            <div className="space-y-4">
+        {/* Security & Final CTA Banner */}
+        <section id="securite" className="py-16 sm:py-24 scroll-mt-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {[
                 {
-                  icon: Shield,
-                  title: 'Transactions atomiques & verrouillage serveur',
-                  desc: 'Protection contre les doubles dépenses, validations concurrentes et rejeux de webhooks.',
-                },
-                {
-                  icon: Smartphone,
-                  title: 'Règlements vérifiés par bénéficiaire',
-                  desc: 'Vérification du nom complet du titulaire du compte Mobile Money avant exécution manuelle.',
+                  icon: ShieldCheck,
+                  title: 'Transactions sécurisées',
+                  desc: 'Chaque crédit, bonus et retrait s’exécute dans une transaction base de données atomique et traçable.',
                 },
                 {
                   icon: Lock,
-                  title: 'Transparence des seuils et délais',
-                  desc: 'Seuil minimum de 1 000 FCFA, plafond de 2 retraits par jour et historique consultable en continu.',
+                  title: 'Contrôle des bénéficiaires',
+                  desc: 'Vérification du nom complet du titulaire Mobile Money et suivi transparent des preuves de paiement.',
+                },
+                {
+                  icon: CheckCircle2,
+                  title: 'Support & transparence',
+                  desc: 'Règles de retrait lisibles (1 000 FCFA min., 2 demandes/jour) et équipe administrateur joignable.',
                 },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Card key={item.title} className="p-4 flex items-start gap-4">
-                    <div className="h-9 w-9 shrink-0 rounded-[8px] border border-[#22262C] bg-[#16191D] flex items-center justify-center text-[#C9A96A]">
-                      <Icon className="h-4 w-4" />
+                  <Card key={item.title} className="p-6 flex items-start gap-4">
+                    <div className="h-10 w-10 shrink-0 rounded-xl bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] flex items-center justify-center">
+                      <Icon className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-sans text-sm font-semibold text-[#F5F5F4]">
+                      <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                         {item.title}
                       </h3>
-                      <p className="mt-1 text-xs text-[#8A8F98] leading-relaxed">{item.desc}</p>
+                      <p className="mt-1 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                        {item.desc}
+                      </p>
                     </div>
                   </Card>
                 );
               })}
+            </div>
 
-              <div className="pt-2 flex items-center gap-2 text-xs text-[#8A8F98]">
-                <Check className="h-3.5 w-3.5 text-[#2FBF8F]" />
-                <span>Support client joignable directement par email et WhatsApp administrateur.</span>
+            <div className="wallet-hero-card p-8 sm:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+              <div className="max-w-xl">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                  Prêt à ouvrir votre espace NovaInvest ?
+                </h2>
+                <p className="mt-2 text-sm sm:text-base text-slate-200">
+                  Inscription en 30 secondes avec votre numéro Orange Money ou MTN MoMo.
+                </p>
               </div>
+              <Link to={isAuthenticated ? (isAdmin ? '/admin/dashboard' : '/dashboard') : '/register'}>
+                <Button variant="gold" size="lg" className="shrink-0">
+                  {isAuthenticated ? 'Ouvrir mon espace' : 'Créer mon compte'}
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
             </div>
           </div>
         </section>

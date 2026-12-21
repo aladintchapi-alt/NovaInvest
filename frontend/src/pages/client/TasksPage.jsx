@@ -1,5 +1,5 @@
 import { animate, AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, Clock, Info, Package, Timer } from 'lucide-react';
+import { Check, Clock, Coins, Info, Package, Timer } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link } from 'react-router-dom';
@@ -51,10 +51,10 @@ function CoinBurstLayer({ bursts, onCompleteBurst }) {
         {bursts.map((burst) => (
           <div key={burst.id}>
             <motion.div
-              initial={{ x: burst.startX, y: burst.startY - 12, opacity: 1 }}
-              animate={{ x: burst.startX, y: burst.startY - 64, opacity: 0 }}
-              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed -translate-x-1/2 font-sans text-sm font-semibold text-[#C9A96A] tabular-nums"
+              initial={{ x: burst.startX, y: burst.startY - 12, opacity: 1, scale: 0.9 }}
+              animate={{ x: burst.startX, y: burst.startY - 72, opacity: 0, scale: 1.1 }}
+              transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed -translate-x-1/2 rounded-full bg-amber-500 px-2.5 py-0.5 font-display text-xs font-bold text-white shadow-lg tabular-nums"
             >
               +{formatFCFA(burst.amount)}
             </motion.div>
@@ -71,7 +71,7 @@ function CoinBurstLayer({ bursts, onCompleteBurst }) {
                 animate={{
                   x: [burst.startX, burst.startX + coin.spreadX, burst.targetX],
                   y: [burst.startY, burst.startY + coin.spreadY, burst.targetY],
-                  scale: [0.6, 1, 0.45],
+                  scale: [0.65, 1.1, 0.45],
                   opacity: [1, 1, 0],
                 }}
                 transition={{
@@ -85,7 +85,7 @@ function CoinBurstLayer({ bursts, onCompleteBurst }) {
                     ? () => onCompleteBurst(burst.id)
                     : undefined
                 }
-                className="fixed -ml-2.5 -mt-2.5 h-5 w-5 rounded-full bg-[#C9A96A] border border-[#F5F5F4]/40 flex items-center justify-center text-[9px] font-semibold text-[#0A0B0D]"
+                className="fixed -ml-3 -mt-3 h-6 w-6 rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 border border-amber-100 shadow-md flex items-center justify-center text-[10px] font-bold text-amber-950"
               >
                 F
               </motion.div>
@@ -207,14 +207,14 @@ export default function TasksPage() {
     const targetX = targetRect ? targetRect.left + targetRect.width / 2 : window.innerWidth - 80;
     const targetY = targetRect ? targetRect.top + targetRect.height / 2 : 36;
 
-    const coins = Array.from({ length: 18 }, (_, i) => {
-      const angle = (Math.PI * 2 * i) / 18 + (Math.random() * 0.3 - 0.15);
-      const radius = 32 + Math.random() * 54;
+    const coins = Array.from({ length: 20 }, (_, i) => {
+      const angle = (Math.PI * 2 * i) / 20 + (Math.random() * 0.3 - 0.15);
+      const radius = 36 + Math.random() * 58;
       return {
         id: `${Date.now()}-${i}`,
         spreadX: Math.cos(angle) * radius,
-        spreadY: Math.sin(angle) * radius - 20,
-        delay: i * 0.016,
+        spreadY: Math.sin(angle) * radius - 22,
+        delay: i * 0.015,
       };
     });
 
@@ -304,33 +304,38 @@ export default function TasksPage() {
       />
 
       {/* Sticky Header */}
-      <div className="sticky top-[56px] lg:top-0 z-20 -mx-4 px-4 py-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 bg-[#0A0B0D]/95 border-b border-[#22262C]">
+      <div className="sticky top-[60px] lg:top-0 z-20 -mx-4 px-4 py-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-subtle)] shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <div className="flex items-center gap-3">
-              <h1 className="font-display text-2xl sm:text-3xl font-normal text-[#F5F5F4]">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
                 Centre de validations
               </h1>
               <Badge tone={readyCount > 0 ? 'gain' : 'neutral'}>
                 {readyCount} prête(s)
               </Badge>
             </div>
-            <p className="mt-1 text-xs text-[#8A8F98]">
-              6 validations par période de 24h • Intervalle de 4h entre deux validations
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              6 validations par période de 24h • Intervalle strict de 4h entre deux clics
             </p>
           </div>
 
           {/* Target Sticky Balance */}
           <div
             ref={balanceTargetRef}
-            className="self-start sm:self-auto rounded-[8px] border border-[#22262C] bg-[#111316] px-4 py-2.5"
+            className="self-start sm:self-auto rounded-2xl border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] px-4 py-2.5 flex items-center gap-3 shadow-sm"
           >
-            <p className="text-[10px] uppercase tracking-wider text-[#8A8F98]">
-              Solde disponible
-            </p>
-            <p className="mt-0.5 font-display text-lg text-[#C9A96A]">
-              <AnimatedCounter value={displayedBalance} />
-            </p>
+            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-sm">
+              <Coins className="h-4.5 w-4.5" />
+            </div>
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--brand-gold)]">
+                Solde disponible
+              </p>
+              <p className="font-display text-lg font-bold text-[var(--text-primary)]">
+                <AnimatedCounter value={displayedBalance} />
+              </p>
+            </div>
           </div>
         </div>
 
@@ -341,10 +346,10 @@ export default function TasksPage() {
               key={f.id}
               type="button"
               onClick={() => setFilter(f.id)}
-              className={`shrink-0 rounded-[8px] px-3.5 min-h-[36px] text-xs font-medium border transition-colors cursor-pointer ${
+              className={`shrink-0 rounded-full px-4 min-h-[38px] text-xs font-semibold border transition-all cursor-pointer ${
                 filter === f.id
-                  ? 'bg-[#C9A96A] text-[#0A0B0D] border-[#C9A96A]'
-                  : 'bg-[#111316] text-[#8A8F98] border-[#22262C] hover:text-[#F5F5F4]'
+                  ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)] shadow-sm'
+                  : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
               }`}
             >
               {f.label}
@@ -354,22 +359,23 @@ export default function TasksPage() {
       </div>
 
       {/* Rules Bar */}
-      <Card elevated className="p-4 flex items-start gap-3 text-xs text-[#8A8F98]">
-        <Info className="h-4 w-4 text-[#C9A96A] shrink-0 mt-0.5" />
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-start gap-3 text-xs sm:text-sm text-[var(--text-secondary)]">
+        <Info className="h-4 w-4 text-[var(--brand-secondary)] shrink-0 mt-0.5" />
         <p>
-          Chaque validation verse exactement un sixième du gain journalier, avec ajustement au
-          centime près lors de la sixième validation du cycle.
+          Chaque clic verse exactement un sixième du gain journalier de votre pack, avec un
+          ajustement au centime près lors de la 6e validation du cycle.
         </p>
-      </Card>
+      </div>
 
       {/* Tasks List */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <Skeleton className="h-72 w-full" />
-          <Skeleton className="h-72 w-full" />
+          <Skeleton className="h-76 w-full" />
+          <Skeleton className="h-76 w-full" />
         </div>
       ) : filteredPacks.length === 0 ? (
         <EmptyState
+          icon={<Package className="h-5 w-5" />}
           title={packs.length === 0 ? 'Aucun contrat actif' : 'Aucune tâche pour ce filtre'}
           description={
             packs.length === 0
@@ -391,112 +397,126 @@ export default function TasksPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredPacks.map((item) => {
             const isClickingThis = clickingId === item.subscriptionId;
+            const accent = item.pack.badgeColor || '#059669';
 
             return (
               <Card
                 key={item.subscriptionId}
-                className={`p-6 flex flex-col justify-between ${
-                  item.isReady ? 'border-[#C9A96A]/45' : ''
+                interactive
+                className={`overflow-hidden flex flex-col justify-between ${
+                  item.isReady ? 'border-[var(--brand-gold-border)]' : ''
                 }`}
               >
                 <div>
-                  <div className="flex items-start justify-between gap-3 border-b border-[#22262C] pb-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h2 className="font-display text-xl font-normal text-[#F5F5F4]">
-                          {item.pack.name}
-                        </h2>
-                        {item.duplicateBadge && (
-                          <Badge tone="accent">{item.duplicateBadge}</Badge>
-                        )}
+                  <div
+                    className="h-1.5 w-full"
+                    style={{ backgroundColor: item.isReady ? '#f59e0b' : accent }}
+                  />
+                  <div className="p-6">
+                    <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                            {item.pack.name}
+                          </h2>
+                          {item.duplicateBadge && (
+                            <Badge tone="blue">{item.duplicateBadge}</Badge>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+                          Jour {item.currentDay}/{item.pack.durationDays} •{' '}
+                          <span className="text-[var(--gain)] font-semibold">
+                            {formatFCFA(item.dailyReward)}/jour
+                          </span>
+                        </p>
                       </div>
-                      <p className="mt-1 text-xs text-[#8A8F98] tabular-nums">
-                        Jour {item.currentDay}/{item.pack.durationDays} •{' '}
-                        {formatFCFA(item.dailyReward)}/jour
-                      </p>
+
+                      {item.isCompleted ? (
+                        <Badge tone="gold">Terminé</Badge>
+                      ) : item.isReady ? (
+                        <Badge tone="gain">Prêt</Badge>
+                      ) : (
+                        <Badge tone="neutral" className="tabular-nums">
+                          <Clock className="h-3 w-3" />
+                          {formatCountdown(item.liveSecondsRemaining)}
+                        </Badge>
+                      )}
                     </div>
 
-                    {item.isCompleted ? (
-                      <Badge tone="accent">Terminé</Badge>
-                    ) : item.isReady ? (
-                      <Badge tone="gain">Prêt</Badge>
-                    ) : (
-                      <Badge tone="neutral" className="tabular-nums">
-                        <Clock className="h-3 w-3" />
-                        {formatCountdown(item.liveSecondsRemaining)}
-                      </Badge>
-                    )}
-                  </div>
+                    {/* 6 Daily Segments */}
+                    <div className="mt-5">
+                      <div className="flex items-center justify-between text-xs mb-2">
+                        <span className="font-medium text-[var(--text-secondary)]">
+                          Validations du jour
+                        </span>
+                        <span className="font-bold text-[var(--text-primary)] tabular-nums">
+                          {item.clicksToday} / {item.dailyClicksRequired}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-6 gap-2">
+                        {Array.from({ length: item.dailyClicksRequired }, (_, idx) => {
+                          const completed = idx < item.clicksToday;
+                          const isNextReady = item.isReady && idx === item.clicksToday;
+                          return (
+                            <div
+                              key={idx}
+                              className={`h-2.5 rounded-full transition-all duration-300 ${
+                                completed
+                                  ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                                  : isNextReady
+                                    ? 'bg-amber-400/50 border border-amber-500 animate-pulse'
+                                    : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)]'
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                  {/* 6 Daily Segments */}
-                  <div className="mt-5">
-                    <div className="flex items-center justify-between text-xs mb-2">
-                      <span className="text-[#8A8F98]">Validations du jour</span>
-                      <span className="font-medium text-[#F5F5F4] tabular-nums">
-                        {item.clicksToday} / {item.dailyClicksRequired}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-6 gap-1.5">
-                      {Array.from({ length: item.dailyClicksRequired }, (_, idx) => {
-                        const completed = idx < item.clicksToday;
-                        const isNextReady = item.isReady && idx === item.clicksToday;
-                        return (
-                          <div
-                            key={idx}
-                            className={`h-2 rounded-[3px] transition-colors ${
-                              completed
-                                ? 'bg-[#2FBF8F]'
-                                : isNextReady
-                                  ? 'bg-[#C9A96A]/45 border border-[#C9A96A]'
-                                  : 'bg-[#16191D] border border-[#22262C]'
-                            }`}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Global Progress */}
-                  <div className="mt-5">
-                    <div className="flex items-center justify-between text-xs text-[#8A8F98] tabular-nums mb-1.5">
-                      <span>
-                        Progression : {item.totalClicksCompleted}/{item.maxTotalClicks} clics
-                      </span>
-                      <span className="text-[#F5F5F4] font-medium">
-                        {formatFCFA(item.totalEarnedSoFar)} / {formatFCFA(item.totalExpectedReturn)}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#16191D]">
-                      <div
-                        className="h-full bg-[#C9A96A] transition-all duration-300"
-                        style={{ width: `${Math.min(100, item.progressPercent)}%` }}
-                      />
+                    {/* Global Progress */}
+                    <div className="mt-5">
+                      <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] tabular-nums mb-1.5">
+                        <span>
+                          Cycle : {item.totalClicksCompleted}/{item.maxTotalClicks} clics
+                        </span>
+                        <span className="text-[var(--text-primary)] font-bold">
+                          {formatFCFA(item.totalEarnedSoFar)} / {formatFCFA(item.totalExpectedReturn)}
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-blue-500 transition-all duration-300"
+                          style={{ width: `${Math.min(100, item.progressPercent)}%` }}
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Action */}
-                <div className="mt-6 pt-4 border-t border-[#22262C]">
+                <div className="px-6 pb-6 pt-4 border-t border-[var(--border-subtle)]">
                   {item.isCompleted ? (
-                    <div className="min-h-[44px] rounded-[8px] border border-[#22262C] bg-[#16191D] px-4 flex items-center justify-center gap-2 text-xs font-medium text-[#C9A96A]">
+                    <div className="min-h-[48px] rounded-xl border border-[var(--gain-border)] bg-[var(--gain-bg)] px-4 flex items-center justify-center gap-2 text-xs font-bold text-[var(--gain)]">
                       <Check className="h-4 w-4" />
                       Cycle de {item.pack.durationDays} jours achevé
                     </div>
                   ) : item.isReady ? (
                     <Button
                       size="lg"
+                      variant="gold"
                       loading={isClickingThis}
                       disabled={Boolean(clickingId)}
                       onClick={(e) => handleCollectClick(item, e)}
                       className="w-full"
                     >
+                      <Coins className="h-4 w-4" />
                       {isClickingThis
                         ? 'Validation...'
                         : `Collecter +${formatFCFA(item.nextClickReward)}`}
                     </Button>
                   ) : (
                     <Button size="lg" variant="secondary" disabled className="w-full tabular-nums">
-                      <Timer className="h-4 w-4 text-[#C9A96A]" />
+                      <Timer className="h-4 w-4 text-[var(--brand-gold)]" />
                       Disponible dans {formatCountdown(item.liveSecondsRemaining)}
                     </Button>
                   )}

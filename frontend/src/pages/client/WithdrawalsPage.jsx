@@ -1,4 +1,10 @@
-import { ExternalLink, ShieldCheck } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Clock,
+  ExternalLink,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios.js';
@@ -18,7 +24,7 @@ import {
 } from '../../utils/format.js';
 
 const WITHDRAWAL_STATUS_META = {
-  PENDING: { label: 'En attente', tone: 'accent' },
+  PENDING: { label: 'En attente', tone: 'gold' },
   APPROVED: { label: 'Payé', tone: 'gain' },
   REJECTED: { label: 'Rejeté', tone: 'loss' },
 };
@@ -161,86 +167,109 @@ export default function WithdrawalsPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="border-b border-[#22262C] pb-6">
-        <p className="text-xs uppercase tracking-[0.14em] text-[#C9A96A]">
-          Règlements Mobile Money
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-normal text-[#F5F5F4]">Retraits</h1>
-        <p className="mt-1.5 text-sm text-[#8A8F98]">
-          Débit immédiat à la demande. En cas de rejet administratif, le montant est recrédité.
+    <div className="space-y-6">
+      <div className="border-b border-[var(--border-subtle)] pb-6">
+        <Badge tone="blue">Règlements Mobile Money</Badge>
+        <h1 className="mt-2.5 font-display text-3xl font-bold text-[var(--text-primary)]">
+          Retraits
+        </h1>
+        <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+          Débit immédiat à la demande. En cas de rejet administratif, le montant est
+          automatiquement recrédité.
         </p>
       </div>
 
       {/* KPIs */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="p-5">
-          <p className="text-xs text-[#8A8F98]">Solde retirable</p>
-          <p className="mt-1.5 font-display text-2xl text-[#F5F5F4] tabular-nums">
-            {formatFCFA(availableBalance)}
-          </p>
+        <Card interactive className="p-5 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">Solde retirable</p>
+            <p className="mt-1.5 font-display text-2xl font-bold text-[var(--text-primary)] tabular-nums">
+              {formatFCFA(availableBalance)}
+            </p>
+          </div>
+          <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--gain-bg)] border border-[var(--gain-border)] text-[var(--gain)] flex items-center justify-center">
+            <Wallet className="h-5 w-5" />
+          </div>
         </Card>
 
-        <Card className="p-5">
-          <p className="text-xs text-[#8A8F98]">Seuil minimum</p>
-          <p className="mt-1.5 font-display text-2xl text-[#C9A96A] tabular-nums">
-            {formatFCFA(minWithdrawal)}
-          </p>
-          {Number(feePercent) > 0 && (
-            <p className="mt-1 text-[11px] text-[#8A8F98]">Frais : {feePercent} %</p>
-          )}
+        <Card interactive className="p-5 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">Seuil minimum</p>
+            <p className="mt-1.5 font-display text-2xl font-bold text-[var(--brand-gold)] tabular-nums">
+              {formatFCFA(minWithdrawal)}
+            </p>
+            {Number(feePercent) > 0 && (
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">Frais : {feePercent} %</p>
+            )}
+          </div>
+          <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--brand-gold-soft)] border border-[var(--brand-gold-border)] text-[var(--brand-gold)] flex items-center justify-center">
+            <ArrowUpRight className="h-5 w-5" />
+          </div>
         </Card>
 
-        <Card className="p-5">
-          <p className="text-xs text-[#8A8F98]">Quota journalier</p>
-          <p className="mt-1.5 font-display text-2xl text-[#2FBF8F] tabular-nums">
-            {usedToday} / {maxPerDay}
-          </p>
-          <p className="mt-1 text-[11px] text-[#5C616A]">
-            {remainingToday} demande(s) restante(s) aujourd’hui
-          </p>
+        <Card interactive className="p-5 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">Quota journalier</p>
+            <p className="mt-1.5 font-display text-2xl font-bold text-[var(--brand-secondary)] tabular-nums">
+              {usedToday} / {maxPerDay}
+            </p>
+            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+              {remainingToday} demande(s) restante(s) aujourd’hui
+            </p>
+          </div>
+          <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--brand-secondary-soft)] text-[var(--brand-secondary)] flex items-center justify-center">
+            <Clock className="h-5 w-5" />
+          </div>
         </Card>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Form */}
         <Card className="lg:col-span-2 p-6">
-          <h2 className="font-display text-xl font-normal text-[#F5F5F4] border-b border-[#22262C] pb-4">
+          <h2 className="font-display text-xl font-bold text-[var(--text-primary)] border-b border-[var(--border-subtle)] pb-4">
             Nouvelle demande
           </h2>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>
-              <span className="block text-xs font-medium text-[#8A8F98] mb-2">Opérateur</span>
+              <span className="block text-xs font-semibold text-[var(--text-primary)] mb-2">
+                Opérateur
+              </span>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setOperator('ORANGE_MONEY')}
-                  className={`min-h-[44px] rounded-[8px] border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`min-h-[48px] rounded-xl border-2 px-3 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                     operator === 'ORANGE_MONEY'
-                      ? 'border-[#C9A96A] bg-[#16191D] text-[#F5F5F4]'
-                      : 'border-[#22262C] bg-[#0A0B0D] text-[#8A8F98] hover:border-[#30353D]'
+                      ? 'border-[#F97316] bg-orange-500/10 text-[var(--text-primary)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#F97316]/50'
                   }`}
                 >
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#F97316]" />
                   Orange Money
                 </button>
                 <button
                   type="button"
                   onClick={() => setOperator('MTN_MOMO')}
-                  className={`min-h-[44px] rounded-[8px] border px-3 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`min-h-[48px] rounded-xl border-2 px-3 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                     operator === 'MTN_MOMO'
-                      ? 'border-[#C9A96A] bg-[#16191D] text-[#F5F5F4]'
-                      : 'border-[#22262C] bg-[#0A0B0D] text-[#8A8F98] hover:border-[#30353D]'
+                      ? 'border-[#EAB308] bg-yellow-500/10 text-[var(--text-primary)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#EAB308]/50'
                   }`}
                 >
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#EAB308]" />
                   MTN MoMo
                 </button>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="w-amount" className="text-xs font-medium text-[#8A8F98]">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="w-amount"
+                  className="text-xs font-semibold text-[var(--text-primary)]"
+                >
                   Montant (FCFA)
                 </label>
                 <div className="flex items-center gap-1.5">
@@ -253,7 +282,7 @@ export default function WithdrawalsPage() {
                       key={s.label}
                       type="button"
                       onClick={() => setQuickPercent(s.ratio)}
-                      className="rounded-[6px] border border-[#22262C] bg-[#16191D] px-2 py-0.5 text-[10px] font-medium text-[#C9A96A] hover:border-[#C9A96A]/50 cursor-pointer"
+                      className="rounded-md border border-[var(--gain-border)] bg-[var(--gain-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--gain)] hover:brightness-95 cursor-pointer"
                     >
                       {s.label}
                     </button>
@@ -291,15 +320,16 @@ export default function WithdrawalsPage() {
               placeholder="ex: Jean Paul Kamga"
             />
 
-            <div className="rounded-[8px] border border-[#22262C] bg-[#16191D] p-3 text-[11px] text-[#8A8F98] flex items-start gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#2FBF8F] shrink-0 mt-0.5" />
+            <div className="rounded-xl border border-[var(--gain-border)] bg-[var(--gain-bg)] p-3 text-xs text-[var(--text-primary)] flex items-start gap-2.5">
+              <ShieldCheck className="h-4 w-4 text-[var(--gain)] shrink-0 mt-0.5" />
               <span>
-                Vérifiez l’orthographe du nom enregistré sur le compte Mobile Money avant envoi.
+                Vérifiez l’orthographe exacte du nom enregistré sur votre compte Mobile Money.
               </span>
             </div>
 
             <Button
               type="submit"
+              size="lg"
               loading={submitting}
               disabled={remainingToday <= 0}
               className="w-full"
@@ -311,20 +341,23 @@ export default function WithdrawalsPage() {
 
         {/* History */}
         <Card className="lg:col-span-3 p-6">
-          <div className="flex items-center justify-between border-b border-[#22262C] pb-4 mb-5">
-            <h2 className="font-display text-xl font-normal text-[#F5F5F4]">Historique</h2>
-            <span className="text-xs text-[#8A8F98] tabular-nums">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4 mb-5">
+            <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
+              Historique
+            </h2>
+            <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
               {withdrawals.length} demande(s)
             </span>
           </div>
 
           {loading ? (
             <div className="space-y-3">
-              <Skeleton className="h-20 w-full" />
-              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-22 w-full" />
+              <Skeleton className="h-22 w-full" />
             </div>
           ) : withdrawals.length === 0 ? (
             <EmptyState
+              icon={<Wallet className="h-5 w-5" />}
               title="Aucune demande de retrait"
               description="Vos demandes apparaîtront ici avec leur statut de traitement."
             />
@@ -336,43 +369,48 @@ export default function WithdrawalsPage() {
                 return (
                   <div
                     key={w.id}
-                    className="rounded-[10px] border border-[#22262C] bg-[#16191D] p-4 space-y-2"
+                    className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-4 space-y-2.5"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="font-display text-lg text-[#F5F5F4] tabular-nums">
+                        <p className="font-display text-xl font-bold text-[var(--text-primary)] tabular-nums">
                           {formatFCFA(w.amount)}
                         </p>
-                        <p className="text-xs text-[#8A8F98]">
+                        <p className="text-xs text-[var(--text-secondary)]">
+                          <span
+                            className={`inline-block h-2 w-2 rounded-full mr-1.5 ${
+                              w.operator === 'ORANGE_MONEY' ? 'bg-[#F97316]' : 'bg-[#EAB308]'
+                            }`}
+                          />
                           {w.operator === 'ORANGE_MONEY' ? 'Orange Money' : 'MTN MoMo'} •{' '}
-                          <span className="tabular-nums">{w.recipientPhone}</span> (
+                          <span className="tabular-nums font-medium">{w.recipientPhone}</span> (
                           {w.recipientAccountName})
                         </p>
                       </div>
                       <Badge tone={meta.tone}>{meta.label}</Badge>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5C616A]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
                       <span>{formatDateTime(w.createdAt)}</span>
                       <span>WhatsApp : {w.whatsappNotified ? 'Notifié' : 'En attente'}</span>
                     </div>
 
                     {w.status === 'REJECTED' && w.adminNote && (
-                      <div className="rounded-[8px] border border-[#D9534F]/30 bg-[#D9534F]/10 px-3 py-2 text-xs text-[#F5F5F4]">
-                        <strong className="text-[#D9534F]">Motif :</strong> {w.adminNote} (solde
+                      <div className="rounded-xl border border-[var(--loss-border)] bg-[var(--loss-bg)] px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
+                        <strong className="text-[var(--loss)]">Motif :</strong> {w.adminNote} (solde
                         recrédité)
                       </div>
                     )}
 
                     {w.status === 'APPROVED' && (w.adminNote || w.proofImageUrl) && (
-                      <div className="rounded-[8px] border border-[#2FBF8F]/30 bg-[#2FBF8F]/10 px-3 py-2 text-xs text-[#F5F5F4] flex flex-wrap items-center justify-between gap-2">
+                      <div className="rounded-xl border border-[var(--gain-border)] bg-[var(--gain-bg)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] flex flex-wrap items-center justify-between gap-2">
                         <span>{w.adminNote || 'Paiement exécuté'}</span>
                         {w.proofImageUrl && (
                           <a
                             href={w.proofImageUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-medium text-[#C9A96A] hover:underline"
+                            className="inline-flex items-center gap-1 font-bold text-[var(--brand-primary)] hover:underline"
                           >
                             Preuve de paiement
                             <ExternalLink className="h-3 w-3" />

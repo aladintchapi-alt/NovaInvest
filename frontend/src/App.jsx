@@ -8,6 +8,7 @@ import {
 } from './components/guards/RouteGuards.jsx';
 import { Skeleton } from './components/ui/Feedback.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
 import AdminLayout from './layouts/AdminLayout.jsx';
 import ClientLayout from './layouts/ClientLayout.jsx';
 import DashboardPage from './pages/client/DashboardPage.jsx';
@@ -40,116 +41,120 @@ function AdminLoader() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            style: {
-              background: '#111316',
-              color: '#F5F5F4',
-              border: '1px solid #22262C',
-              borderRadius: '8px',
-              fontSize: '13px',
-            },
-          }}
-        />
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              style: {
+                background: 'var(--bg-surface)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-subtle)',
+                boxShadow: 'var(--shadow-card)',
+                borderRadius: '14px',
+                fontSize: '13px',
+                fontWeight: 500,
+              },
+            }}
+          />
 
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/legal/terms" element={<LegalPage docKey="terms" />} />
-          <Route path="/legal/privacy" element={<LegalPage docKey="privacy" />} />
-          <Route path="/legal/risk" element={<LegalPage docKey="risk" />} />
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/legal/terms" element={<LegalPage docKey="terms" />} />
+            <Route path="/legal/privacy" element={<LegalPage docKey="privacy" />} />
+            <Route path="/legal/risk" element={<LegalPage docKey="risk" />} />
 
-          <Route element={<GuestRoute />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-          </Route>
-
-          <Route element={<ProtectedRoute />}>
-            <Route element={<ClientLayout />}>
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/packs" element={<PacksPage />} />
-              <Route path="/tasks" element={<TasksPage />} />
-              <Route path="/referrals" element={<ReferralsPage />} />
-              <Route path="/withdrawals" element={<WithdrawalsPage />} />
+            <Route element={<GuestRoute />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
             </Route>
-          </Route>
 
-          <Route element={<AdminRoute />}>
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<Navigate to="/admin/dashboard" replace />} />
-              <Route
-                path="dashboard"
-                element={
-                  <Suspense fallback={<AdminLoader />}>
-                    <AdminDashboardPage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="subscriptions"
-                element={
-                  <Suspense fallback={<AdminLoader />}>
-                    <AdminSubscriptionsPage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="packs"
-                element={
-                  <Suspense fallback={<AdminLoader />}>
-                    <AdminPacksPage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="withdrawals"
-                element={
-                  <Suspense fallback={<AdminLoader />}>
-                    <AdminWithdrawalsPage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="users"
-                element={
-                  <Suspense fallback={<AdminLoader />}>
-                    <AdminUsersPage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="referrals"
-                element={
-                  <Suspense fallback={<AdminLoader />}>
-                    <AdminReferralsPage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="transactions"
-                element={
-                  <Suspense fallback={<AdminLoader />}>
-                    <AdminTransactionsPage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="settings"
-                element={
-                  <Suspense fallback={<AdminLoader />}>
-                    <AdminSettingsPage />
-                  </Suspense>
-                }
-              />
-              <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<ClientLayout />}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/packs" element={<PacksPage />} />
+                <Route path="/tasks" element={<TasksPage />} />
+                <Route path="/referrals" element={<ReferralsPage />} />
+                <Route path="/withdrawals" element={<WithdrawalsPage />} />
+              </Route>
             </Route>
-          </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            <Route element={<AdminRoute />}>
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route
+                  path="dashboard"
+                  element={
+                    <Suspense fallback={<AdminLoader />}>
+                      <AdminDashboardPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="subscriptions"
+                  element={
+                    <Suspense fallback={<AdminLoader />}>
+                      <AdminSubscriptionsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="packs"
+                  element={
+                    <Suspense fallback={<AdminLoader />}>
+                      <AdminPacksPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="withdrawals"
+                  element={
+                    <Suspense fallback={<AdminLoader />}>
+                      <AdminWithdrawalsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="users"
+                  element={
+                    <Suspense fallback={<AdminLoader />}>
+                      <AdminUsersPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="referrals"
+                  element={
+                    <Suspense fallback={<AdminLoader />}>
+                      <AdminReferralsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="transactions"
+                  element={
+                    <Suspense fallback={<AdminLoader />}>
+                      <AdminTransactionsPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="settings"
+                  element={
+                    <Suspense fallback={<AdminLoader />}>
+                      <AdminSettingsPage />
+                    </Suspense>
+                  }
+                />
+                <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
+              </Route>
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
