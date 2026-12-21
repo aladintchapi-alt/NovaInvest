@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
@@ -22,12 +23,12 @@ import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useLanguage } from '../hooks/useLanguage.js';
 import { useSiteSettings } from '../hooks/useSiteSettings.js';
-import { getApiErrorMessage } from '../utils/format.js';
+import { getApiErrorCode, getApiErrorMessage } from '../utils/format.js';
 
 export default function LoginPage() {
   const { login, enterDemoMode } = useAuth();
   const { settings } = useSiteSettings();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const siteName = settings?.siteName || 'NovaInvest';
   const navigate = useNavigate();
   const location = useLocation();
@@ -39,6 +40,7 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [apiOffline, setApiOffline] = useState(false);
   const [checkingHealth, setCheckingHealth] = useState(false);
+  const [loginErr, setLoginErr] = useState(null);
 
   const checkHealth = useCallback(async () => {
     setCheckingHealth(true);
@@ -73,15 +75,28 @@ export default function LoginPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!identifier.trim() || !password) {
-      toast.error(t('login.toastMissing'));
+    const trimmedId = identifier.trim();
+    if (!trimmedId || !password) {
+      setLoginErr({
+        type: 'local',
+        identifier: !trimmedId,
+        password: !password,
+      });
+      toast.error(
+        !trimmedId && !password
+          ? t('login.toastMissing')
+          : !trimmedId
+            ? t('errors.field.identifierRequired')
+            : t('errors.field.passwordRequired'),
+      );
       return;
     }
 
+    setLoginErr(null);
     setSubmitting(true);
     try {
       const loggedUser = await login({
-        identifier: identifier.trim(),
+        identifier: trimmedId,
         password,
       });
       setApiOffline(false);
@@ -98,14 +113,46 @@ export default function LoginPage() {
     } catch (err) {
       if (!err?.response) {
         setApiOffline(true);
-        toast.error(t('login.toastOffline'));
+        setLoginErr({ type: 'api', err, field: 'form' });
+        toast.error(getApiErrorMessage(err, t('login.toastOffline'), lang));
       } else {
-        toast.error(getApiErrorMessage(err, t('login.toastInvalid')));
+        const code = getApiErrorCode(err);
+        let field = 'form';
+        if (
+          code === 'LOGIN_USERNAME_NOT_FOUND' ||
+          code === 'LOGIN_PHONE_NOT_FOUND' ||
+          code === 'LOGIN_PHONE_INVALID_OR_NOT_FOUND'
+        ) {
+          field = 'identifier';
+        } else if (code === 'LOGIN_WRONG_PASSWORD') {
+          field = 'password';
+        }
+        setLoginErr({ type: 'api', err, field });
+        toast.error(getApiErrorMessage(err, t('login.toastInvalid'), lang));
       }
     } finally {
       setSubmitting(false);
     }
   }
+
+  const identifierError =
+    loginErr?.type === 'local' && loginErr.identifier
+      ? t('errors.field.identifierRequired')
+      : loginErr?.type === 'api' && loginErr.field === 'identifier'
+        ? getApiErrorMessage(loginErr.err, t('login.toastInvalid'), lang)
+        : '';
+
+  const passwordError =
+    loginErr?.type === 'local' && loginErr.password
+      ? t('errors.field.passwordRequired')
+      : loginErr?.type === 'api' && loginErr.field === 'password'
+        ? getApiErrorMessage(loginErr.err, t('login.toastInvalid'), lang)
+        : '';
+
+  const formError =
+    loginErr?.type === 'api' && loginErr.field === 'form'
+      ? getApiErrorMessage(loginErr.err, t('login.toastInvalid'), lang)
+      : '';
 
   function handleDemoPreview(role) {
     enterDemoMode(role);
@@ -244,14 +291,34 @@ export default function LoginPage() {
               </div>
 
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                {formError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[var(--loss-border)] bg-[var(--loss-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--loss)] flex items-start gap-2"
+                  >
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <span>{formError}</span>
+                  </div>
+                )}
+
                 <Input
                   id="login-identifier"
                   label={t('login.identifierLabel')}
                   type="text"
                   value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
+                  onChange={(e) => {
+                    setIdentifier(e.target.value);
+                    setLoginErr((prev) => {
+                      if (!prev) return null;
+                      if (prev.type === 'local') {
+                        return prev.password ? { ...prev, identifier: false } : null;
+                      }
+                      return prev.field === 'identifier' || prev.field === 'form' ? null : prev;
+                    });
+                  }}
                   placeholder={t('login.identifierPlaceholder')}
                   autoComplete="username"
+                  error={identifierError}
                 />
 
                 <Input
@@ -259,9 +326,19 @@ export default function LoginPage() {
                   label={t('login.passwordLabel')}
                   type={showPassword ? 'text' : 'password'}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setLoginErr((prev) => {
+                      if (!prev) return null;
+                      if (prev.type === 'local') {
+                        return prev.identifier ? { ...prev, password: false } : null;
+                      }
+                      return prev.field === 'password' || prev.field === 'form' ? null : prev;
+                    });
+                  }}
                   placeholder={t('login.passwordPlaceholder')}
                   autoComplete="current-password"
+                  error={passwordError}
                   rightSlot={
                     <button
                       type="button"

@@ -126,12 +126,16 @@ export async function requestWithdrawal(req, res) {
         `Minimum withdrawal amount is ${minWithdrawal.toString()} FCFA.`,
         400,
         'BELOW_MIN_WITHDRAWAL',
+        { minWithdrawal: minWithdrawal.toString() },
       );
     }
 
     const currentBalance = toDecimal(lockedUser.balance);
     if (currentBalance.lt(amount)) {
-      throw new AppError('Insufficient balance for this withdrawal.', 400, 'INSUFFICIENT_BALANCE');
+      throw new AppError('Insufficient balance for this withdrawal.', 400, 'INSUFFICIENT_BALANCE', {
+        availableBalance: currentBalance.toString(),
+        requestedAmount: amount.toString(),
+      });
     }
 
     const todayWithdrawals = await tx.withdrawalRequest.count({
@@ -147,6 +151,7 @@ export async function requestWithdrawal(req, res) {
         `Daily withdrawal limit reached (${maxWithdrawalsPerDay} per day).`,
         429,
         'DAILY_WITHDRAWAL_LIMIT',
+        { maxWithdrawalsPerDay },
       );
     }
 

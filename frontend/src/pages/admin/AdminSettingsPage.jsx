@@ -10,6 +10,7 @@ import {
   Send,
   ShieldAlert,
   Trash2,
+  TrendingUp,
   Wallet,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -23,6 +24,7 @@ import { Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
 import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import {
+  formatFCFA,
   getApiErrorMessage,
   isValidCameroonPhone,
   normalizeCameroonPhone,
@@ -41,6 +43,8 @@ export default function AdminSettingsPage() {
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [customStyleClient, setCustomStyleClient] = useState(false);
   const [customStyleAdmin, setCustomStyleAdmin] = useState(false);
+  const [defaultSimulatorPackSlug, setDefaultSimulatorPackSlug] = useState('nova-starter');
+  const [availablePacks, setAvailablePacks] = useState([]);
   const [minWithdrawal, setMinWithdrawal] = useState('1000');
   const [maxWithdrawalsPerDay, setMaxWithdrawalsPerDay] = useState('2');
   const [withdrawalFeePercent, setWithdrawalFeePercent] = useState('0');
@@ -58,17 +62,20 @@ export default function AdminSettingsPage() {
   useEffect(() => {
     let active = true;
 
-    api
-      .get('/admin/settings')
-      .then(({ data }) => {
+    Promise.all([
+      api.get('/admin/settings'),
+      api.get('/admin/packs').catch(() => null),
+    ])
+      .then(([settingsRes, packsRes]) => {
         if (!active) return;
-        const s = data.data.settings;
-        setIntegrations(data.data.integrations || null);
+        const s = settingsRes.data.data.settings;
+        setIntegrations(settingsRes.data.data.integrations || null);
         setSiteName(s.siteName || 'NovaInvest');
         setAnnouncementBanner(s.announcementBanner || '');
         setMaintenanceMode(Boolean(s.maintenanceMode));
         setCustomStyleClient(Boolean(s.customStyleClient));
         setCustomStyleAdmin(Boolean(s.customStyleAdmin));
+        setDefaultSimulatorPackSlug(s.defaultSimulatorPackSlug || 'nova-starter');
         setMinWithdrawal(String(s.minWithdrawal ?? '1000'));
         setMaxWithdrawalsPerDay(String(s.maxWithdrawalsPerDay ?? '2'));
         setWithdrawalFeePercent(String(s.withdrawalFeePercent ?? '0'));
@@ -78,6 +85,15 @@ export default function AdminSettingsPage() {
         setRemoveLogo(false);
         if (Array.isArray(s.whatsappAdminNumbers) && s.whatsappAdminNumbers.length > 0) {
           setWhatsappNumbers(s.whatsappAdminNumbers);
+        }
+
+        const fetchedPacks = packsRes?.data?.data?.packs;
+        if (Array.isArray(fetchedPacks) && fetchedPacks.length > 0) {
+          const activePacks = fetchedPacks.filter((p) => p.isActive);
+          const list = (activePacks.length > 0 ? activePacks : fetchedPacks).sort(
+            (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0),
+          );
+          setAvailablePacks(list);
         }
       })
       .catch((err) => {
@@ -149,6 +165,7 @@ export default function AdminSettingsPage() {
       fd.append('maintenanceMode', String(maintenanceMode));
       fd.append('customStyleClient', String(customStyleClient));
       fd.append('customStyleAdmin', String(customStyleAdmin));
+      fd.append('defaultSimulatorPackSlug', defaultSimulatorPackSlug);
       fd.append('minWithdrawal', minWithdrawal);
       fd.append('maxWithdrawalsPerDay', maxWithdrawalsPerDay);
       fd.append('withdrawalFeePercent', withdrawalFeePercent);
@@ -170,6 +187,7 @@ export default function AdminSettingsPage() {
       setMaintenanceMode(Boolean(saved.maintenanceMode));
       setCustomStyleClient(Boolean(saved.customStyleClient));
       setCustomStyleAdmin(Boolean(saved.customStyleAdmin));
+      setDefaultSimulatorPackSlug(saved.defaultSimulatorPackSlug || 'nova-starter');
       setMinWithdrawal(String(saved.minWithdrawal ?? '1000'));
       setMaxWithdrawalsPerDay(String(saved.maxWithdrawalsPerDay ?? '2'));
       setWithdrawalFeePercent(String(saved.withdrawalFeePercent ?? '0'));
@@ -479,6 +497,82 @@ export default function AdminSettingsPage() {
             />
           </label>
         </div>
+
+        {/* Default Simulator Pack on Landing Page */}
+        <div className="pt-5 border-t border-[var(--border-subtle)] space-y-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
+                <span className="h-7 w-7 rounded-lg bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] flex items-center justify-center">
+                  <TrendingUp className="h-4 w-4" />
+                </span>
+                Simulateur de la page d’accueil — Pack par défaut
+              </h3>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Sélectionnez le pack présélectionné par défaut dans le simulateur sur la page
+                d’accueil publique.
+              </p>
+            </div>
+
+            {availablePacks.length > 0 && (
+              <div className="sm:w-60">
+                <label htmlFor="st-sim-pack" className="sr-only">
+                  Pack par défaut du simulateur
+                </label>
+                <select
+                  id="st-sim-pack"
+                  value={defaultSimulatorPackSlug}
+                  onChange={(e) => setDefaultSimulatorPackSlug(e.target.value)}
+                  className="w-full min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none cursor-pointer"
+                >
+                  {availablePacks.map((pack) => (
+                    <option key={pack.id || pack.slug} value={pack.slug}>
+                      {pack.name} — {formatFCFA(pack.price)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {availablePacks.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              {availablePacks.map((pack) => {
+                const selected = defaultSimulatorPackSlug === pack.slug;
+                return (
+                  <button
+                    key={pack.id || pack.slug}
+                    type="button"
+                    onClick={() => setDefaultSimulatorPackSlug(pack.slug)}
+                    className={`relative rounded-xl border-2 p-3 text-left transition-all cursor-pointer ${
+                      selected
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary-soft)] shadow-xs'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    {selected && (
+                      <span className="absolute right-2 top-2 h-4 w-4 rounded-full bg-[var(--brand-primary)] text-white flex items-center justify-center">
+                        <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                      </span>
+                    )}
+                    <div className="flex items-center gap-1.5 pr-4">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: pack.badgeColor || '#10B981' }}
+                      />
+                      <p className="text-xs font-bold text-[var(--text-primary)] truncate">
+                        {pack.name.replace('Nova ', '')}
+                      </p>
+                    </div>
+                    <p className="mt-1 text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums">
+                      {formatFCFA(pack.price)}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </Card>
 
       {/* Withdrawal Rules & Aggregator */}
@@ -661,6 +755,12 @@ export default function AdminSettingsPage() {
                   : customStyleAdmin
                     ? 'Admin uniquement'
                     : 'Standard',
+          },
+          {
+            label: 'Pack simulateur par défaut',
+            value:
+              availablePacks.find((p) => p.slug === defaultSimulatorPackSlug)?.name ||
+              defaultSimulatorPackSlug,
           },
           { label: 'Agrégateur', value: paymentAggregator },
           { label: 'Retrait minimum', value: `${minWithdrawal} FCFA` },

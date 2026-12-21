@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -23,6 +24,8 @@ import { useLanguage } from '../hooks/useLanguage.js';
 import { useSiteSettings } from '../hooks/useSiteSettings.js';
 import {
   formatFCFA,
+  getApiErrorCode,
+  getApiErrorField,
   getApiErrorMessage,
   isValidCameroonPhone,
   isValidUsername,
@@ -33,7 +36,7 @@ import {
 export default function RegisterPage() {
   const { register } = useAuth();
   const { settings } = useSiteSettings();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -46,6 +49,7 @@ export default function RegisterPage() {
   const [referralCode, setReferralCode] = useState(refFromUrl);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [regErr, setRegErr] = useState(null);
 
   const phoneEntered = phone.trim().length > 0;
   const phoneValid = isValidCameroonPhone(phone);
@@ -53,30 +57,45 @@ export default function RegisterPage() {
   const usernameInvalidChars =
     normalizedUsername.length >= 3 && !isValidUsername(normalizedUsername);
 
+  function clearFieldError(field) {
+    setRegErr((prev) => {
+      if (!prev) return null;
+      if (prev.type === 'local' && prev.field === field) return null;
+      if (prev.type === 'api' && (prev.field === field || prev.field === 'form')) return null;
+      return prev;
+    });
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
 
     if (normalizedUsername.length < 3) {
-      toast.error(t('register.toastUsername'));
+      setRegErr({ type: 'local', field: 'username', key: 'errors.field.usernameMin' });
+      toast.error(t('errors.field.usernameMin'));
       return;
     }
     if (!isValidUsername(normalizedUsername)) {
-      toast.error(t('register.toastUsernameChars'));
+      setRegErr({ type: 'local', field: 'username', key: 'errors.field.usernameChars' });
+      toast.error(t('errors.field.usernameChars'));
       return;
     }
     if (!phoneValid) {
-      toast.error(t('register.toastPhone'));
+      setRegErr({ type: 'local', field: 'phone', key: 'errors.field.phoneInvalid' });
+      toast.error(t('errors.field.phoneInvalid'));
       return;
     }
     if (password.length < 4) {
-      toast.error(t('register.toastPassword'));
+      setRegErr({ type: 'local', field: 'password', key: 'errors.field.passwordMin' });
+      toast.error(t('errors.field.passwordMin'));
       return;
     }
     if (password !== confirmPassword) {
-      toast.error(t('register.toastMismatch'));
+      setRegErr({ type: 'local', field: 'confirmPassword', key: 'errors.field.passwordMismatch' });
+      toast.error(t('errors.field.passwordMismatch'));
       return;
     }
 
+    setRegErr(null);
     setSubmitting(true);
     try {
       const createdUser = await register({
@@ -88,11 +107,42 @@ export default function RegisterPage() {
       toast.success(t('register.toastSuccess', { username: createdUser.username }));
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('register.toastError')));
+      const code = getApiErrorCode(err);
+      const rawField = getApiErrorField(err);
+      let field = 'form';
+      if (code === 'USERNAME_ALREADY_EXISTS' || rawField === 'username') field = 'username';
+      else if (code === 'PHONE_ALREADY_EXISTS' || code === 'INVALID_PHONE' || rawField === 'phone')
+        field = 'phone';
+      else if (code === 'INVALID_REFERRAL_CODE' || rawField === 'referralCode')
+        field = 'referralCode';
+      else if (rawField === 'password') field = 'password';
+
+      setRegErr({ type: 'api', field, err });
+      toast.error(getApiErrorMessage(err, t('register.toastError'), lang));
     } finally {
       setSubmitting(false);
     }
   }
+
+  function resolveFieldError(field) {
+    if (regErr?.type === 'local' && regErr.field === field) return t(regErr.key);
+    if (regErr?.type === 'api' && regErr.field === field) {
+      return getApiErrorMessage(regErr.err, t('register.toastError'), lang);
+    }
+    return '';
+  }
+
+  const usernameError =
+    resolveFieldError('username') || (usernameInvalidChars ? t('errors.field.usernameChars') : '');
+  const phoneError =
+    resolveFieldError('phone') || (phoneEntered && !phoneValid ? t('errors.field.phoneInvalid') : '');
+  const passwordError = resolveFieldError('password');
+  const confirmPasswordError = resolveFieldError('confirmPassword');
+  const referralCodeError = resolveFieldError('referralCode');
+  const formError =
+    regErr?.type === 'api' && regErr.field === 'form'
+      ? getApiErrorMessage(regErr.err, t('register.toastError'), lang)
+      : '';
 
   const minWithdrawalLabel = formatFCFA(settings?.minWithdrawal ?? 1000);
   const maxPerDay = settings?.maxWithdrawalsPerDay ?? 2;
@@ -241,16 +291,29 @@ export default function RegisterPage() {
               )}
 
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                {formError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[var(--loss-border)] bg-[var(--loss-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--loss)] flex items-start gap-2"
+                  >
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <span>{formError}</span>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <Input
                     id="reg-username"
                     label={t('register.usernameLabel')}
                     type="text"
                     value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      clearFieldError('username');
+                    }}
                     placeholder={t('register.usernamePlaceholder')}
                     autoComplete="username"
-                    error={usernameInvalidChars ? t('register.usernameError') : ''}
+                    error={usernameError}
                   />
 
                   <Input
@@ -265,11 +328,14 @@ export default function RegisterPage() {
                     }
                     type="tel"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      clearFieldError('phone');
+                    }}
                     placeholder="677 11 22 33"
                     autoComplete="tel"
                     className="tabular-nums"
-                    error={phoneEntered && !phoneValid ? t('register.phoneError') : ''}
+                    error={phoneError}
                   />
                 </div>
 
@@ -279,9 +345,13 @@ export default function RegisterPage() {
                     label={t('register.passwordLabel')}
                     type={showPassword ? 'text' : 'password'}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      clearFieldError('password');
+                    }}
                     placeholder={t('register.passwordPlaceholder')}
                     autoComplete="new-password"
+                    error={passwordError}
                     rightSlot={
                       <button
                         type="button"
@@ -299,9 +369,13 @@ export default function RegisterPage() {
                     label={t('register.confirmLabel')}
                     type={showPassword ? 'text' : 'password'}
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      clearFieldError('confirmPassword');
+                    }}
                     placeholder={t('register.confirmPlaceholder')}
                     autoComplete="new-password"
+                    error={confirmPasswordError}
                   />
                 </div>
 
@@ -310,9 +384,13 @@ export default function RegisterPage() {
                   label={t('register.refLabel')}
                   type="text"
                   value={referralCode}
-                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                  onChange={(e) => {
+                    setReferralCode(e.target.value.toUpperCase());
+                    clearFieldError('referralCode');
+                  }}
                   placeholder={t('register.refPlaceholder')}
                   className="font-mono uppercase placeholder:font-sans placeholder:normal-case"
+                  error={referralCodeError}
                 />
 
                 <Button type="submit" loading={submitting} size="lg" className="w-full mt-2">

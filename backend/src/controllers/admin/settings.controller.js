@@ -46,6 +46,10 @@ const settingsUpdateSchema = z.object({
   maintenanceMode: z.preprocess(parseBooleanInput, z.boolean()).optional(),
   customStyleClient: z.preprocess(parseBooleanInput, z.boolean()).optional(),
   customStyleAdmin: z.preprocess(parseBooleanInput, z.boolean()).optional(),
+  defaultSimulatorPackSlug: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
+    z.string().trim().max(100).optional().nullable(),
+  ),
   minWithdrawal: z.coerce.number().min(0).optional(),
   maxWithdrawalsPerDay: z.coerce.number().int().min(1).max(50).optional(),
   withdrawalFeePercent: z.coerce.number().min(0).max(100).optional(),
@@ -58,6 +62,7 @@ const settingsUpdateSchema = z.object({
 function serializeSettings(settings) {
   return {
     ...settings,
+    defaultSimulatorPackSlug: settings.defaultSimulatorPackSlug || 'nova-starter',
     minWithdrawal: settings.minWithdrawal.toString(),
     withdrawalFeePercent: settings.withdrawalFeePercent.toString(),
   };
@@ -119,6 +124,16 @@ export async function updateAdminSettings(req, res) {
     logoUrl = uploaded.secure_url;
   }
 
+  if (parsed.defaultSimulatorPackSlug) {
+    const packExists = await prisma.pack.findUnique({
+      where: { slug: parsed.defaultSimulatorPackSlug },
+      select: { slug: true },
+    });
+    if (!packExists) {
+      throw new AppError('Pack simulateur introuvable.', 404, 'PACK_NOT_FOUND');
+    }
+  }
+
   const updated = await prisma.siteSetting.update({
     where: { id: 1 },
     data: {
@@ -133,6 +148,9 @@ export async function updateAdminSettings(req, res) {
       }),
       ...(parsed.customStyleAdmin !== undefined && {
         customStyleAdmin: parsed.customStyleAdmin,
+      }),
+      ...(parsed.defaultSimulatorPackSlug !== undefined && {
+        defaultSimulatorPackSlug: parsed.defaultSimulatorPackSlug || 'nova-starter',
       }),
       ...(parsed.minWithdrawal !== undefined && {
         minWithdrawal: toDecimal(parsed.minWithdrawal),

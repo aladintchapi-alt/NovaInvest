@@ -7,6 +7,7 @@ export const DEFAULT_SITE_SETTINGS = {
   maintenanceMode: false,
   customStyleClient: false,
   customStyleAdmin: false,
+  defaultSimulatorPackSlug: 'nova-starter',
   minWithdrawal: '1000',
   maxWithdrawalsPerDay: 2,
   withdrawalFeePercent: '0',

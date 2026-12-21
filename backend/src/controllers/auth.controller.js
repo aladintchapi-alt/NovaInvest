@@ -136,12 +136,19 @@ export async function register(req, res) {
     });
 
     if (existingUser) {
-      const conflictField =
-        existingUser.phone === normalizedPhone ? 'phone' : 'username';
+      if (existingUser.phone === normalizedPhone) {
+        throw new AppError(
+          'Ce numéro de téléphone est déjà associé à un compte.',
+          409,
+          'PHONE_ALREADY_EXISTS',
+          { field: 'phone' },
+        );
+      }
       throw new AppError(
-        `An account with this ${conflictField} already exists.`,
+        "Ce nom d'utilisateur est déjà utilisé.",
         409,
-        'USER_ALREADY_EXISTS',
+        'USERNAME_ALREADY_EXISTS',
+        { field: 'username' },
       );
     }
 
@@ -153,7 +160,9 @@ export async function register(req, res) {
       });
 
       if (!referrer || referrer.isBlocked) {
-        throw new AppError('Invalid referral code.', 400, 'INVALID_REFERRAL_CODE');
+        throw new AppError('Invalid referral code.', 400, 'INVALID_REFERRAL_CODE', {
+          field: 'referralCode',
+        });
       }
       referredById = referrer.id;
     }
@@ -212,17 +221,44 @@ export async function login(req, res) {
     where: { OR: orFilters },
   });
 
+  const looksLikePhone = /^\+?[\d\s\-()]{6,}$/.test(rawIdentifier);
+
   if (!user) {
-    throw new AppError('Invalid credentials.', 401, 'INVALID_CREDENTIALS');
+    if (phoneCandidate !== null) {
+      throw new AppError(
+        'Aucun compte trouvé avec ce numéro de téléphone.',
+        401,
+        'LOGIN_PHONE_NOT_FOUND',
+        { field: 'identifier' },
+      );
+    }
+    if (looksLikePhone) {
+      throw new AppError(
+        'Ce numéro de téléphone semble incomplet ou introuvable.',
+        401,
+        'LOGIN_PHONE_INVALID_OR_NOT_FOUND',
+        { field: 'identifier' },
+      );
+    }
+    throw new AppError(
+      "Ce nom d'utilisateur est introuvable.",
+      401,
+      'LOGIN_USERNAME_NOT_FOUND',
+      { field: 'identifier' },
+    );
   }
 
   if (user.isBlocked) {
-    throw new AppError('Your account has been suspended.', 403, 'ACCOUNT_BLOCKED');
+    throw new AppError('Votre compte est temporairement suspendu.', 403, 'ACCOUNT_BLOCKED', {
+      field: 'identifier',
+    });
   }
 
   const passwordMatches = await bcrypt.compare(parsed.password, user.passwordHash);
   if (!passwordMatches) {
-    throw new AppError('Invalid credentials.', 401, 'INVALID_CREDENTIALS');
+    throw new AppError('Le mot de passe saisi est incorrect.', 401, 'LOGIN_WRONG_PASSWORD', {
+      field: 'password',
+    });
   }
 
   const token = signToken(user);

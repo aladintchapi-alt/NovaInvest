@@ -465,6 +465,119 @@ export const translations = {
     'withdrawals.toastSuccessWa': 'Demande enregistrée et notification WhatsApp transmise.',
     'withdrawals.toastSuccess': 'Demande de retrait enregistrée.',
     'withdrawals.toastError': 'Échec de la demande de retrait.',
+
+    // Errors (non-technical, contextual, bilingual)
+    'errors.LOGIN_USERNAME_NOT_FOUND':
+      'Nom d’utilisateur introuvable. Vérifiez l’orthographe ou essayez votre numéro de téléphone.',
+    'errors.LOGIN_PHONE_NOT_FOUND':
+      'Aucun compte n’est associé à ce numéro de téléphone. Vérifiez le numéro ou créez un compte.',
+    'errors.LOGIN_PHONE_INVALID_OR_NOT_FOUND':
+      'Ce numéro de téléphone semble incomplet ou n’est lié à aucun compte. Saisissez les 9 chiffres (ex. 677 11 22 33).',
+    'errors.LOGIN_WRONG_PASSWORD':
+      'Le mot de passe saisi est incorrect. Vérifiez votre saisie (majuscules/minuscules) et réessayez.',
+    'errors.INVALID_CREDENTIALS':
+      'Identifiant ou mot de passe incorrect. Vérifiez vos informations et réessayez.',
+    'errors.ACCOUNT_BLOCKED':
+      'Votre compte est temporairement suspendu. Contactez le support pour obtenir de l’aide.',
+    'errors.USERNAME_ALREADY_EXISTS':
+      'Ce nom d’utilisateur est déjà pris. Choisissez-en un autre (ex. en ajoutant un chiffre).',
+    'errors.PHONE_ALREADY_EXISTS':
+      'Ce numéro de téléphone possède déjà un compte. Connectez-vous ou utilisez un autre numéro.',
+    'errors.USER_ALREADY_EXISTS':
+      'Un compte existe déjà avec ce nom d’utilisateur ou ce numéro de téléphone.',
+    'errors.INVALID_REFERRAL_CODE':
+      'Ce code de parrainage n’est pas reconnu. Vérifiez-le auprès de votre parrain ou laissez le champ vide.',
+    'errors.REFERRAL_GEN_ERROR':
+      'Impossible de finaliser la création du compte pour le moment. Réessayez dans quelques instants.',
+    'errors.INVALID_PHONE':
+      'Numéro de téléphone invalide. Utilisez un numéro mobile valide à 9 chiffres commençant par 6 (ex. 677 11 22 33).',
+    'errors.UNAUTHORIZED': 'Votre session a expiré. Veuillez vous reconnecter pour continuer.',
+    'errors.INVALID_TOKEN': 'Votre session a expiré. Veuillez vous reconnecter pour continuer.',
+    'errors.SESSION_EXPIRED': 'Votre session a expiré. Veuillez vous reconnecter pour continuer.',
+    'errors.FORBIDDEN': 'Vous n’avez pas l’autorisation d’effectuer cette action.',
+    'errors.USER_NOT_FOUND': 'Ce compte est introuvable. Veuillez vous reconnecter.',
+    'errors.NETWORK_OFFLINE':
+      'Connexion au serveur impossible. Vérifiez votre accès Internet et réessayez.',
+    'errors.REQUEST_TIMEOUT':
+      'La connexion est trop lente et la demande a expiré. Veuillez réessayer.',
+    'errors.MAINTENANCE_MODE':
+      'La plateforme est actuellement en maintenance. Merci de réessayer dans quelques instants.',
+    'errors.RATE_LIMIT_EXCEEDED':
+      'Vous avez effectué trop de requêtes en peu de temps. Patientez quelques instants avant de réessayer.',
+    'errors.RATE_LIMIT_AUTH':
+      'Trop de tentatives de connexion. Patientez quelques minutes avant de réessayer.',
+    'errors.RATE_LIMIT_CLICK':
+      'Vous validez trop rapidement. Patientez quelques secondes avant de réessayer.',
+    'errors.RATE_LIMIT_WITHDRAWAL':
+      'Trop de demandes de retrait en peu de temps. Veuillez réessayer plus tard.',
+    'errors.SERVER_ERROR':
+      'Un incident technique temporaire est survenu. Merci de réessayer dans quelques instants.',
+    'errors.INTERNAL_ERROR':
+      'Un incident technique temporaire est survenu. Merci de réessayer dans quelques instants.',
+    'errors.GENERIC': 'Une erreur est survenue. Veuillez réessayer.',
+    'errors.VALIDATION_GENERIC':
+      'Certaines informations saisies ne sont pas valides. Vérifiez les champs et réessayez.',
+    'errors.PACK_NOT_FOUND':
+      'Ce pack n’est plus disponible pour le moment. Actualisez la page pour voir les offres actives.',
+    'errors.SUBSCRIPTION_NOT_FOUND':
+      'Ce contrat est introuvable. Actualisez la page pour synchroniser vos packs.',
+    'errors.SUBSCRIPTION_NOT_ACTIVE': 'Ce pack n’est plus actif et ne peut plus être validé.',
+    'errors.MAX_CLICKS_REACHED': 'Toutes les tâches de ce pack ont déjà été complétées.',
+    'errors.COOLDOWN_ACTIVE':
+      'Temps de recharge en cours. Prochaine validation disponible dans {time}.',
+    'errors.COOLDOWN_ACTIVE_SHORT':
+      'Temps de recharge en cours. Patientez jusqu’à la fin du compte à rebours.',
+    'errors.DAILY_LIMIT_REACHED':
+      'Vous avez déjà effectué vos {count} validations sur 24h pour ce pack. Revenez dans {time}.',
+    'errors.DAILY_LIMIT_REACHED_SHORT':
+      'Limite quotidienne de validations atteinte pour ce pack. Réessayez plus tard.',
+    'errors.PAYMENT_CONFIG_ERROR':
+      'Le service de paiement Mobile Money est temporairement indisponible. Réessayez dans quelques instants.',
+    'errors.UNSUPPORTED_AGGREGATOR':
+      'Le service de paiement Mobile Money est temporairement indisponible. Réessayez dans quelques instants.',
+    'errors.AMOUNT_MISMATCH':
+      'Le montant reçu ne correspond pas au prix du pack. Contactez le support si vous avez été débité.',
+    'errors.TRANSACTION_NOT_FOUND':
+      'Opération de paiement introuvable. Actualisez la page ou recommencez la souscription.',
+    'errors.INVALID_TRANSACTION_TYPE':
+      'Opération de paiement introuvable. Actualisez la page ou recommencez la souscription.',
+    'errors.INVALID_AMOUNT': 'Veuillez saisir un montant valide supérieur à 0 FCFA.',
+    'errors.BELOW_MIN_WITHDRAWAL': 'Le montant minimum pour un retrait est de {min}.',
+    'errors.BELOW_MIN_WITHDRAWAL_GENERIC':
+      'Le montant saisi est inférieur au minimum autorisé pour un retrait.',
+    'errors.INSUFFICIENT_BALANCE':
+      'Votre solde disponible ({balance}) est insuffisant pour ce retrait.',
+    'errors.INSUFFICIENT_BALANCE_GENERIC':
+      'Votre solde disponible est insuffisant pour effectuer ce retrait.',
+    'errors.DAILY_WITHDRAWAL_LIMIT':
+      'Vous avez atteint votre limite quotidienne de {max} retrait(s). Réessayez demain.',
+    'errors.DAILY_WITHDRAWAL_LIMIT_GENERIC':
+      'Vous avez atteint votre limite quotidienne de retraits. Réessayez demain.',
+    'errors.UPLOAD_ERROR':
+      'Le fichier envoyé est trop volumineux ou son format n’est pas pris en charge (JPG, PNG, WebP).',
+    'errors.LIMIT_FILE_SIZE':
+      'Le fichier envoyé est trop volumineux ou son format n’est pas pris en charge (JPG, PNG, WebP).',
+    'errors.NOT_FOUND': 'L’élément demandé est introuvable.',
+    'errors.RECORD_NOT_FOUND': 'L’élément demandé est introuvable.',
+    'errors.UNIQUE_CONSTRAINT': 'Ces informations sont déjà enregistrées dans le système.',
+    'errors.field.identifierRequired':
+      'Veuillez saisir votre nom d’utilisateur ou votre numéro de téléphone.',
+    'errors.field.passwordRequired': 'Veuillez saisir votre mot de passe.',
+    'errors.field.passwordMin': 'Le mot de passe doit contenir au moins 4 caractères.',
+    'errors.field.passwordMax': 'Le mot de passe est trop long.',
+    'errors.field.passwordMismatch': 'Les deux mots de passe ne correspondent pas.',
+    'errors.field.usernameMin': 'Le nom d’utilisateur doit contenir au moins 3 caractères.',
+    'errors.field.usernameMax': 'Le nom d’utilisateur ne doit pas dépasser 60 caractères.',
+    'errors.field.usernameChars':
+      'Certains caractères du nom d’utilisateur ne sont pas autorisés (lettres, chiffres, espaces, . _ - @ + acceptés).',
+    'errors.field.phoneInvalid':
+      'Numéro invalide. Saisissez 9 chiffres commençant par 6 (ex. 677 11 22 33).',
+    'errors.field.operatorInvalid':
+      'Choisissez un opérateur valide (Orange Money ou MTN MoMo).',
+    'errors.field.recipientNameRequired':
+      'Renseignez le nom complet exact du titulaire du compte Mobile Money.',
+    'errors.field.recipientNameMax':
+      'Le nom du titulaire est trop long (100 caractères max).',
   },
   en: {
     // Common
@@ -929,6 +1042,119 @@ export const translations = {
     'withdrawals.toastSuccessWa': 'Request submitted and WhatsApp alert sent.',
     'withdrawals.toastSuccess': 'Withdrawal request submitted.',
     'withdrawals.toastError': 'Withdrawal request failed.',
+
+    // Errors (non-technical, contextual, bilingual)
+    'errors.LOGIN_USERNAME_NOT_FOUND':
+      'Username not found. Check the spelling or try signing in with your phone number.',
+    'errors.LOGIN_PHONE_NOT_FOUND':
+      'No account is linked to this phone number. Check the number or create a new account.',
+    'errors.LOGIN_PHONE_INVALID_OR_NOT_FOUND':
+      'This phone number looks incomplete or is not linked to any account. Enter all 9 digits (e.g. 677 11 22 33).',
+    'errors.LOGIN_WRONG_PASSWORD':
+      'The password you entered is incorrect. Check your typing (upper/lowercase) and try again.',
+    'errors.INVALID_CREDENTIALS':
+      'Incorrect username or password. Please check your details and try again.',
+    'errors.ACCOUNT_BLOCKED':
+      'Your account is temporarily suspended. Please contact support for assistance.',
+    'errors.USERNAME_ALREADY_EXISTS':
+      'This username is already taken. Please choose another one (e.g. add a number).',
+    'errors.PHONE_ALREADY_EXISTS':
+      'This phone number already has an account. Sign in instead or use a different number.',
+    'errors.USER_ALREADY_EXISTS':
+      'An account already exists with this username or phone number.',
+    'errors.INVALID_REFERRAL_CODE':
+      'This referral code was not recognized. Check it with your referrer or leave the field blank.',
+    'errors.REFERRAL_GEN_ERROR':
+      'We could not finish creating your account right now. Please try again in a moment.',
+    'errors.INVALID_PHONE':
+      'Invalid phone number. Enter a valid 9-digit mobile number starting with 6 (e.g. 677 11 22 33).',
+    'errors.UNAUTHORIZED': 'Your session has expired. Please sign in again to continue.',
+    'errors.INVALID_TOKEN': 'Your session has expired. Please sign in again to continue.',
+    'errors.SESSION_EXPIRED': 'Your session has expired. Please sign in again to continue.',
+    'errors.FORBIDDEN': 'You do not have permission to perform this action.',
+    'errors.USER_NOT_FOUND': 'This account could not be found. Please sign in again.',
+    'errors.NETWORK_OFFLINE':
+      'Unable to reach the server. Check your internet connection and try again.',
+    'errors.REQUEST_TIMEOUT':
+      'The connection is too slow and the request timed out. Please try again.',
+    'errors.MAINTENANCE_MODE':
+      'The platform is currently undergoing maintenance. Please try again shortly.',
+    'errors.RATE_LIMIT_EXCEEDED':
+      'Too many requests in a short time. Please wait a moment before trying again.',
+    'errors.RATE_LIMIT_AUTH':
+      'Too many sign-in attempts. Please wait a few minutes before trying again.',
+    'errors.RATE_LIMIT_CLICK':
+      'You are clicking too fast. Please wait a few seconds before trying again.',
+    'errors.RATE_LIMIT_WITHDRAWAL':
+      'Too many withdrawal requests in a short time. Please try again later.',
+    'errors.SERVER_ERROR':
+      'A temporary technical issue occurred. Please try again in a few moments.',
+    'errors.INTERNAL_ERROR':
+      'A temporary technical issue occurred. Please try again in a few moments.',
+    'errors.GENERIC': 'Something went wrong. Please try again.',
+    'errors.VALIDATION_GENERIC':
+      'Some of the details entered are not valid. Please check the fields and try again.',
+    'errors.PACK_NOT_FOUND':
+      'This plan is no longer available right now. Refresh the page to view active plans.',
+    'errors.SUBSCRIPTION_NOT_FOUND':
+      'This contract could not be found. Refresh the page to sync your plans.',
+    'errors.SUBSCRIPTION_NOT_ACTIVE':
+      'This plan is no longer active and cannot be validated.',
+    'errors.MAX_CLICKS_REACHED': 'All tasks for this plan have already been completed.',
+    'errors.COOLDOWN_ACTIVE':
+      'Cooldown active. Your next validation will be available in {time}.',
+    'errors.COOLDOWN_ACTIVE_SHORT':
+      'Cooldown active. Please wait until the countdown finishes.',
+    'errors.DAILY_LIMIT_REACHED':
+      'You have completed all {count} validations for this plan in the last 24h. Come back in {time}.',
+    'errors.DAILY_LIMIT_REACHED_SHORT':
+      'Daily validation limit reached for this plan. Please try again later.',
+    'errors.PAYMENT_CONFIG_ERROR':
+      'The Mobile Money payment service is temporarily unavailable. Please try again shortly.',
+    'errors.UNSUPPORTED_AGGREGATOR':
+      'The Mobile Money payment service is temporarily unavailable. Please try again shortly.',
+    'errors.AMOUNT_MISMATCH':
+      'The payment amount does not match the plan price. Contact support if you were charged.',
+    'errors.TRANSACTION_NOT_FOUND':
+      'Payment transaction not found. Refresh the page or restart your subscription.',
+    'errors.INVALID_TRANSACTION_TYPE':
+      'Payment transaction not found. Refresh the page or restart your subscription.',
+    'errors.INVALID_AMOUNT': 'Please enter a valid amount greater than 0 FCFA.',
+    'errors.BELOW_MIN_WITHDRAWAL': 'The minimum withdrawal amount is {min}.',
+    'errors.BELOW_MIN_WITHDRAWAL_GENERIC':
+      'The entered amount is below the minimum allowed for a withdrawal.',
+    'errors.INSUFFICIENT_BALANCE':
+      'Your available balance ({balance}) is insufficient for this withdrawal.',
+    'errors.INSUFFICIENT_BALANCE_GENERIC':
+      'Your available balance is insufficient for this withdrawal.',
+    'errors.DAILY_WITHDRAWAL_LIMIT':
+      'You have reached your daily limit of {max} withdrawal(s). Please try again tomorrow.',
+    'errors.DAILY_WITHDRAWAL_LIMIT_GENERIC':
+      'You have reached your daily withdrawal limit. Please try again tomorrow.',
+    'errors.UPLOAD_ERROR':
+      'The uploaded file is too large or its format is unsupported (JPG, PNG, WebP).',
+    'errors.LIMIT_FILE_SIZE':
+      'The uploaded file is too large or its format is unsupported (JPG, PNG, WebP).',
+    'errors.NOT_FOUND': 'The requested item could not be found.',
+    'errors.RECORD_NOT_FOUND': 'The requested item could not be found.',
+    'errors.UNIQUE_CONSTRAINT': 'This information is already registered in the system.',
+    'errors.field.identifierRequired': 'Please enter your username or phone number.',
+    'errors.field.passwordRequired': 'Please enter your password.',
+    'errors.field.passwordMin': 'Password must be at least 4 characters long.',
+    'errors.field.passwordMax': 'Password is too long.',
+    'errors.field.passwordMismatch': 'Both passwords do not match.',
+    'errors.field.usernameMin': 'Username must be at least 3 characters long.',
+    'errors.field.usernameMax': 'Username must not exceed 60 characters.',
+    'errors.field.usernameChars':
+      'Some characters in the username are not allowed (letters, numbers, spaces, . _ - @ + are accepted).',
+    'errors.field.phoneInvalid':
+      'Invalid phone number. Enter 9 digits starting with 6 (e.g. 677 11 22 33).',
+    'errors.field.operatorInvalid':
+      'Please choose a valid operator (Orange Money or MTN MoMo).',
+    'errors.field.recipientNameRequired':
+      'Enter the exact full name of the Mobile Money account holder.',
+    'errors.field.recipientNameMax':
+      'Account holder name is too long (100 characters max).',
   },
 };
 

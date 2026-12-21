@@ -13,6 +13,7 @@ export async function getPublicSettings(_req, res) {
       maintenanceMode: true,
       customStyleClient: true,
       customStyleAdmin: true,
+      defaultSimulatorPackSlug: true,
       minWithdrawal: true,
       maxWithdrawalsPerDay: true,
       withdrawalFeePercent: true,
@@ -25,6 +26,7 @@ export async function getPublicSettings(_req, res) {
     data: {
       settings: {
         ...settings,
+        defaultSimulatorPackSlug: settings.defaultSimulatorPackSlug || 'nova-starter',
         minWithdrawal: settings.minWithdrawal.toString(),
         withdrawalFeePercent: settings.withdrawalFeePercent.toString(),
       },

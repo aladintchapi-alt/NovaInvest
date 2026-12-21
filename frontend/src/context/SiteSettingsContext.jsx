@@ -14,6 +14,7 @@ function normalizeSettings(raw) {
     maintenanceMode: Boolean(raw.maintenanceMode),
     customStyleClient: Boolean(raw.customStyleClient),
     customStyleAdmin: Boolean(raw.customStyleAdmin),
+    defaultSimulatorPackSlug: raw.defaultSimulatorPackSlug || DEFAULT_SITE_SETTINGS.defaultSimulatorPackSlug,
     minWithdrawal: String(raw.minWithdrawal ?? DEFAULT_SITE_SETTINGS.minWithdrawal),
     maxWithdrawalsPerDay: Number(
       raw.maxWithdrawalsPerDay ?? DEFAULT_SITE_SETTINGS.maxWithdrawalsPerDay,

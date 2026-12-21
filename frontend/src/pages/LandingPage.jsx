@@ -1,5 +1,6 @@
 import { animate, motion } from 'framer-motion';
 import {
+  ArrowDown,
   ArrowRight,
   CalendarClock,
   CheckCircle2,
@@ -55,7 +56,7 @@ export default function LandingPage() {
   const minWithdrawalLabel = formatFCFA(settings?.minWithdrawal ?? 1000);
   const maxWithdrawalsPerDay = settings?.maxWithdrawalsPerDay ?? 2;
   const [packs, setPacks] = useState(REFERENCE_PACKS);
-  const [selectedIdx, setSelectedIdx] = useState(2); // Default highlight: Silver
+  const [manualPackSlug, setManualPackSlug] = useState(null);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -81,8 +82,24 @@ export default function LandingPage() {
     };
   }, []);
 
-  const activePack = packs[Math.min(selectedIdx, packs.length - 1)] || REFERENCE_PACKS[0];
+  const configuredDefaultSlug = settings?.defaultSimulatorPackSlug || 'nova-starter';
+  const activePack =
+    (manualPackSlug && packs.find((p) => p.slug === manualPackSlug)) ||
+    packs.find((p) => p.slug === configuredDefaultSlug) ||
+    packs.find((p) => p.slug === 'nova-starter') ||
+    packs[0] ||
+    REFERENCE_PACKS[0];
   const activeNetProfit = Number(activePack.totalExpectedReturn) - Number(activePack.price);
+
+  function handleScrollToSimulator(e) {
+    e.preventDefault();
+    const el = document.getElementById('simulateur');
+    if (!el) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+  }
 
   const customClientStyle = Boolean(settings?.customStyleClient);
 
@@ -188,29 +205,49 @@ export default function LandingPage() {
                 {t('landing.heroSubtitle')}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link to={isAuthenticated ? (isAdmin ? '/admin/dashboard' : '/dashboard') : '/register'}>
-                  <Button size="lg">
-                    {isAuthenticated
-                      ? isAdmin
-                        ? t('landing.heroCtaAuthAdmin')
-                        : t('landing.heroCtaAuthClient')
-                      : t('landing.heroCtaRegister')}
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </Link>
-                {!isAuthenticated ? (
-                  <Link to="/login">
-                    <Button variant="secondary" size="lg">
-                      {t('landing.heroCtaLogin')}
+              <div className="space-y-3 pt-1">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link to={isAuthenticated ? (isAdmin ? '/admin/dashboard' : '/dashboard') : '/register'}>
+                    <Button size="lg">
+                      {isAuthenticated
+                        ? isAdmin
+                          ? t('landing.heroCtaAuthAdmin')
+                          : t('landing.heroCtaAuthClient')
+                        : t('landing.heroCtaRegister')}
+                      <ArrowRight className="h-4 w-4" />
                     </Button>
                   </Link>
-                ) : (
-                  <a href="#simulateur">
-                    <Button variant="secondary" size="lg">
-                      {t('landing.heroCtaSim')}
-                    </Button>
-                  </a>
+                  {!isAuthenticated ? (
+                    <Link to="/login">
+                      <Button variant="secondary" size="lg">
+                        {t('landing.heroCtaLogin')}
+                      </Button>
+                    </Link>
+                  ) : (
+                    <a href="#simulateur" onClick={handleScrollToSimulator}>
+                      <Button variant="secondary" size="lg">
+                        {t('landing.heroCtaSim')}
+                      </Button>
+                    </a>
+                  )}
+                </div>
+
+                {!isAuthenticated && (
+                  <div className="lg:hidden">
+                    <a
+                      href="#simulateur"
+                      onClick={handleScrollToSimulator}
+                      className="inline-flex w-full sm:w-auto min-h-[48px] items-center justify-between sm:justify-center gap-3 rounded-xl border border-[var(--gain-border)] bg-[var(--brand-primary-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-primary)] shadow-xs transition-all duration-200 hover:brightness-95 active:scale-[0.99]"
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <span className="h-7 w-7 rounded-lg bg-[var(--bg-surface)] text-[var(--brand-primary)] border border-[var(--gain-border)] flex items-center justify-center shrink-0">
+                          <TrendingUp className="h-4 w-4" />
+                        </span>
+                        <span>{t('landing.heroCtaSim')}</span>
+                      </span>
+                      <ArrowDown className="h-4 w-4 shrink-0" />
+                    </a>
+                  </div>
                 )}
               </div>
 
@@ -258,13 +295,13 @@ export default function LandingPage() {
 
                 {/* Animated Pill Selector */}
                 <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 gap-1.5 rounded-xl bg-[var(--bg-elevated)] p-1.5">
-                  {packs.slice(0, 6).map((pack, idx) => {
-                    const active = idx === Math.min(selectedIdx, packs.length - 1);
+                  {packs.map((pack) => {
+                    const active = pack.slug === activePack.slug;
                     return (
                       <button
                         key={pack.id || pack.slug}
                         type="button"
-                        onClick={() => setSelectedIdx(idx)}
+                        onClick={() => setManualPackSlug(pack.slug)}
                         className={`relative rounded-lg py-2 px-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                           active
                             ? 'text-white'

@@ -296,6 +296,7 @@ export async function executeTaskClick(userId, subscriptionId) {
         {
           secondsRemaining: clickState.secondsRemaining,
           nextClickAvailableAt: clickState.nextClickAvailableAt,
+          dailyClicksRequired: subscription.pack.dailyClicksRequired,
         },
       );
     }

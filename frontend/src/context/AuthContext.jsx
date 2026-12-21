@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 import api, { TOKEN_STORAGE_KEY } from '../api/axios.js';
+import { translate } from '../i18n/translations.js';
 import { buildDemoUser } from '../utils/demoData.js';
 import { AuthContext } from './authContext.js';
+import { LANGUAGE_STORAGE_KEY } from './languageContext.js';
 
 const DEMO_ROLE_STORAGE_KEY = 'novainvest_demo_role';
 
@@ -97,6 +100,13 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const handleUnauthorized = () => {
       if (!sessionStorage.getItem(DEMO_ROLE_STORAGE_KEY)) {
+        if (userRef.current) {
+          const isAdminRoute = window.location?.pathname?.startsWith('/admin');
+          const activeLang = isAdminRoute
+            ? 'fr'
+            : localStorage.getItem(LANGUAGE_STORAGE_KEY) || 'fr';
+          toast.error(translate(activeLang, 'errors.SESSION_EXPIRED'), { id: 'session-expired' });
+        }
         logout();
       }
     };

@@ -47,12 +47,16 @@ export function errorHandler(err, _req, res, _next) {
     details = err.issues.map((issue) => ({
       path: issue.path.join('.'),
       message: issue.message,
+      code: issue.code,
+      ...(issue.minimum !== undefined && { minimum: issue.minimum }),
+      ...(issue.maximum !== undefined && { maximum: issue.maximum }),
     }));
     message = details[0]?.message || 'Invalid request payload.';
   } else if (err?.code === 'P2002') {
     statusCode = 409;
     code = 'UNIQUE_CONSTRAINT';
     message = 'A record with this unique value already exists.';
+    details = { target: err.meta?.target || null };
   } else if (err?.code === 'P2025') {
     statusCode = 404;
     code = 'RECORD_NOT_FOUND';

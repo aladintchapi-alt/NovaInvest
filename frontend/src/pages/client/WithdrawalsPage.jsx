@@ -21,6 +21,8 @@ import { DEMO_WITHDRAWALS } from '../../utils/demoData.js';
 import {
   formatDateTime,
   formatFCFA,
+  getApiErrorCode,
+  getApiErrorField,
   getApiErrorMessage,
   isValidCameroonPhone,
   normalizeCameroonPhone,
@@ -61,6 +63,15 @@ export default function WithdrawalsPage() {
   const [recipientPhone, setRecipientPhone] = useState(() => user?.phone || '');
   const [recipientAccountName, setRecipientAccountName] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [wErr, setWErr] = useState(null);
+
+  function clearFieldError(field) {
+    setWErr((prev) => {
+      if (!prev) return null;
+      if (prev.field === field || prev.field === 'form') return null;
+      return prev;
+    });
+  }
 
   const applyWithdrawalState = useCallback((d) => {
     setMinWithdrawal(d.minWithdrawal || '1000');
@@ -76,11 +87,11 @@ export default function WithdrawalsPage() {
       const { data } = await api.get('/withdrawals');
       applyWithdrawalState(data.data);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('withdrawals.toastLoadError')));
+      toast.error(getApiErrorMessage(err, t('withdrawals.toastLoadError'), lang));
     } finally {
       setLoading(false);
     }
-  }, [applyWithdrawalState, t]);
+  }, [applyWithdrawalState, lang, t]);
 
   useEffect(() => {
     if (isDemoMode) return undefined;
@@ -92,7 +103,7 @@ export default function WithdrawalsPage() {
         if (active) applyWithdrawalState(data.data);
       })
       .catch((err) => {
-        if (active) toast.error(getApiErrorMessage(err, t('withdrawals.toastLoadError')));
+        if (active) toast.error(getApiErrorMessage(err, t('withdrawals.toastLoadError'), lang));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -101,7 +112,7 @@ export default function WithdrawalsPage() {
     return () => {
       active = false;
     };
-  }, [applyWithdrawalState, isDemoMode, t]);
+  }, [applyWithdrawalState, isDemoMode, lang, t]);
 
   const availableBalance = Number(user?.balance || 0);
   const minAmountNum = Number(minWithdrawal || 1000);
@@ -131,26 +142,42 @@ export default function WithdrawalsPage() {
 
     const numericAmount = Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount < minAmountNum) {
+      setWErr({
+        type: 'local',
+        field: 'amount',
+        key: 'withdrawals.toastMin',
+        vars: { min: formatFCFA(minAmountNum) },
+      });
       toast.error(t('withdrawals.toastMin', { min: formatFCFA(minAmountNum) }));
       return;
     }
     if (numericAmount > availableBalance) {
+      setWErr({ type: 'local', field: 'amount', key: 'withdrawals.toastBalance' });
       toast.error(t('withdrawals.toastBalance'));
       return;
     }
     if (remainingToday <= 0) {
+      setWErr({
+        type: 'local',
+        field: 'form',
+        key: 'withdrawals.toastQuota',
+        vars: { max: maxPerDay },
+      });
       toast.error(t('withdrawals.toastQuota', { max: maxPerDay }));
       return;
     }
     if (!isValidCameroonPhone(recipientPhone)) {
+      setWErr({ type: 'local', field: 'recipientPhone', key: 'withdrawals.toastPhone' });
       toast.error(t('withdrawals.toastPhone'));
       return;
     }
     if (recipientAccountName.trim().length < 2) {
+      setWErr({ type: 'local', field: 'recipientAccountName', key: 'withdrawals.toastName' });
       toast.error(t('withdrawals.toastName'));
       return;
     }
 
+    setWErr(null);
     setSubmitting(true);
     try {
       const { data } = await api.post('/withdrawals/request', {
@@ -171,11 +198,37 @@ export default function WithdrawalsPage() {
       setRecipientAccountName('');
       await Promise.all([refreshUser(), fetchWithdrawals()]);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('withdrawals.toastError')));
+      const code = getApiErrorCode(err);
+      const rawField = getApiErrorField(err);
+      let field = 'form';
+      if (
+        code === 'INVALID_AMOUNT' ||
+        code === 'BELOW_MIN_WITHDRAWAL' ||
+        code === 'INSUFFICIENT_BALANCE' ||
+        rawField === 'amount'
+      ) {
+        field = 'amount';
+      } else if (code === 'INVALID_PHONE' || rawField === 'recipientPhone' || rawField === 'phone') {
+        field = 'recipientPhone';
+      } else if (rawField === 'recipientAccountName') {
+        field = 'recipientAccountName';
+      }
+      setWErr({ type: 'api', field, err });
+      toast.error(getApiErrorMessage(err, t('withdrawals.toastError'), lang));
     } finally {
       setSubmitting(false);
     }
   }
+
+  function resolveFieldError(field) {
+    if (!wErr || wErr.field !== field) return '';
+    if (wErr.type === 'local') return t(wErr.key, wErr.vars || {});
+    return getApiErrorMessage(wErr.err, t('withdrawals.toastError'), lang);
+  }
+
+  const amountError = resolveFieldError('amount');
+  const recipientPhoneError = resolveFieldError('recipientPhone');
+  const recipientNameError = resolveFieldError('recipientAccountName');
 
   return (
     <div className="space-y-6">
@@ -333,9 +386,13 @@ export default function WithdrawalsPage() {
                 min={minAmountNum}
                 step="1"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => {
+                  setAmount(e.target.value);
+                  clearFieldError('amount');
+                }}
                 placeholder={t('withdrawals.amountPlaceholder', { min: minAmountNum })}
                 className="tabular-nums"
+                error={amountError}
               />
               {feePreview > 0 && (
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-3 py-2 text-[11px] flex items-center justify-between gap-2 tabular-nums">
@@ -355,9 +412,13 @@ export default function WithdrawalsPage() {
               label={t('withdrawals.phoneLabel')}
               type="tel"
               value={recipientPhone}
-              onChange={(e) => setRecipientPhone(e.target.value)}
+              onChange={(e) => {
+                setRecipientPhone(e.target.value);
+                clearFieldError('recipientPhone');
+              }}
               placeholder="690 12 34 56"
               className="tabular-nums"
+              error={recipientPhoneError}
             />
 
             <Input
@@ -365,8 +426,12 @@ export default function WithdrawalsPage() {
               label={t('withdrawals.nameLabel')}
               type="text"
               value={recipientAccountName}
-              onChange={(e) => setRecipientAccountName(e.target.value)}
+              onChange={(e) => {
+                setRecipientAccountName(e.target.value);
+                clearFieldError('recipientAccountName');
+              }}
               placeholder={t('withdrawals.namePlaceholder')}
+              error={recipientNameError}
             />
 
             <div className="rounded-xl border border-[var(--gain-border)] bg-[var(--gain-bg)] p-3 text-xs text-[var(--text-primary)] flex items-start gap-2.5">
