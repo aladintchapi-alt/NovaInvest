@@ -11,9 +11,8 @@ import { formatDateTime, formatFCFA, getApiErrorMessage } from '../../utils/form
 const STATUS_TABS = [
   { id: '', label: 'Toutes' },
   { id: 'ACTIVE', label: 'Actives' },
-  { id: 'PENDING_PAYMENT', label: 'En attente paiement' },
   { id: 'COMPLETED', label: 'Terminées' },
-  { id: 'CANCELLED', label: 'Annulées' },
+  { id: 'CANCELLED', label: 'Annulées (admin)' },
 ];
 
 const STATUS_TONES = {
@@ -169,7 +168,8 @@ export default function AdminSubscriptionsPage() {
             Souscriptions clients
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Suivez l’avancement de chaque contrat, activez les dépôts en attente ou gérez le support.
+            Seules les souscriptions dont le paiement est confirmé apparaissent ici. Les paiements
+            en attente sont suivis dans Transactions.
           </p>
         </div>
 

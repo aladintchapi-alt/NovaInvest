@@ -38,7 +38,10 @@ export async function listActivePacks(_req, res) {
 
 export async function listMySubscriptions(req, res) {
   const subscriptions = await prisma.userSubscription.findMany({
-    where: { userId: req.user.id },
+    where: {
+      userId: req.user.id,
+      status: { in: ['ACTIVE', 'COMPLETED'] },
+    },
     include: { pack: true },
     orderBy: { createdAt: 'desc' },
   });
@@ -58,6 +61,54 @@ export async function listMySubscriptions(req, res) {
           referralBonus: sub.pack.referralBonus.toString(),
         },
       })),
+    },
+  });
+}
+
+export async function getCheckoutStatus(req, res) {
+  const externalRef = String(req.params.externalRef || '').trim();
+  const txRecord = await prisma.transaction.findFirst({
+    where: {
+      externalRef,
+      userId: req.user.id,
+      type: 'DEPOSIT',
+    },
+    select: {
+      id: true,
+      externalRef: true,
+      status: true,
+      amount: true,
+      metadata: true,
+    },
+  });
+
+  if (!txRecord) {
+    return res.status(200).json({
+      success: true,
+      data: {
+        checkout: {
+          externalRef,
+          status: 'CANCELLED',
+          subscriptionId: null,
+        },
+      },
+    });
+  }
+
+  let status = 'CANCELLED';
+  if (txRecord.status === 'SUCCESS') status = 'ACTIVE';
+  else if (txRecord.status === 'PENDING') status = 'PENDING_PAYMENT';
+
+  return res.status(200).json({
+    success: true,
+    data: {
+      checkout: {
+        externalRef: txRecord.externalRef,
+        status,
+        amount: txRecord.amount.toString(),
+        subscriptionId:
+          txRecord.status === 'SUCCESS' ? txRecord.metadata?.subscriptionId || null : null,
+      },
     },
   });
 }
@@ -110,7 +161,7 @@ export async function initiateSubscription(req, res) {
 
   const externalRef = `SUB-${crypto.randomUUID()}`;
 
-  const { pack, subscription, transaction } = await prisma.$transaction(async (tx) => {
+  const { pack, plan, transaction } = await prisma.$transaction(async (tx) => {
     const foundPack = await tx.pack.findFirst({
       where: { id: parsed.packId, isActive: true },
     });
@@ -119,31 +170,19 @@ export async function initiateSubscription(req, res) {
       throw new AppError('Pack not found or inactive.', 404, 'PACK_NOT_FOUND');
     }
 
-    const plan = calculateSubscriptionPlan(foundPack);
+    const computedPlan = calculateSubscriptionPlan(foundPack);
 
-    // Multi-pack and duplicate-pack subscriptions are intentionally allowed
-    const createdSub = await tx.userSubscription.create({
-      data: {
-        userId: req.user.id,
-        packId: foundPack.id,
-        investedAmount: plan.investedAmount,
-        dailyReward: plan.dailyReward,
-        totalExpectedReturn: plan.totalExpectedReturn,
-        maxTotalClicks: plan.maxTotalClicks,
-        status: 'PENDING_PAYMENT',
-      },
-    });
-
+    // Pay-first: do NOT create UserSubscription until payment is confirmed.
+    // Multi-pack and duplicate-pack purchases are allowed.
     const createdTx = await tx.transaction.create({
       data: {
         userId: req.user.id,
         type: 'DEPOSIT',
-        amount: plan.investedAmount,
+        amount: computedPlan.investedAmount,
         status: 'PENDING',
         provider: parsed.operator,
         externalRef,
         metadata: {
-          subscriptionId: createdSub.id,
           packId: foundPack.id,
           packName: foundPack.name,
           operator: parsed.operator,
@@ -152,7 +191,7 @@ export async function initiateSubscription(req, res) {
       },
     });
 
-    return { pack: foundPack, subscription: createdSub, transaction: createdTx };
+    return { pack: foundPack, plan: computedPlan, transaction: createdTx };
   });
 
   let paymentResult;
@@ -166,16 +205,11 @@ export async function initiateSubscription(req, res) {
       user: req.user,
     });
   } catch (err) {
-    await prisma.$transaction([
-      prisma.transaction.update({
+    await prisma.transaction
+      .delete({
         where: { id: transaction.id },
-        data: { status: 'FAILED' },
-      }),
-      prisma.userSubscription.update({
-        where: { id: subscription.id },
-        data: { status: 'CANCELLED' },
-      }),
-    ]);
+      })
+      .catch(() => {});
     throw err;
   }
 
@@ -193,12 +227,13 @@ export async function initiateSubscription(req, res) {
   res.status(201).json({
     success: true,
     data: {
-      subscription: {
-        ...subscription,
-        investedAmount: subscription.investedAmount.toString(),
-        dailyReward: subscription.dailyReward.toString(),
-        totalExpectedReturn: subscription.totalExpectedReturn.toString(),
-        totalEarnedSoFar: subscription.totalEarnedSoFar.toString(),
+      subscription: null,
+      checkout: {
+        externalRef,
+        status: 'PENDING_PAYMENT',
+        packId: pack.id,
+        packName: pack.name,
+        amount: plan.investedAmount.toString(),
       },
       transaction: {
         id: transaction.id,

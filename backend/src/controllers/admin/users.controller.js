@@ -375,33 +375,44 @@ export async function assignAdminPackToUser(req, res) {
       user.referredById &&
       referralBonus.gt(0)
     ) {
-      await tx.user.update({
-        where: { id: user.referredById },
-        data: {
-          balance: { increment: referralBonus },
-          totalEarned: { increment: referralBonus },
-        },
-      });
-
-      await tx.transaction.create({
-        data: {
-          userId: user.referredById,
+      const priorBonus = await tx.transaction.findFirst({
+        where: {
           type: 'REFERRAL_BONUS',
-          amount: referralBonus,
           status: 'SUCCESS',
-          provider: 'INTERNAL',
-          metadata: {
-            referredUserId: user.id,
-            referredUsername: user.username,
-            subscriptionId: subscription.id,
-            packId: pack.id,
-            packName: pack.name,
-            assignedByAdminId: req.user.id,
-          },
+          metadata: { path: ['referredUserId'], equals: user.id },
         },
+        select: { id: true },
       });
 
-      referralBonusCredited = true;
+      if (!priorBonus) {
+        await tx.user.update({
+          where: { id: user.referredById },
+          data: {
+            balance: { increment: referralBonus },
+            totalEarned: { increment: referralBonus },
+          },
+        });
+
+        await tx.transaction.create({
+          data: {
+            userId: user.referredById,
+            type: 'REFERRAL_BONUS',
+            amount: referralBonus,
+            status: 'SUCCESS',
+            provider: 'INTERNAL',
+            metadata: {
+              referredUserId: user.id,
+              referredUsername: user.username,
+              subscriptionId: subscription.id,
+              packId: pack.id,
+              packName: pack.name,
+              assignedByAdminId: req.user.id,
+            },
+          },
+        });
+
+        referralBonusCredited = true;
+      }
     }
 
     return {

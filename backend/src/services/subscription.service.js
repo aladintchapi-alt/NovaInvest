@@ -1,11 +1,13 @@
 import prisma from '../config/db.js';
 import { AppError } from '../middlewares/errorHandler.js';
-import { toDecimal } from './task.service.js';
+import { calculateSubscriptionPlan, toDecimal } from './task.service.js';
 
 /**
- * Atomically finalizes a PENDING deposit transaction, activates its linked
- * subscription (if any), unlocks `hasActiveOrPastPack`, and credits the
- * referrer's `referralBonus` on first pack activation.
+ * Atomically finalizes a PENDING deposit transaction.
+ * - On failure/cancel: marks transaction FAILED and deletes any legacy unpaid PENDING_PAYMENT subscription.
+ * - On success: activates legacy pending subscription OR creates the ACTIVE subscription directly,
+ *   unlocks `hasActiveOrPastPack`, and credits the referrer's `referralBonus` STRICTLY ONCE on the
+ *   referred user's very first activated pack.
  */
 export async function processDepositTransaction({
   transactionId = null,
@@ -72,12 +74,114 @@ export async function processDepositTransaction({
         ? txRecord.metadata
         : {};
 
+    const legacySubId = existingMeta.subscriptionId || null;
+
+    if (status !== 'SUCCESS') {
+      // Mark the payment transaction FAILED so checkout polling terminates cleanly.
+      // Remove any unpaid legacy PENDING_PAYMENT subscription so no ghost CANCELLED row remains.
+      const updatedTx = await tx.transaction.update({
+        where: { id: txRecord.id },
+        data: {
+          status: 'FAILED',
+          metadata: {
+            ...existingMeta,
+            ...(aggregator && { aggregator }),
+            ...(providerRef && { providerRef }),
+            ...extraMetadata,
+            processedAt: now.toISOString(),
+          },
+        },
+      });
+
+      if (legacySubId) {
+        const legacySub = await tx.userSubscription.findUnique({
+          where: { id: legacySubId },
+          select: { id: true, status: true },
+        });
+        if (legacySub && legacySub.status === 'PENDING_PAYMENT') {
+          await tx.userSubscription.delete({ where: { id: legacySub.id } });
+        }
+      }
+
+      return {
+        alreadyProcessed: false,
+        status: 'FAILED',
+        transactionId: updatedTx.id,
+        subscriptionId: null,
+      };
+    }
+
+    let subscription = null;
+    if (legacySubId) {
+      await tx.$queryRaw`
+        SELECT id FROM "UserSubscription"
+        WHERE id = ${legacySubId}
+        FOR UPDATE
+      `;
+
+      const existingSub = await tx.userSubscription.findUnique({
+        where: { id: legacySubId },
+        include: { pack: true },
+      });
+
+      if (existingSub) {
+        const endDate = new Date(
+          now.getTime() + existingSub.pack.durationDays * 24 * 60 * 60 * 1000,
+        );
+        if (existingSub.status === 'PENDING_PAYMENT') {
+          subscription = await tx.userSubscription.update({
+            where: { id: existingSub.id },
+            data: {
+              status: 'ACTIVE',
+              startDate: now,
+              endDate,
+              nextClickAvailableAt: now,
+            },
+            include: { pack: true },
+          });
+        } else {
+          subscription = existingSub;
+        }
+      }
+    }
+
+    if (!subscription && existingMeta.packId) {
+      const pack = await tx.pack.findUnique({ where: { id: existingMeta.packId } });
+      if (!pack) {
+        throw new AppError('Linked pack not found.', 404, 'PACK_NOT_FOUND');
+      }
+
+      const plan = calculateSubscriptionPlan(pack);
+      const endDate = new Date(now.getTime() + pack.durationDays * 24 * 60 * 60 * 1000);
+
+      subscription = await tx.userSubscription.create({
+        data: {
+          userId: txRecord.userId,
+          packId: pack.id,
+          investedAmount: plan.investedAmount,
+          dailyReward: plan.dailyReward,
+          totalExpectedReturn: plan.totalExpectedReturn,
+          maxTotalClicks: plan.maxTotalClicks,
+          status: 'ACTIVE',
+          startDate: now,
+          endDate,
+          nextClickAvailableAt: now,
+        },
+        include: { pack: true },
+      });
+    }
+
     const updatedTx = await tx.transaction.update({
       where: { id: txRecord.id },
       data: {
-        status,
+        status: 'SUCCESS',
         metadata: {
           ...existingMeta,
+          ...(subscription && {
+            subscriptionId: subscription.id,
+            packId: subscription.pack.id,
+            packName: subscription.pack.name,
+          }),
           ...(aggregator && { aggregator }),
           ...(providerRef && { providerRef }),
           ...extraMetadata,
@@ -86,8 +190,7 @@ export async function processDepositTransaction({
       },
     });
 
-    const subscriptionId = existingMeta.subscriptionId || null;
-    if (!subscriptionId) {
+    if (!subscription) {
       return {
         alreadyProcessed: false,
         status: updatedTx.status,
@@ -96,53 +199,7 @@ export async function processDepositTransaction({
       };
     }
 
-    await tx.$queryRaw`
-      SELECT id FROM "UserSubscription"
-      WHERE id = ${subscriptionId}
-      FOR UPDATE
-    `;
-
-    const subscription = await tx.userSubscription.findUnique({
-      where: { id: subscriptionId },
-      include: { pack: true },
-    });
-
-    if (!subscription) {
-      throw new AppError('Linked subscription not found.', 404, 'SUBSCRIPTION_NOT_FOUND');
-    }
-
-    if (status !== 'SUCCESS') {
-      if (subscription.status === 'PENDING_PAYMENT') {
-        await tx.userSubscription.update({
-          where: { id: subscription.id },
-          data: { status: 'CANCELLED' },
-        });
-      }
-      return {
-        alreadyProcessed: false,
-        status: 'FAILED',
-        transactionId: updatedTx.id,
-        subscriptionId: subscription.id,
-      };
-    }
-
-    const endDate = new Date(
-      now.getTime() + subscription.pack.durationDays * 24 * 60 * 60 * 1000,
-    );
-
-    if (subscription.status === 'PENDING_PAYMENT') {
-      await tx.userSubscription.update({
-        where: { id: subscription.id },
-        data: {
-          status: 'ACTIVE',
-          startDate: now,
-          endDate,
-          nextClickAvailableAt: now,
-        },
-      });
-    }
-
-    // Atomically mark first pack activation so referral bonus is paid at most once
+    // Double-lock strictly one-time referral bonus per referred user
     const firstPackActivation = await tx.user.updateMany({
       where: { id: txRecord.userId, hasActiveOrPastPack: false },
       data: { hasActiveOrPastPack: true },
@@ -152,12 +209,22 @@ export async function processDepositTransaction({
     const referralBonus = toDecimal(subscription.pack.referralBonus);
 
     if (firstPackActivation.count === 1 && referralBonus.gt(0)) {
-      const subscriber = await tx.user.findUnique({
-        where: { id: txRecord.userId },
-        select: { id: true, username: true, referredById: true },
-      });
+      const [subscriber, priorBonus] = await Promise.all([
+        tx.user.findUnique({
+          where: { id: txRecord.userId },
+          select: { id: true, username: true, referredById: true },
+        }),
+        tx.transaction.findFirst({
+          where: {
+            type: 'REFERRAL_BONUS',
+            status: 'SUCCESS',
+            metadata: { path: ['referredUserId'], equals: txRecord.userId },
+          },
+          select: { id: true },
+        }),
+      ]);
 
-      if (subscriber?.referredById) {
+      if (subscriber?.referredById && !priorBonus) {
         await tx.user.update({
           where: { id: subscriber.referredById },
           data: {

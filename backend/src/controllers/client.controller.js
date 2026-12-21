@@ -45,7 +45,12 @@ export async function listMyTransactions(req, res) {
 
   const [transactions, todayEarningsAgg] = await Promise.all([
     prisma.transaction.findMany({
-      where: { userId: req.user.id },
+      where: {
+        userId: req.user.id,
+        NOT: {
+          AND: [{ type: 'DEPOSIT' }, { status: { not: 'SUCCESS' } }],
+        },
+      },
       orderBy: { createdAt: 'desc' },
       take: limit,
     }),

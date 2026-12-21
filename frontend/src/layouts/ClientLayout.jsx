@@ -114,6 +114,32 @@ export default function ClientLayout() {
             <p className="relative mt-0.5 font-display text-2xl font-bold tracking-tight text-white tabular-nums">
               {formatFCFA(user?.balance)}
             </p>
+            {Array.isArray(user?.activePacks) && user.activePacks.length > 0 && (
+              <div className="relative mt-3 pt-2.5 border-t border-white/15 flex flex-wrap gap-1.5">
+                {user.activePacks.slice(0, 3).map((ap) => (
+                  <Link
+                    key={ap.packId}
+                    to="/tasks"
+                    className="inline-flex items-center gap-1 rounded-full bg-white/12 border border-white/15 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-white/20 transition-colors"
+                  >
+                    <span
+                      className="h-1.5 w-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: ap.badgeColor || '#10B981' }}
+                    />
+                    <span className="truncate max-w-[115px]">{ap.packName}</span>
+                    {ap.count > 1 && <span className="text-emerald-300">×{ap.count}</span>}
+                  </Link>
+                ))}
+                {user.activePacks.length > 3 && (
+                  <Link
+                    to="/tasks"
+                    className="inline-flex items-center rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-200"
+                  >
+                    +{user.activePacks.length - 3}
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

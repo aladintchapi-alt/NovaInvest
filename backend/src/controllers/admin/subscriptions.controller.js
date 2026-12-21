@@ -15,7 +15,8 @@ export async function listAdminSubscriptions(req, res) {
   const { status, packId, search, page, limit } = listSubsSchema.parse(req.query);
 
   const where = {
-    ...(status && { status }),
+    startDate: { not: null },
+    status: status ? status : { not: 'PENDING_PAYMENT' },
     ...(packId && { packId }),
     ...(search && {
       OR: [

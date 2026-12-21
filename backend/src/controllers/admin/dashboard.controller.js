@@ -56,7 +56,7 @@ export async function getAdminDashboard(_req, res) {
     }),
     prisma.userSubscription.count({ where: { status: 'ACTIVE' } }),
     prisma.userSubscription.count({ where: { status: 'COMPLETED' } }),
-    prisma.userSubscription.count({ where: { status: 'PENDING_PAYMENT' } }),
+    prisma.transaction.count({ where: { type: 'DEPOSIT', status: 'PENDING' } }),
     prisma.userSubscription.aggregate({
       where: { status: { in: ['ACTIVE', 'COMPLETED'] } },
       _sum: { investedAmount: true },

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import api from '../../api/axios.js';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -43,6 +43,7 @@ export default function PacksPage() {
   const navigate = useNavigate();
 
   const [packs, setPacks] = useState(() => (isDemoMode ? REFERENCE_PACKS : []));
+  const [mySubscriptions, setMySubscriptions] = useState([]);
   const [usingFallback, setUsingFallback] = useState(isDemoMode);
   const [loading, setLoading] = useState(() => !isDemoMode);
 
@@ -58,6 +59,16 @@ export default function PacksPage() {
   const aggregator = settings?.paymentAggregator || 'SANDBOX';
   const customPackStyle = Boolean(settings?.customStyleClient);
 
+  const refreshMyPacks = useCallback(async () => {
+    if (isDemoMode) return;
+    try {
+      const res = await api.get('/tasks/my-packs');
+      setMySubscriptions(res.data?.data?.packs || []);
+    } catch {
+      // Non-blocking
+    }
+  }, [isDemoMode]);
+
   useEffect(() => {
     if (isDemoMode) return undefined;
 
@@ -65,7 +76,10 @@ export default function PacksPage() {
 
     async function loadData() {
       try {
-        const packsRes = await api.get('/packs');
+        const [packsRes, myPacksRes] = await Promise.all([
+          api.get('/packs'),
+          api.get('/tasks/my-packs').catch(() => null),
+        ]);
         if (!active) return;
 
         const apiPacks = packsRes.data.data.packs || [];
@@ -75,6 +89,9 @@ export default function PacksPage() {
         } else {
           setPacks(REFERENCE_PACKS);
           setUsingFallback(true);
+        }
+        if (myPacksRes?.data?.data?.packs) {
+          setMySubscriptions(myPacksRes.data.data.packs);
         }
       } catch (err) {
         if (!active) return;
@@ -120,19 +137,19 @@ export default function PacksPage() {
   }
 
   const startPollingStatus = useCallback(
-    (subscriptionId) => {
+    (externalRef) => {
       stopPolling();
       pollIntervalRef.current = setInterval(async () => {
         try {
-          const { data } = await api.get(`/subscriptions/${subscriptionId}`);
-          const sub = data.data.subscription;
+          const { data } = await api.get(`/subscriptions/checkout/${externalRef}`);
+          const checkout = data.data.checkout;
 
-          if (sub.status === 'ACTIVE') {
+          if (checkout?.status === 'ACTIVE') {
             stopPolling();
             setPendingCheckout((prev) => (prev ? { ...prev, status: 'ACTIVE' } : prev));
-            await refreshUser();
+            await Promise.all([refreshUser(), refreshMyPacks()]);
             toast.success(t('packs.toastConfirmed'));
-          } else if (sub.status === 'CANCELLED') {
+          } else if (checkout?.status === 'CANCELLED') {
             stopPolling();
             setPendingCheckout((prev) => (prev ? { ...prev, status: 'CANCELLED' } : prev));
             toast.error(t('packs.toastFailed'));
@@ -142,7 +159,7 @@ export default function PacksPage() {
         }
       }, 3000);
     },
-    [refreshUser, stopPolling, t],
+    [refreshMyPacks, refreshUser, stopPolling, t],
   );
 
   async function handleInitiatePayment(e) {
@@ -162,17 +179,17 @@ export default function PacksPage() {
         phone: normalizeCameroonPhone(phone),
       });
 
-      const { subscription, transaction, payment } = data.data;
+      const { checkout, transaction, payment } = data.data;
+      const ref = checkout?.externalRef || transaction.externalRef;
       setPendingCheckout({
-        subscriptionId: subscription.id,
-        externalRef: transaction.externalRef,
+        externalRef: ref,
         amount: transaction.amount,
         provider: payment?.provider || aggregator,
         operator,
-        status: subscription.status,
+        status: checkout?.status || 'PENDING_PAYMENT',
       });
 
-      startPollingStatus(subscription.id);
+      startPollingStatus(ref);
     } catch (err) {
       toast.error(getApiErrorMessage(err, t('packs.toastInitError')));
     } finally {
@@ -194,7 +211,7 @@ export default function PacksPage() {
       if (simulatedStatus === 'SUCCESS') {
         stopPolling();
         setPendingCheckout((prev) => (prev ? { ...prev, status: 'ACTIVE' } : prev));
-        await refreshUser();
+        await Promise.all([refreshUser(), refreshMyPacks()]);
         toast.success(t('packs.toastSandboxOk'));
       } else {
         stopPolling();
@@ -205,6 +222,34 @@ export default function PacksPage() {
       toast.error(getApiErrorMessage(err, t('packs.toastSimError')));
     } finally {
       setSimulating(false);
+    }
+  }
+
+  const activeCountByPackId = new Map();
+  const completedCountByPackId = new Map();
+  const activeSummaryList = [];
+  const activeSummaryMap = new Map();
+
+  for (const sub of mySubscriptions) {
+    if (!sub.pack) continue;
+    const pid = sub.pack.id;
+    if (sub.status === 'ACTIVE') {
+      activeCountByPackId.set(pid, (activeCountByPackId.get(pid) || 0) + 1);
+      const existing = activeSummaryMap.get(pid);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        const entry = {
+          packId: pid,
+          packName: sub.pack.name,
+          badgeColor: sub.pack.badgeColor || '#10B981',
+          count: 1,
+        };
+        activeSummaryMap.set(pid, entry);
+        activeSummaryList.push(entry);
+      }
+    } else if (sub.status === 'COMPLETED') {
+      completedCountByPackId.set(pid, (completedCountByPackId.get(pid) || 0) + 1);
     }
   }
 
@@ -226,6 +271,40 @@ export default function PacksPage() {
           {t('packs.gateway', { name: aggregator })}
         </Badge>
       </div>
+
+      {/* Active Subscribed Packs Banner */}
+      {activeSummaryList.length > 0 && (
+        <div className="rounded-2xl border border-[var(--gain-border)] bg-[var(--gain-bg)] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--gain)] mr-1">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              {t('packs.activeBannerTitle')} :
+            </span>
+            {activeSummaryList.map((ap) => (
+              <span
+                key={ap.packId}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gain-border)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)]"
+              >
+                <span
+                  className="h-2 w-2 rounded-full shrink-0"
+                  style={{ backgroundColor: ap.badgeColor }}
+                />
+                <span>{ap.packName}</span>
+                {ap.count > 1 && (
+                  <span className="font-bold text-[var(--gain)]">×{ap.count}</span>
+                )}
+              </span>
+            ))}
+          </div>
+          <Link
+            to="/tasks"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[var(--gain)] hover:underline shrink-0"
+          >
+            {t('packs.activeBannerCta')}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      )}
 
       {/* Referral Rule Callout */}
       <div className="rounded-2xl border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] p-4 flex items-start gap-3 text-sm">
@@ -252,6 +331,9 @@ export default function PacksPage() {
           {packs.map((pack, index) => {
             const netProfit = Number(pack.totalExpectedReturn) - Number(pack.price);
             const packTheme = getPackCardClasses(pack, customPackStyle);
+            const activeCount = activeCountByPackId.get(pack.id) || 0;
+            const completedCount = completedCountByPackId.get(pack.id) || 0;
+            const isSubscribedActive = activeCount > 0;
 
             return (
               <motion.article
@@ -262,10 +344,12 @@ export default function PacksPage() {
               >
                 <Card
                   interactive
-                  className={`h-full p-6 flex flex-col justify-between ${packTheme.card}`}
+                  className={`h-full p-6 flex flex-col justify-between ${packTheme.card} ${
+                    isSubscribedActive ? 'ring-2 ring-emerald-500/35 border-[var(--gain-border)]' : ''
+                  }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-start justify-between gap-2.5">
                       <div className="flex items-center gap-3.5 min-w-0">
                         <PackIcon pack={pack} size="md" className={packTheme.iconFrame} />
                         <div className="min-w-0">
@@ -278,6 +362,18 @@ export default function PacksPage() {
                           </p>
                         </div>
                       </div>
+                      {isSubscribedActive ? (
+                        <Badge tone="gain" className="shrink-0">
+                          <Check className="h-3 w-3" strokeWidth={2.8} />
+                          {activeCount > 1
+                            ? t('packs.badgeActiveCount', { count: activeCount })
+                            : t('packs.badgeActive')}
+                        </Badge>
+                      ) : completedCount > 0 ? (
+                        <Badge tone="blue" className="shrink-0">
+                          {t('packs.badgeCompleted')}
+                        </Badge>
+                      ) : null}
                     </div>
 
                     <div className={`mt-5 rounded-2xl border p-4 ${packTheme.inset}`}>
@@ -334,7 +430,9 @@ export default function PacksPage() {
                       className={`w-full ${packTheme.button}`}
                       size="lg"
                     >
-                      {t('packs.subscribeBtn', { pack: pack.name })}
+                      {isSubscribedActive
+                        ? t('packs.subscribeAgainBtn', { pack: pack.name })
+                        : t('packs.subscribeBtn', { pack: pack.name })}
                       <ArrowRight className="h-4 w-4" />
                     </Button>
                   </div>

@@ -102,6 +102,28 @@ export default function DashboardPage() {
   const activePacks = taskPacks.filter((p) => p.status === 'ACTIVE');
   const readyTasks = activePacks.filter((p) => p.canClick);
 
+  const subscribedPackGroups = (() => {
+    const map = new Map();
+    for (const item of activePacks) {
+      if (!item.pack) continue;
+      const existing = map.get(item.pack.id);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(item.pack.id, {
+          packId: item.pack.id,
+          packName: item.pack.name,
+          badgeColor: item.pack.badgeColor || '#10B981',
+          count: 1,
+        });
+      }
+    }
+    if (map.size === 0 && Array.isArray(user?.activePacks)) {
+      return user.activePacks;
+    }
+    return Array.from(map.values());
+  })();
+
   return (
     <div className="space-y-6">
       {/* Hero Wallet Card */}
@@ -131,6 +153,31 @@ export default function DashboardPage() {
                 {formatFCFA(user?.totalWithdrawn)}
               </span>
             </p>
+            {subscribedPackGroups.length > 0 && (
+              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                  {t('dashboard.subscribedPacksLabel')}
+                </span>
+                {subscribedPackGroups.map((pg) => (
+                  <Link
+                    key={pg.packId}
+                    to="/tasks"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/12 border border-white/20 px-3 py-1 text-xs font-semibold text-white hover:bg-white/20 transition-colors"
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full shrink-0"
+                      style={{ backgroundColor: pg.badgeColor || '#10B981' }}
+                    />
+                    <span>{pg.packName}</span>
+                    {pg.count > 1 && (
+                      <span className="rounded-full bg-emerald-400/25 px-1.5 py-0 text-[10px] font-bold text-emerald-200">
+                        ×{pg.count}
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -404,15 +451,19 @@ export default function DashboardPage() {
           ) : (
             <div className="divide-y divide-[var(--border-subtle)]">
               {transactions.map((tx) => {
-                const label = TX_TYPE_KEYS[tx.type] ? t(TX_TYPE_KEYS[tx.type]) : tx.type;
+                const baseLabel = TX_TYPE_KEYS[tx.type] ? t(TX_TYPE_KEYS[tx.type]) : tx.type;
+                const label =
+                  tx.type === 'DEPOSIT' && tx.metadata?.packName
+                    ? `${baseLabel} — ${tx.metadata.packName}`
+                    : baseLabel;
                 const statusMeta = TX_STATUS_META[tx.status] || {
                   label: tx.status,
                   tone: 'neutral',
                 };
                 const statusLabel = statusMeta.labelKey ? t(statusMeta.labelKey) : statusMeta.label;
-                const isNegative =
+                const isDeposit = tx.type === 'DEPOSIT';
+                const isDebit =
                   tx.type === 'WITHDRAWAL' ||
-                  tx.type === 'DEPOSIT' ||
                   (tx.type === 'ADMIN_ADJUSTMENT' && tx.metadata?.direction === 'DEBIT');
 
                 return (
@@ -423,12 +474,16 @@ export default function DashboardPage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={`h-9 w-9 shrink-0 rounded-xl border flex items-center justify-center ${
-                          isNegative
-                            ? 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
-                            : 'bg-[var(--gain-bg)] border-[var(--gain-border)] text-[var(--gain)]'
+                          isDeposit
+                            ? 'bg-[var(--brand-secondary-soft)] border-blue-200/70 text-[var(--brand-secondary)]'
+                            : isDebit
+                              ? 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                              : 'bg-[var(--gain-bg)] border-[var(--gain-border)] text-[var(--gain)]'
                         }`}
                       >
-                        {isNegative ? (
+                        {isDeposit ? (
+                          <Package className="h-4 w-4" />
+                        ) : isDebit ? (
                           <ArrowUpRight className="h-4 w-4" />
                         ) : (
                           <ArrowDownLeft className="h-4 w-4" />
@@ -447,10 +502,14 @@ export default function DashboardPage() {
                     <div className="text-right shrink-0">
                       <p
                         className={`text-sm font-bold tabular-nums ${
-                          isNegative ? 'text-[var(--text-primary)]' : 'text-[var(--gain)]'
+                          isDeposit
+                            ? 'text-[var(--brand-secondary)]'
+                            : isDebit
+                              ? 'text-[var(--text-primary)]'
+                              : 'text-[var(--gain)]'
                         }`}
                       >
-                        {isNegative ? '-' : '+'}
+                        {isDeposit ? '' : isDebit ? '-' : '+'}
                         {formatFCFA(tx.amount)}
                       </p>
                       <Badge tone={statusMeta.tone} className="mt-1">

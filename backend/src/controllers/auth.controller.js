@@ -43,7 +43,48 @@ function signToken(user) {
   });
 }
 
-export function sanitizeUser(user, baseUrl = env.frontendUrl) {
+async function loadActivePacksSummary(userId) {
+  const subs = await prisma.userSubscription.findMany({
+    where: { userId, status: 'ACTIVE' },
+    select: {
+      pack: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          badgeColor: true,
+          displayOrder: true,
+        },
+      },
+    },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  const grouped = new Map();
+  for (const sub of subs) {
+    if (!sub.pack) continue;
+    const existing = grouped.get(sub.pack.id);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      grouped.set(sub.pack.id, {
+        packId: sub.pack.id,
+        packName: sub.pack.name,
+        slug: sub.pack.slug,
+        badgeColor: sub.pack.badgeColor || '#10B981',
+        displayOrder: sub.pack.displayOrder ?? 0,
+        count: 1,
+      });
+    }
+  }
+
+  return {
+    activePacks: Array.from(grouped.values()).sort((a, b) => a.displayOrder - b.displayOrder),
+    activeSubscriptionsCount: subs.length,
+  };
+}
+
+export function sanitizeUser(user, baseUrl = env.frontendUrl, packSummary = null) {
   const canExposeReferral = user.hasActiveOrPastPack === true;
   const origin = String(baseUrl || env.frontendUrl || '').replace(/\/+$/, '');
   return {
@@ -59,6 +100,8 @@ export function sanitizeUser(user, baseUrl = env.frontendUrl) {
     referralLink: canExposeReferral
       ? `${origin}/register?ref=${user.referralCode}`
       : null,
+    activePacks: packSummary ? packSummary.activePacks : [],
+    activeSubscriptionsCount: packSummary ? packSummary.activeSubscriptionsCount : 0,
     isBlocked: user.isBlocked,
     createdAt: user.createdAt,
   };
@@ -188,15 +231,20 @@ export async function login(req, res) {
     success: true,
     data: {
       token,
-      user: sanitizeUser(user, resolvePublicOrigin(req)),
+      user: sanitizeUser(
+        user,
+        resolvePublicOrigin(req),
+        await loadActivePacksSummary(user.id),
+      ),
     },
   });
 }
 
 export async function getMe(req, res) {
-  const user = await prisma.user.findUnique({
-    where: { id: req.user.id },
-  });
+  const [user, packSummary] = await Promise.all([
+    prisma.user.findUnique({ where: { id: req.user.id } }),
+    loadActivePacksSummary(req.user.id),
+  ]);
 
   if (!user) {
     throw new AppError('Account no longer exists.', 404, 'USER_NOT_FOUND');
@@ -205,7 +253,7 @@ export async function getMe(req, res) {
   res.status(200).json({
     success: true,
     data: {
-      user: sanitizeUser(user, resolvePublicOrigin(req)),
+      user: sanitizeUser(user, resolvePublicOrigin(req), packSummary),
     },
   });
 }
