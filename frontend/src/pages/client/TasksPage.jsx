@@ -10,8 +10,10 @@ import Card from '../../components/ui/Card.jsx';
 import { EmptyState, Skeleton } from '../../components/ui/Feedback.jsx';
 import PackIcon from '../../components/ui/PackIcon.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import { DEMO_TASK_PACKS } from '../../utils/demoData.js';
 import { formatFCFA, getApiErrorMessage } from '../../utils/format.js';
+import { getPackCardClasses } from '../../utils/packTheme.js';
 
 const FILTERS = [
   { id: 'ALL', label: 'Tous' },
@@ -100,7 +102,9 @@ function CoinBurstLayer({ bursts, onCompleteBurst }) {
 
 export default function TasksPage() {
   const { user, isDemoMode, refreshUser, updateDemoBalance } = useAuth();
+  const { settings } = useSiteSettings();
   const prefersReducedMotion = useReducedMotion();
+  const customClientStyle = Boolean(settings?.customStyleClient);
 
   const [packs, setPacks] = useState(() => (isDemoMode ? DEMO_TASK_PACKS : []));
   const [loading, setLoading] = useState(() => !isDemoMode);
@@ -398,13 +402,14 @@ export default function TasksPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredPacks.map((item) => {
             const isClickingThis = clickingId === item.subscriptionId;
+            const packTheme = getPackCardClasses(item.pack, customClientStyle);
 
             return (
               <Card
                 key={item.subscriptionId}
                 interactive
-                className={`p-6 flex flex-col justify-between ${
-                  item.isReady ? 'border-[var(--brand-gold-border)]' : ''
+                className={`p-6 flex flex-col justify-between ${packTheme.card} ${
+                  item.isReady && !customClientStyle ? 'border-[var(--brand-gold-border)]' : ''
                 }`}
               >
                 <div>

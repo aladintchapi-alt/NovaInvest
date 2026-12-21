@@ -24,7 +24,7 @@ const roleSchema = z.object({
 });
 
 const resetPasswordSchema = z.object({
-  newPassword: z.string().min(6, 'Password must be at least 6 characters.').max(128),
+  newPassword: z.string().min(4, 'Password must be at least 4 characters.').max(128),
 });
 
 const adjustBalanceSchema = z.object({

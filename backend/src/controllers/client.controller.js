@@ -11,6 +11,8 @@ export async function getPublicSettings(_req, res) {
       logoUrl: true,
       announcementBanner: true,
       maintenanceMode: true,
+      customStyleClient: true,
+      customStyleAdmin: true,
       minWithdrawal: true,
       maxWithdrawalsPerDay: true,
       withdrawalFeePercent: true,

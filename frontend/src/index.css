@@ -166,3 +166,271 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =========================================================
+   Mode de Personnalisation Premium (activable depuis Admin)
+   ========================================================= */
+
+/* Client workspace enrichment (light + subtle cool mineral tint) */
+[data-custom-client="true"] {
+  --bg-canvas: #edf3f9;
+  --bg-surface: #fbfdff;
+  --bg-elevated: #e8f0f8;
+  --bg-hover: #dde8f4;
+  --border-subtle: #d6e2ef;
+  --border-strong: #bfd0e4;
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 70% 420px at 88% -80px, rgba(16, 185, 129, 0.09), transparent 65%),
+    radial-gradient(ellipse 55% 360px at 10% -60px, rgba(37, 99, 235, 0.07), transparent 65%);
+}
+
+[data-theme="dark"] [data-custom-client="true"] {
+  --bg-canvas: #09101c;
+  --bg-surface: #111c2d;
+  --bg-elevated: #1a2840;
+  --bg-hover: #223452;
+  --border-subtle: #1f304a;
+  --border-strong: #31486b;
+  background-image:
+    radial-gradient(ellipse 70% 420px at 88% -80px, rgba(16, 185, 129, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 360px at 10% -60px, rgba(59, 130, 246, 0.12), transparent 65%);
+}
+
+.client-sidebar-custom {
+  background: linear-gradient(180deg, #f6faff 0%, #eef5fc 100%);
+  border-color: #d0deee;
+}
+
+[data-theme="dark"] .client-sidebar-custom {
+  background: linear-gradient(180deg, #0d1626 0%, #101c30 100%);
+  border-color: #1f304a;
+}
+
+/* Admin executive workspace (rich mineral canvas + deep navy sidebar) */
+[data-custom-admin="true"] {
+  --bg-canvas: #e6edf7;
+  --bg-surface: #f9fbff;
+  --bg-elevated: #ebf2fa;
+  --bg-hover: #dfe9f5;
+  --border-subtle: #cedaeb;
+  --border-strong: #b4c7df;
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 65% 360px at 95% -60px, rgba(37, 99, 235, 0.08), transparent 65%),
+    radial-gradient(ellipse 50% 300px at 20% 100%, rgba(16, 185, 129, 0.06), transparent 65%);
+}
+
+[data-theme="dark"] [data-custom-admin="true"] {
+  --bg-canvas: #080f1a;
+  --bg-surface: #101a2a;
+  --bg-elevated: #18253a;
+  --bg-hover: #21324d;
+  --border-subtle: #1e2f47;
+  --border-strong: #31486b;
+  background-image:
+    radial-gradient(ellipse 65% 360px at 95% -60px, rgba(59, 130, 246, 0.14), transparent 65%),
+    radial-gradient(ellipse 50% 300px at 20% 100%, rgba(16, 185, 129, 0.1), transparent 65%);
+}
+
+.admin-sidebar-custom {
+  background: linear-gradient(180deg, #0f172a 0%, #13213c 60%, #0f1c33 100%);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #f8fafc;
+}
+
+.admin-mobile-header-custom {
+  background: linear-gradient(90deg, #0f172a 0%, #152645 100%);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #f8fafc;
+}
+
+.admin-nav-custom-active {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.28) 0%, rgba(16, 185, 129, 0.18) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.45);
+}
+
+.admin-nav-custom-idle {
+  color: rgba(203, 213, 225, 0.85);
+  border: 1px solid transparent;
+  font-weight: 500;
+}
+
+.admin-nav-custom-idle:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.admin-supervisor-custom {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+/* Full-card tier palettes (applied when customization mode is enabled) */
+.pack-card-custom {
+  transition: transform 0.22s var(--ease-premium), box-shadow 0.22s var(--ease-premium),
+    border-color 0.22s var(--ease-premium);
+}
+
+.pack-card-starter {
+  background: linear-gradient(155deg, #ecfdf5 0%, #f7fefb 48%, #d1fae5 100%);
+  border-color: rgba(16, 185, 129, 0.34);
+  box-shadow: 0 10px 28px -14px rgba(5, 150, 105, 0.28);
+}
+.pack-card-starter:hover {
+  border-color: rgba(5, 150, 105, 0.55);
+  box-shadow: 0 18px 36px -14px rgba(5, 150, 105, 0.36);
+}
+.pack-inset-starter {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(16, 185, 129, 0.24);
+}
+.pack-btn-starter {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  box-shadow: 0 8px 20px -8px rgba(5, 150, 105, 0.5);
+}
+
+.pack-card-bronze {
+  background: linear-gradient(155deg, #fff7ed 0%, #fffbf5 48%, #ffedd5 100%);
+  border-color: rgba(234, 88, 12, 0.32);
+  box-shadow: 0 10px 28px -14px rgba(194, 65, 12, 0.24);
+}
+.pack-card-bronze:hover {
+  border-color: rgba(194, 65, 12, 0.52);
+  box-shadow: 0 18px 36px -14px rgba(194, 65, 12, 0.34);
+}
+.pack-inset-bronze {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(234, 88, 12, 0.22);
+}
+.pack-btn-bronze {
+  background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
+  box-shadow: 0 8px 20px -8px rgba(194, 65, 12, 0.46);
+}
+
+.pack-card-silver {
+  background: linear-gradient(155deg, #f1f5f9 0%, #f8fafc 48%, #e2e8f0 100%);
+  border-color: rgba(100, 116, 139, 0.36);
+  box-shadow: 0 10px 28px -14px rgba(71, 85, 105, 0.26);
+}
+.pack-card-silver:hover {
+  border-color: rgba(71, 85, 105, 0.58);
+  box-shadow: 0 18px 36px -14px rgba(71, 85, 105, 0.36);
+}
+.pack-inset-silver {
+  background: rgba(255, 255, 255, 0.76);
+  border-color: rgba(100, 116, 139, 0.26);
+}
+.pack-btn-silver {
+  background: linear-gradient(135deg, #334155 0%, #475569 100%);
+  box-shadow: 0 8px 20px -8px rgba(51, 65, 85, 0.48);
+}
+
+.pack-card-gold {
+  background: linear-gradient(155deg, #fffbeb 0%, #fffdf4 48%, #fef3c7 100%);
+  border-color: rgba(217, 119, 6, 0.38);
+  box-shadow: 0 10px 28px -14px rgba(217, 119, 6, 0.28);
+}
+.pack-card-gold:hover {
+  border-color: rgba(180, 83, 9, 0.56);
+  box-shadow: 0 18px 36px -14px rgba(217, 119, 6, 0.38);
+}
+.pack-inset-gold {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(217, 119, 6, 0.26);
+}
+.pack-btn-gold {
+  background: linear-gradient(135deg, #b45309 0%, #d97706 100%);
+  box-shadow: 0 8px 20px -8px rgba(180, 83, 9, 0.48);
+}
+
+.pack-card-platinum {
+  background: linear-gradient(155deg, #f0f9ff 0%, #f8fcff 48%, #e0f2fe 100%);
+  border-color: rgba(2, 132, 199, 0.34);
+  box-shadow: 0 10px 28px -14px rgba(2, 132, 199, 0.26);
+}
+.pack-card-platinum:hover {
+  border-color: rgba(3, 105, 161, 0.55);
+  box-shadow: 0 18px 36px -14px rgba(2, 132, 199, 0.36);
+}
+.pack-inset-platinum {
+  background: rgba(255, 255, 255, 0.76);
+  border-color: rgba(2, 132, 199, 0.24);
+}
+.pack-btn-platinum {
+  background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
+  box-shadow: 0 8px 20px -8px rgba(3, 105, 161, 0.48);
+}
+
+.pack-card-diamond {
+  background: linear-gradient(155deg, #eef2ff 0%, #f6f7ff 48%, #e0e7ff 100%);
+  border-color: rgba(79, 70, 229, 0.34);
+  box-shadow: 0 10px 28px -14px rgba(67, 56, 202, 0.28);
+}
+.pack-card-diamond:hover {
+  border-color: rgba(67, 56, 202, 0.56);
+  box-shadow: 0 18px 36px -14px rgba(67, 56, 202, 0.38);
+}
+.pack-inset-diamond {
+  background: rgba(255, 255, 255, 0.76);
+  border-color: rgba(79, 70, 229, 0.24);
+}
+.pack-btn-diamond {
+  background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);
+  box-shadow: 0 8px 20px -8px rgba(67, 56, 202, 0.5);
+}
+
+.pack-card-default {
+  background: linear-gradient(155deg, #f0fdfa 0%, #f7fefd 48%, #ccfbf1 100%);
+  border-color: rgba(13, 148, 136, 0.34);
+  box-shadow: 0 10px 28px -14px rgba(15, 118, 110, 0.26);
+}
+.pack-card-default:hover {
+  border-color: rgba(15, 118, 110, 0.54);
+  box-shadow: 0 18px 36px -14px rgba(15, 118, 110, 0.34);
+}
+.pack-inset-default {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(13, 148, 136, 0.22);
+}
+.pack-btn-default {
+  background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
+  box-shadow: 0 8px 20px -8px rgba(15, 118, 110, 0.46);
+}
+
+/* Dark theme variants for tinted pack cards */
+[data-theme="dark"] .pack-card-starter {
+  background: linear-gradient(155deg, rgba(6, 78, 59, 0.45) 0%, #111c2d 55%, rgba(16, 185, 129, 0.16) 100%);
+  border-color: rgba(16, 185, 129, 0.38);
+}
+[data-theme="dark"] .pack-card-bronze {
+  background: linear-gradient(155deg, rgba(124, 45, 18, 0.42) 0%, #111c2d 55%, rgba(234, 88, 12, 0.16) 100%);
+  border-color: rgba(249, 115, 22, 0.36);
+}
+[data-theme="dark"] .pack-card-silver {
+  background: linear-gradient(155deg, rgba(51, 65, 85, 0.55) 0%, #111c2d 55%, rgba(148, 163, 184, 0.18) 100%);
+  border-color: rgba(148, 163, 184, 0.35);
+}
+[data-theme="dark"] .pack-card-gold {
+  background: linear-gradient(155deg, rgba(120, 53, 15, 0.45) 0%, #111c2d 55%, rgba(245, 158, 11, 0.16) 100%);
+  border-color: rgba(245, 158, 11, 0.38);
+}
+[data-theme="dark"] .pack-card-platinum {
+  background: linear-gradient(155deg, rgba(12, 74, 110, 0.48) 0%, #111c2d 55%, rgba(14, 165, 233, 0.16) 100%);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+[data-theme="dark"] .pack-card-diamond {
+  background: linear-gradient(155deg, rgba(49, 46, 129, 0.5) 0%, #111c2d 55%, rgba(99, 102, 241, 0.18) 100%);
+  border-color: rgba(129, 140, 248, 0.38);
+}
+[data-theme="dark"] .pack-card-default {
+  background: linear-gradient(155deg, rgba(19, 78, 74, 0.46) 0%, #111c2d 55%, rgba(20, 184, 166, 0.16) 100%);
+  border-color: rgba(45, 212, 191, 0.34);
+}
+[data-theme="dark"] [class*="pack-inset-"] {
+  background: rgba(15, 23, 42, 0.52);
+  border-color: rgba(148, 163, 184, 0.2);
+}

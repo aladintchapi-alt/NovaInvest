@@ -24,6 +24,7 @@ import { useAuth } from '../hooks/useAuth.js';
 import { useSiteSettings } from '../hooks/useSiteSettings.js';
 import { formatFCFA } from '../utils/format.js';
 import { REFERENCE_PACKS } from '../utils/packs.js';
+import { getPackCardClasses } from '../utils/packTheme.js';
 
 const MOTION_EASE = [0.22, 1, 0.36, 1];
 
@@ -80,8 +81,13 @@ export default function LandingPage() {
   const activePack = packs[Math.min(selectedIdx, packs.length - 1)] || REFERENCE_PACKS[0];
   const activeNetProfit = Number(activePack.totalExpectedReturn) - Number(activePack.price);
 
+  const customClientStyle = Boolean(settings?.customStyleClient);
+
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col">
+    <div
+      data-custom-client={customClientStyle ? 'true' : 'false'}
+      className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col"
+    >
       {/* Sticky Bright Navbar */}
       <header
         className={`sticky top-0 z-40 transition-all duration-200 ${
@@ -113,8 +119,8 @@ export default function LandingPage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
-            <ThemeToggle />
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
+            <ThemeToggle className="h-9 w-9 sm:h-10 sm:w-10" />
             {isAuthenticated ? (
               <Link to={isAdmin ? '/admin/dashboard' : '/dashboard'}>
                 <Button size="sm">
@@ -126,12 +132,15 @@ export default function LandingPage() {
               <>
                 <Link
                   to="/login"
-                  className="hidden sm:inline-flex items-center min-h-[38px] px-3.5 rounded-xl text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+                  className="inline-flex items-center min-h-[36px] sm:min-h-[38px] px-2.5 sm:px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors whitespace-nowrap"
                 >
                   Connexion
                 </Link>
                 <Link to="/register">
-                  <Button size="sm">Ouvrir un compte</Button>
+                  <Button size="sm" className="px-3 sm:px-3.5 whitespace-nowrap">
+                    <span className="sm:hidden">S’inscrire</span>
+                    <span className="hidden sm:inline">Ouvrir un compte</span>
+                  </Button>
                 </Link>
               </>
             )}
@@ -176,7 +185,7 @@ export default function LandingPage() {
                 geste et suivez vos retraits Mobile Money en temps réel.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link to={isAuthenticated ? (isAdmin ? '/admin/dashboard' : '/dashboard') : '/register'}>
                   <Button size="lg">
                     {isAuthenticated
@@ -187,11 +196,19 @@ export default function LandingPage() {
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
-                <a href="#simulateur">
-                  <Button variant="secondary" size="lg">
-                    Simuler mes gains
-                  </Button>
-                </a>
+                {!isAuthenticated ? (
+                  <Link to="/login">
+                    <Button variant="secondary" size="lg">
+                      Se connecter
+                    </Button>
+                  </Link>
+                ) : (
+                  <a href="#simulateur">
+                    <Button variant="secondary" size="lg">
+                      Simuler mes gains
+                    </Button>
+                  </a>
+                )}
               </div>
 
               <div className="pt-4 grid grid-cols-3 gap-3 max-w-lg">
@@ -345,6 +362,7 @@ export default function LandingPage() {
             <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {packs.map((pack, index) => {
                 const netProfit = Number(pack.totalExpectedReturn) - Number(pack.price);
+                const packTheme = getPackCardClasses(pack, customClientStyle);
 
                 return (
                   <motion.div
@@ -356,12 +374,12 @@ export default function LandingPage() {
                   >
                     <Card
                       interactive
-                      className="h-full p-6 flex flex-col justify-between"
+                      className={`h-full p-6 flex flex-col justify-between ${packTheme.card}`}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <PackIcon pack={pack} size="md" />
+                            <PackIcon pack={pack} size="md" className={packTheme.iconFrame} />
                             <div className="min-w-0">
                               <h3 className="truncate font-display text-xl font-bold text-[var(--text-primary)]">
                                 {pack.name}
@@ -373,7 +391,9 @@ export default function LandingPage() {
                           </div>
                         </div>
 
-                        <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 p-4">
+                        <div
+                          className={`mt-5 rounded-2xl border p-4 ${packTheme.inset}`}
+                        >
                           <p className="text-xs font-medium text-[var(--text-muted)]">
                             Souscription
                           </p>
@@ -421,7 +441,14 @@ export default function LandingPage() {
                           to={isAuthenticated ? (isAdmin ? '/admin/dashboard' : '/packs') : '/register'}
                           className="block"
                         >
-                          <Button variant="secondary" className="w-full hover:border-emerald-500 hover:text-[var(--brand-primary)]">
+                          <Button
+                            variant={customClientStyle ? 'primary' : 'secondary'}
+                            className={`w-full ${
+                              customClientStyle
+                                ? packTheme.button
+                                : 'hover:border-emerald-500 hover:text-[var(--brand-primary)]'
+                            }`}
+                          >
                             Choisir {pack.name}
                             <ArrowRight className="h-4 w-4" />
                           </Button>

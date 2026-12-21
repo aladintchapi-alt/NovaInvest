@@ -1,8 +1,10 @@
 import {
   AlertTriangle,
+  Check,
   CreditCard,
   ImagePlus,
   MessageCircle,
+  Palette,
   Plus,
   Save,
   Send,
@@ -36,6 +38,8 @@ export default function AdminSettingsPage() {
   const [siteName, setSiteName] = useState('NovaInvest');
   const [announcementBanner, setAnnouncementBanner] = useState('');
   const [maintenanceMode, setMaintenanceMode] = useState(false);
+  const [customStyleClient, setCustomStyleClient] = useState(false);
+  const [customStyleAdmin, setCustomStyleAdmin] = useState(false);
   const [minWithdrawal, setMinWithdrawal] = useState('1000');
   const [maxWithdrawalsPerDay, setMaxWithdrawalsPerDay] = useState('2');
   const [withdrawalFeePercent, setWithdrawalFeePercent] = useState('0');
@@ -61,6 +65,8 @@ export default function AdminSettingsPage() {
         setSiteName(s.siteName || 'NovaInvest');
         setAnnouncementBanner(s.announcementBanner || '');
         setMaintenanceMode(Boolean(s.maintenanceMode));
+        setCustomStyleClient(Boolean(s.customStyleClient));
+        setCustomStyleAdmin(Boolean(s.customStyleAdmin));
         setMinWithdrawal(String(s.minWithdrawal ?? '1000'));
         setMaxWithdrawalsPerDay(String(s.maxWithdrawalsPerDay ?? '2'));
         setWithdrawalFeePercent(String(s.withdrawalFeePercent ?? '0'));
@@ -136,6 +142,8 @@ export default function AdminSettingsPage() {
       fd.append('siteName', siteName.trim());
       fd.append('announcementBanner', announcementBanner);
       fd.append('maintenanceMode', String(maintenanceMode));
+      fd.append('customStyleClient', String(customStyleClient));
+      fd.append('customStyleAdmin', String(customStyleAdmin));
       fd.append('minWithdrawal', minWithdrawal);
       fd.append('maxWithdrawalsPerDay', maxWithdrawalsPerDay);
       fd.append('withdrawalFeePercent', withdrawalFeePercent);
@@ -155,6 +163,8 @@ export default function AdminSettingsPage() {
       setSiteName(saved.siteName || 'NovaInvest');
       setAnnouncementBanner(saved.announcementBanner || '');
       setMaintenanceMode(Boolean(saved.maintenanceMode));
+      setCustomStyleClient(Boolean(saved.customStyleClient));
+      setCustomStyleAdmin(Boolean(saved.customStyleAdmin));
       setMinWithdrawal(String(saved.minWithdrawal ?? '1000'));
       setMaxWithdrawalsPerDay(String(saved.maxWithdrawalsPerDay ?? '2'));
       setWithdrawalFeePercent(String(saved.withdrawalFeePercent ?? '0'));
@@ -348,6 +358,120 @@ export default function AdminSettingsPage() {
             }}
             placeholder="https://exemple.com/logo.png"
           />
+        </div>
+      </Card>
+
+      {/* Appearance & Customization Mode */}
+      <Card className="p-6 space-y-5">
+        <div>
+          <h2 className="font-display text-xl font-bold text-[var(--text-primary)] flex items-center gap-2.5">
+            <span className="h-8 w-8 rounded-lg bg-indigo-500/12 text-indigo-600 flex items-center justify-center">
+              <Palette className="h-4.5 w-4.5" />
+            </span>
+            Apparence & Mode de Personnalisation
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            Activez le mode personnalisé (cartes de packs colorées par palier et ambiances
+            visuelles enrichies) sur l’espace de votre choix. Le style Standard reste celui par
+            défaut.
+          </p>
+        </div>
+
+        {/* 4 Quick Presets */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            {
+              id: 'standard',
+              label: 'Standard',
+              desc: 'Style épuré par défaut',
+              client: false,
+              admin: false,
+            },
+            {
+              id: 'admin',
+              label: 'Admin uniquement',
+              desc: 'Console enrichie bleu nuit',
+              client: false,
+              admin: true,
+            },
+            {
+              id: 'client',
+              label: 'Client uniquement',
+              desc: 'Packs colorés & fond doux',
+              client: true,
+              admin: false,
+            },
+            {
+              id: 'both',
+              label: 'Client & Admin',
+              desc: 'Personnalisé partout',
+              client: true,
+              admin: true,
+            },
+          ].map((preset) => {
+            const active =
+              customStyleClient === preset.client && customStyleAdmin === preset.admin;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  setCustomStyleClient(preset.client);
+                  setCustomStyleAdmin(preset.admin);
+                }}
+                className={`relative rounded-2xl border-2 p-3.5 text-left transition-all cursor-pointer ${
+                  active
+                    ? 'border-[var(--brand-secondary)] bg-[var(--brand-secondary-soft)] shadow-sm'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                {active && (
+                  <span className="absolute right-2.5 top-2.5 h-5 w-5 rounded-full bg-[var(--brand-secondary)] text-white flex items-center justify-center">
+                    <Check className="h-3 w-3" strokeWidth={3} />
+                  </span>
+                )}
+                <p className="text-xs font-bold text-[var(--text-primary)] pr-6">{preset.label}</p>
+                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{preset.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Independent Toggles */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 cursor-pointer">
+            <div>
+              <p className="text-sm font-bold text-[var(--text-primary)]">
+                Espace Client & Cartes Packs colorées
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Dégradés harmonisés par palier sur les cartes Starter à Diamond et fond perlé.
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={customStyleClient}
+              onChange={(e) => setCustomStyleClient(e.target.checked)}
+              className="h-5 w-5 accent-emerald-600 cursor-pointer shrink-0"
+            />
+          </label>
+
+          <label className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 cursor-pointer">
+            <div>
+              <p className="text-sm font-bold text-[var(--text-primary)]">
+                Console Admin enrichie
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Sidebar bleu nuit exécutif, fond minéral contrasté et cartes de packs teintées.
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={customStyleAdmin}
+              onChange={(e) => setCustomStyleAdmin(e.target.checked)}
+              className="h-5 w-5 accent-blue-600 cursor-pointer shrink-0"
+            />
+          </label>
         </div>
       </Card>
 

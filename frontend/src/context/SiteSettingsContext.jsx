@@ -11,6 +11,8 @@ function normalizeSettings(raw) {
     logoUrl: raw.logoUrl || null,
     announcementBanner: raw.announcementBanner || null,
     maintenanceMode: Boolean(raw.maintenanceMode),
+    customStyleClient: Boolean(raw.customStyleClient),
+    customStyleAdmin: Boolean(raw.customStyleAdmin),
     minWithdrawal: String(raw.minWithdrawal ?? DEFAULT_SITE_SETTINGS.minWithdrawal),
     maxWithdrawalsPerDay: Number(
       raw.maxWithdrawalsPerDay ?? DEFAULT_SITE_SETTINGS.maxWithdrawalsPerDay,

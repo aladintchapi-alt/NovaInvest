@@ -5,6 +5,8 @@ export const DEFAULT_SITE_SETTINGS = {
   logoUrl: null,
   announcementBanner: null,
   maintenanceMode: false,
+  customStyleClient: false,
+  customStyleAdmin: false,
   minWithdrawal: '1000',
   maxWithdrawalsPerDay: 2,
   withdrawalFeePercent: '0',

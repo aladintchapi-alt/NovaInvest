@@ -48,6 +48,7 @@ export default function ClientLayout() {
   const bannerText = (settings?.announcementBanner || '').trim();
   const showBanner = Boolean(bannerText && dismissedBanner !== bannerText);
   const inMaintenance = Boolean(settings?.maintenanceMode && !isAdmin);
+  const isCustomClient = Boolean(settings?.customStyleClient);
 
   function handleDismissBanner() {
     setDismissedBanner(bannerText);
@@ -64,9 +65,18 @@ export default function ClientLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col">
+    <div
+      data-custom-client={isCustomClient ? 'true' : 'false'}
+      className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col"
+    >
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:w-68 lg:flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] z-30">
+      <aside
+        className={`hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:w-68 lg:flex-col border-r z-30 ${
+          isCustomClient
+            ? 'client-sidebar-custom'
+            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
+        }`}
+      >
         <div className="flex items-center justify-between px-5 h-16 border-b border-[var(--border-subtle)]">
           <Link to="/" className="hover:opacity-90 transition-opacity">
             <BrandLogo size="sm" />

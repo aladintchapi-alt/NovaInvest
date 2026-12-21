@@ -250,8 +250,8 @@ export default function AdminUsersPage() {
 
   async function handleResetPasswordSubmit(e) {
     e.preventDefault();
-    if (!passwordTarget || newPassword.length < 6) {
-      toast.error('Le mot de passe doit contenir au moins 6 caractères.');
+    if (!passwordTarget || newPassword.length < 4) {
+      toast.error('Le mot de passe doit contenir au moins 4 caractères.');
       return;
     }
     setSubmitting(true);
@@ -1086,7 +1086,7 @@ export default function AdminUsersPage() {
               <form onSubmit={handleResetPasswordSubmit} className="mt-4 space-y-4">
                 <Input
                   id="rst-pwd"
-                  label="Nouveau mot de passe (min. 6 caractères)"
+                  label="Nouveau mot de passe (min. 4 caractères)"
                   type="text"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}

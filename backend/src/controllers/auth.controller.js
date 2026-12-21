@@ -15,7 +15,7 @@ const registerSchema = z.object({
     .max(30, 'Username must be at most 30 characters.')
     .regex(/^[a-zA-Z0-9_.-]+$/, 'Username may only contain letters, numbers, _, ., and -.'),
   phone: z.union([z.string(), z.number()]),
-  password: z.string().min(6, 'Password must be at least 6 characters.').max(128),
+  password: z.string().min(4, 'Password must be at least 4 characters.').max(128),
   referralCode: z.string().trim().optional().nullable(),
 });
 

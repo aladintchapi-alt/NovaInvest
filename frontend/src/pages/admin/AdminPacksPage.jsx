@@ -17,7 +17,9 @@ import Card from '../../components/ui/Card.jsx';
 import { Skeleton } from '../../components/ui/Feedback.jsx';
 import Input from '../../components/ui/Input.jsx';
 import PackIcon from '../../components/ui/PackIcon.jsx';
+import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import { formatFCFA, getApiErrorMessage } from '../../utils/format.js';
+import { getPackCardClasses } from '../../utils/packTheme.js';
 
 const EMPTY_FORM = {
   name: '',
@@ -34,6 +36,8 @@ const EMPTY_FORM = {
 };
 
 export default function AdminPacksPage() {
+  const { settings } = useSiteSettings();
+  const customAdminStyle = Boolean(settings?.customStyleAdmin);
   const [packs, setPacks] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -233,99 +237,102 @@ export default function AdminPacksPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {packs.map((pack) => (
-            <Card
-              key={pack.id}
-              interactive
-              className={`p-5 flex flex-col justify-between ${
-                pack.isActive ? '' : 'opacity-70'
-              }`}
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <PackIcon pack={pack} size="md" />
-                    <div className="min-w-0">
-                      <h2 className="truncate font-display text-lg font-bold text-[var(--text-primary)]">
-                        {pack.name}
-                      </h2>
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        Ordre #{pack.displayOrder} • {pack._count?.subscriptions ?? 0}{' '}
-                        souscription(s)
+          {packs.map((pack) => {
+            const packTheme = getPackCardClasses(pack, customAdminStyle);
+            return (
+              <Card
+                key={pack.id}
+                interactive
+                className={`p-5 flex flex-col justify-between ${packTheme.card} ${
+                  pack.isActive ? '' : 'opacity-70'
+                }`}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <PackIcon pack={pack} size="md" className={packTheme.iconFrame} />
+                      <div className="min-w-0">
+                        <h2 className="truncate font-display text-lg font-bold text-[var(--text-primary)]">
+                          {pack.name}
+                        </h2>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          Ordre #{pack.displayOrder} • {pack._count?.subscriptions ?? 0}{' '}
+                          souscription(s)
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePack(pack)}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer transition-colors ${
+                        pack.isActive
+                          ? 'bg-[var(--gain-bg)] text-[var(--gain)] border-[var(--gain-border)]'
+                          : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)]'
+                      }`}
+                    >
+                      <Power className="h-3 w-3" />
+                      {pack.isActive ? 'Actif' : 'Inactif'}
+                    </button>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
+                    <div className={`rounded-xl p-2.5 border ${packTheme.inset}`}>
+                      <span className="text-[var(--text-muted)]">Prix</span>
+                      <p className="mt-0.5 font-bold text-[var(--text-primary)] tabular-nums">
+                        {formatFCFA(pack.price)}
+                      </p>
+                    </div>
+                    <div className={`rounded-xl p-2.5 border ${packTheme.inset}`}>
+                      <span className="text-[var(--text-muted)]">
+                        Retour (+{pack.bonusPercent}%)
+                      </span>
+                      <p className="mt-0.5 font-bold text-[var(--brand-gold)] tabular-nums">
+                        {formatFCFA(pack.totalExpectedReturn)}
+                      </p>
+                    </div>
+                    <div className={`rounded-xl p-2.5 border ${packTheme.inset}`}>
+                      <span className="text-[var(--text-muted)]">Gain / jour</span>
+                      <p className="mt-0.5 font-bold text-[var(--gain)] tabular-nums">
+                        {formatFCFA(pack.dailyReward)}
+                      </p>
+                    </div>
+                    <div className={`rounded-xl p-2.5 border ${packTheme.inset}`}>
+                      <span className="text-[var(--text-muted)]">Parrainage</span>
+                      <p className="mt-0.5 font-bold text-[var(--brand-gold)] tabular-nums">
+                        +{formatFCFA(pack.referralBonus)}
                       </p>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleTogglePack(pack)}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer transition-colors ${
-                      pack.isActive
-                        ? 'bg-[var(--gain-bg)] text-[var(--gain)] border-[var(--gain-border)]'
-                        : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)]'
-                    }`}
+                  <p className="mt-3 text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
+                    {pack.durationDays}j • {pack.dailyClicksRequired} clics/j • Cooldown{' '}
+                    {pack.clickCooldownHours}h ({pack.maxTotalClicks} clics)
+                  </p>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] flex items-center gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => openEditModal(pack)}
+                    className="flex-1"
                   >
-                    <Power className="h-3 w-3" />
-                    {pack.isActive ? 'Actif' : 'Inactif'}
-                  </button>
+                    <Edit3 className="h-3.5 w-3.5 text-[var(--brand-secondary)]" />
+                    Modifier
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => handleDeletePack(pack)}
+                    aria-label={`Supprimer ${pack.name}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
-                  <div className="rounded-xl bg-[var(--bg-elevated)] p-2.5 border border-[var(--border-subtle)]">
-                    <span className="text-[var(--text-muted)]">Prix</span>
-                    <p className="mt-0.5 font-bold text-[var(--text-primary)] tabular-nums">
-                      {formatFCFA(pack.price)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-[var(--bg-elevated)] p-2.5 border border-[var(--border-subtle)]">
-                    <span className="text-[var(--text-muted)]">
-                      Retour (+{pack.bonusPercent}%)
-                    </span>
-                    <p className="mt-0.5 font-bold text-[var(--brand-gold)] tabular-nums">
-                      {formatFCFA(pack.totalExpectedReturn)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-[var(--bg-elevated)] p-2.5 border border-[var(--border-subtle)]">
-                    <span className="text-[var(--text-muted)]">Gain / jour</span>
-                    <p className="mt-0.5 font-bold text-[var(--gain)] tabular-nums">
-                      {formatFCFA(pack.dailyReward)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-[var(--bg-elevated)] p-2.5 border border-[var(--border-subtle)]">
-                    <span className="text-[var(--text-muted)]">Parrainage</span>
-                    <p className="mt-0.5 font-bold text-[var(--brand-gold)] tabular-nums">
-                      +{formatFCFA(pack.referralBonus)}
-                    </p>
-                  </div>
-                </div>
-
-                <p className="mt-3 text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
-                  {pack.durationDays}j • {pack.dailyClicksRequired} clics/j • Cooldown{' '}
-                  {pack.clickCooldownHours}h ({pack.maxTotalClicks} clics)
-                </p>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] flex items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => openEditModal(pack)}
-                  className="flex-1"
-                >
-                  <Edit3 className="h-3.5 w-3.5 text-[var(--brand-secondary)]" />
-                  Modifier
-                </Button>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  onClick={() => handleDeletePack(pack)}
-                  aria-label={`Supprimer ${pack.name}`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       )}
 

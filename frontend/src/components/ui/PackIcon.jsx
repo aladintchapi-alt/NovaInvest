@@ -1,21 +1,11 @@
 import { useState } from 'react';
+import { resolvePackTier } from '../../utils/packTheme.js';
 
 const SIZE_MAP = {
   sm: { box: 'h-9 w-9 rounded-xl', svg: 'h-5 w-5' },
   md: { box: 'h-12 w-12 rounded-2xl', svg: 'h-6 w-6' },
   lg: { box: 'h-14 w-14 rounded-2xl', svg: 'h-7 w-7' },
 };
-
-function resolveTier(pack) {
-  const key = `${pack?.slug || ''} ${pack?.name || ''}`.toLowerCase();
-  if (key.includes('starter')) return 'starter';
-  if (key.includes('bronze')) return 'bronze';
-  if (key.includes('silver')) return 'silver';
-  if (key.includes('gold')) return 'gold';
-  if (key.includes('platinum')) return 'platinum';
-  if (key.includes('diamond')) return 'diamond';
-  return 'default';
-}
 
 const TIER_STYLES = {
   starter: 'bg-emerald-500/12 border-emerald-500/25 text-emerald-600',
@@ -219,7 +209,7 @@ export default function PackIcon({ pack, size = 'md', className = '' }) {
     );
   }
 
-  const tier = resolveTier(pack);
+  const tier = resolvePackTier(pack);
   const toneClass = TIER_STYLES[tier] || TIER_STYLES.default;
 
   return (

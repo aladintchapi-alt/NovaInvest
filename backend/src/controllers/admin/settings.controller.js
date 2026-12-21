@@ -44,6 +44,8 @@ const settingsUpdateSchema = z.object({
   removeLogo: z.preprocess(parseBooleanInput, z.boolean()).optional(),
   announcementBanner: z.string().trim().max(500).optional().nullable(),
   maintenanceMode: z.preprocess(parseBooleanInput, z.boolean()).optional(),
+  customStyleClient: z.preprocess(parseBooleanInput, z.boolean()).optional(),
+  customStyleAdmin: z.preprocess(parseBooleanInput, z.boolean()).optional(),
   minWithdrawal: z.coerce.number().min(0).optional(),
   maxWithdrawalsPerDay: z.coerce.number().int().min(1).max(50).optional(),
   withdrawalFeePercent: z.coerce.number().min(0).max(100).optional(),
@@ -126,6 +128,12 @@ export async function updateAdminSettings(req, res) {
         announcementBanner: parsed.announcementBanner || null,
       }),
       ...(parsed.maintenanceMode !== undefined && { maintenanceMode: parsed.maintenanceMode }),
+      ...(parsed.customStyleClient !== undefined && {
+        customStyleClient: parsed.customStyleClient,
+      }),
+      ...(parsed.customStyleAdmin !== undefined && {
+        customStyleAdmin: parsed.customStyleAdmin,
+      }),
       ...(parsed.minWithdrawal !== undefined && {
         minWithdrawal: toDecimal(parsed.minWithdrawal),
       }),

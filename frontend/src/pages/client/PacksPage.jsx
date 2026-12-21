@@ -33,6 +33,7 @@ import {
   normalizeCameroonPhone,
 } from '../../utils/format.js';
 import { REFERENCE_PACKS } from '../../utils/packs.js';
+import { getPackCardClasses } from '../../utils/packTheme.js';
 
 export default function PacksPage() {
   const { user, isDemoMode, refreshUser } = useAuth();
@@ -53,6 +54,7 @@ export default function PacksPage() {
   const pollIntervalRef = useRef(null);
 
   const aggregator = settings?.paymentAggregator || 'SANDBOX';
+  const customPackStyle = Boolean(settings?.customStyleClient);
 
   useEffect(() => {
     if (isDemoMode) return undefined;
@@ -248,6 +250,7 @@ export default function PacksPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {packs.map((pack, index) => {
             const netProfit = Number(pack.totalExpectedReturn) - Number(pack.price);
+            const packTheme = getPackCardClasses(pack, customPackStyle);
 
             return (
               <motion.article
@@ -256,11 +259,14 @@ export default function PacksPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.28, delay: index * 0.04, ease: [0.22, 1, 0.36, 1] }}
               >
-                <Card interactive className="h-full p-6 flex flex-col justify-between">
+                <Card
+                  interactive
+                  className={`h-full p-6 flex flex-col justify-between ${packTheme.card}`}
+                >
                   <div>
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <PackIcon pack={pack} size="md" />
+                        <PackIcon pack={pack} size="md" className={packTheme.iconFrame} />
                         <div className="min-w-0">
                           <h2 className="truncate font-display text-xl font-bold text-[var(--text-primary)]">
                             {pack.name}
@@ -273,7 +279,7 @@ export default function PacksPage() {
                       </div>
                     </div>
 
-                    <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-4">
+                    <div className={`mt-5 rounded-2xl border p-4 ${packTheme.inset}`}>
                       <p className="text-xs font-medium text-[var(--text-secondary)]">
                         Capital engagé
                       </p>
@@ -319,7 +325,11 @@ export default function PacksPage() {
                   </div>
 
                   <div className="mt-6">
-                    <Button onClick={() => openSubscribeModal(pack)} className="w-full" size="lg">
+                    <Button
+                      onClick={() => openSubscribeModal(pack)}
+                      className={`w-full ${packTheme.button}`}
+                      size="lg"
+                    >
                       Souscrire à {pack.name}
                       <ArrowRight className="h-4 w-4" />
                     </Button>
