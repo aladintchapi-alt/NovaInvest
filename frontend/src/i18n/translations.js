@@ -468,13 +468,13 @@ export const translations = {
 
     // Errors (non-technical, contextual, bilingual)
     'errors.LOGIN_USERNAME_NOT_FOUND':
-      'Nom d’utilisateur introuvable. Vérifiez l’orthographe ou essayez votre numéro de téléphone.',
+      'Nom d’utilisateur introuvable. Vérifiez votre saisie ou essayez votre numéro de téléphone.',
     'errors.LOGIN_PHONE_NOT_FOUND':
       'Aucun compte n’est associé à ce numéro de téléphone. Vérifiez le numéro ou créez un compte.',
     'errors.LOGIN_PHONE_INVALID_OR_NOT_FOUND':
       'Ce numéro de téléphone semble incomplet ou n’est lié à aucun compte. Saisissez les 9 chiffres (ex. 677 11 22 33).',
     'errors.LOGIN_WRONG_PASSWORD':
-      'Le mot de passe saisi est incorrect. Vérifiez votre saisie (majuscules/minuscules) et réessayez.',
+      'Le mot de passe saisi est incorrect. Vérifiez votre saisie et réessayez.',
     'errors.INVALID_CREDENTIALS':
       'Identifiant ou mot de passe incorrect. Vérifiez vos informations et réessayez.',
     'errors.ACCOUNT_BLOCKED':
@@ -1045,13 +1045,13 @@ export const translations = {
 
     // Errors (non-technical, contextual, bilingual)
     'errors.LOGIN_USERNAME_NOT_FOUND':
-      'Username not found. Check the spelling or try signing in with your phone number.',
+      'Username not found. Check your entry or try signing in with your phone number.',
     'errors.LOGIN_PHONE_NOT_FOUND':
       'No account is linked to this phone number. Check the number or create a new account.',
     'errors.LOGIN_PHONE_INVALID_OR_NOT_FOUND':
       'This phone number looks incomplete or is not linked to any account. Enter all 9 digits (e.g. 677 11 22 33).',
     'errors.LOGIN_WRONG_PASSWORD':
-      'The password you entered is incorrect. Check your typing (upper/lowercase) and try again.',
+      'The password you entered is incorrect. Please check your entry and try again.',
     'errors.INVALID_CREDENTIALS':
       'Incorrect username or password. Please check your details and try again.',
     'errors.ACCOUNT_BLOCKED':
