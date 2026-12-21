@@ -1,0 +1,178 @@
+import { z } from 'zod';
+import { isCloudinaryConfigured, uploadBuffer } from '../../config/cloudinary.js';
+import prisma from '../../config/db.js';
+import { env } from '../../config/env.js';
+import { toDecimal } from '../../services/task.service.js';
+import { isGreenApiConfigured, sendWhatsAppMessage } from '../../services/whatsapp.service.js';
+import { normalizeCameroonPhone } from '../../utils/phone.js';
+
+function parseBooleanInput(value) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') return true;
+    if (normalized === 'false' || normalized === '0') return false;
+  }
+  return undefined;
+}
+
+function parseWhatsappNumbersInput(value) {
+  if (value === undefined) return undefined;
+  let arr = value;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.startsWith('[')) {
+      arr = JSON.parse(trimmed);
+    } else {
+      arr = trimmed
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  }
+  if (!Array.isArray(arr)) return arr;
+  return arr.map((phone) => normalizeCameroonPhone(phone));
+}
+
+const settingsUpdateSchema = z.object({
+  siteName: z.string().trim().min(2).max(80).optional(),
+  logoUrl: z.string().trim().url().optional().nullable(),
+  announcementBanner: z.string().trim().max(500).optional().nullable(),
+  maintenanceMode: z.preprocess(parseBooleanInput, z.boolean()).optional(),
+  minWithdrawal: z.coerce.number().min(0).optional(),
+  maxWithdrawalsPerDay: z.coerce.number().int().min(1).max(50).optional(),
+  withdrawalFeePercent: z.coerce.number().min(0).max(100).optional(),
+  whatsappAdminNumbers: z
+    .preprocess(parseWhatsappNumbersInput, z.array(z.string()).min(1))
+    .optional(),
+  paymentAggregator: z.enum(['CAMPAY', 'NOTCHPAY', 'FAPSHI', 'SANDBOX']).optional(),
+});
+
+function serializeSettings(settings) {
+  return {
+    ...settings,
+    minWithdrawal: settings.minWithdrawal.toString(),
+    withdrawalFeePercent: settings.withdrawalFeePercent.toString(),
+  };
+}
+
+function getIntegrationsStatus() {
+  return {
+    cloudinaryConfigured: isCloudinaryConfigured(),
+    greenApiConfigured: isGreenApiConfigured(),
+    campayConfigured: Boolean(
+      env.paymentAggregator.campay.username && env.paymentAggregator.campay.password,
+    ),
+    notchpayConfigured: Boolean(env.paymentAggregator.notchpay.publicKey),
+    fapshiConfigured: Boolean(
+      env.paymentAggregator.fapshi.apiUser && env.paymentAggregator.fapshi.apiKey,
+    ),
+  };
+}
+
+export async function getAdminSettings(_req, res) {
+  const settings = await prisma.siteSetting.upsert({
+    where: { id: 1 },
+    update: {},
+    create: { id: 1 },
+  });
+
+  res.status(200).json({
+    success: true,
+    data: {
+      settings: serializeSettings(settings),
+      integrations: getIntegrationsStatus(),
+    },
+  });
+}
+
+export async function updateAdminSettings(req, res) {
+  const parsed = settingsUpdateSchema.parse(req.body);
+
+  const existing = await prisma.siteSetting.upsert({
+    where: { id: 1 },
+    update: {},
+    create: { id: 1 },
+  });
+
+  let logoUrl = parsed.logoUrl !== undefined ? parsed.logoUrl : existing.logoUrl;
+  if (req.file) {
+    const uploaded = await uploadBuffer(req.file.buffer, {
+      folder: 'novainvest/branding',
+    });
+    logoUrl = uploaded.secure_url;
+  }
+
+  const updated = await prisma.siteSetting.update({
+    where: { id: 1 },
+    data: {
+      ...(parsed.siteName !== undefined && { siteName: parsed.siteName }),
+      logoUrl,
+      ...(parsed.announcementBanner !== undefined && {
+        announcementBanner: parsed.announcementBanner || null,
+      }),
+      ...(parsed.maintenanceMode !== undefined && { maintenanceMode: parsed.maintenanceMode }),
+      ...(parsed.minWithdrawal !== undefined && {
+        minWithdrawal: toDecimal(parsed.minWithdrawal),
+      }),
+      ...(parsed.maxWithdrawalsPerDay !== undefined && {
+        maxWithdrawalsPerDay: parsed.maxWithdrawalsPerDay,
+      }),
+      ...(parsed.withdrawalFeePercent !== undefined && {
+        withdrawalFeePercent: toDecimal(parsed.withdrawalFeePercent),
+      }),
+      ...(parsed.whatsappAdminNumbers !== undefined && {
+        whatsappAdminNumbers: parsed.whatsappAdminNumbers,
+      }),
+      ...(parsed.paymentAggregator !== undefined && {
+        paymentAggregator: parsed.paymentAggregator,
+      }),
+    },
+  });
+
+  res.status(200).json({
+    success: true,
+    data: { settings: serializeSettings(updated) },
+  });
+}
+
+export async function testAdminWhatsApp(req, res) {
+  const settings = await prisma.siteSetting.upsert({
+    where: { id: 1 },
+    update: {},
+    create: { id: 1 },
+  });
+
+  const requestedNumbers = Array.isArray(req.body?.numbers)
+    ? req.body.numbers.map((n) => normalizeCameroonPhone(n))
+    : Array.isArray(settings.whatsappAdminNumbers)
+      ? settings.whatsappAdminNumbers
+      : [];
+
+  const testMessage = [
+    `*${settings.siteName} - Message Test Green API*`,
+    `Declenche par: @${req.user.username}`,
+    `Date: ${new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Douala' })}`,
+    'Configuration WhatsApp operationnelle.',
+  ].join('\n');
+
+  const settled = await Promise.allSettled(
+    requestedNumbers.map((num) => sendWhatsAppMessage(num, testMessage)),
+  );
+
+  const results = settled.map((item, idx) =>
+    item.status === 'fulfilled'
+      ? item.value
+      : { sent: false, phone: requestedNumbers[idx], reason: item.reason?.message },
+  );
+
+  res.status(200).json({
+    success: true,
+    data: {
+      configured: isGreenApiConfigured(),
+      sentCount: results.filter((r) => r.sent).length,
+      totalAdmins: requestedNumbers.length,
+      results,
+    },
+  });
+}
