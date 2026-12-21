@@ -24,6 +24,7 @@ import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage.jsx'));
+const AdminFinancePage = lazy(() => import('./pages/admin/AdminFinancePage.jsx'));
 const AdminSubscriptionsPage = lazy(() => import('./pages/admin/AdminSubscriptionsPage.jsx'));
 const AdminPacksPage = lazy(() => import('./pages/admin/AdminPacksPage.jsx'));
 const AdminWithdrawalsPage = lazy(() => import('./pages/admin/AdminWithdrawalsPage.jsx'));
@@ -92,6 +93,14 @@ export default function App() {
                   element={
                     <Suspense fallback={<AdminLoader />}>
                       <AdminDashboardPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="finance"
+                  element={
+                    <Suspense fallback={<AdminLoader />}>
+                      <AdminFinancePage />
                     </Suspense>
                   }
                 />

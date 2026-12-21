@@ -240,6 +240,12 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-2.5">
+          <Link to="/admin/finance">
+            <Button variant="gold" size="sm">
+              Finances & Revenus
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </Link>
           <Link to="/admin/packs">
             <Button variant="blue" size="sm">
               <Plus className="h-4 w-4" />

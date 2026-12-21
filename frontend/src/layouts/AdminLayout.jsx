@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   ExternalLink,
   Layers,
   LayoutDashboard,
@@ -28,6 +29,7 @@ const ADMIN_GROUPS = [
   {
     title: 'Finances',
     items: [
+      { to: '/admin/finance', label: 'Finances & Revenus', icon: BarChart3 },
       { to: '/admin/withdrawals', label: 'Retraits', icon: Wallet },
       { to: '/admin/transactions', label: 'Transactions', icon: Receipt },
     ],

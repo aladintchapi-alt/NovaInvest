@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getAdminDashboard } from '../controllers/admin/dashboard.controller.js';
+import { getAdminFinance } from '../controllers/admin/finance.controller.js';
 import {
   createAdminPack,
   deleteAdminPack,
@@ -48,6 +49,9 @@ router.use(authenticate, requireAdmin);
 
 // 1. Dashboard KPIs & charts
 router.get('/dashboard', getAdminDashboard);
+
+// 1b. Finance, treasury & variable activity revenue overview
+router.get('/finance', getAdminFinance);
 
 // 2. Packs CRUD + Cloudinary image upload
 router.get('/packs', listAdminPacks);
