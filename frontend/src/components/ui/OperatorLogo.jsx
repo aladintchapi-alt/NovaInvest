@@ -47,26 +47,44 @@ export default function OperatorLogo({ operator, size = 'md', className = '' }) 
   return (
     <span
       aria-hidden="true"
-      className={`${box} shrink-0 inline-flex items-center justify-center overflow-hidden shadow-xs border border-neutral-800/80 ${className}`}
+      className={`${box} shrink-0 inline-flex items-center justify-center overflow-hidden shadow-xs border border-[#1E2733] ${className}`}
     >
-      <svg viewBox="0 0 48 48" className="h-full w-full">
-        <rect width="48" height="48" fill="#000000" />
-        <path
-          d="M 10.5 23 Q 19 11.5 31 15.5"
-          stroke="#FF7900"
-          strokeWidth="4.6"
-          strokeLinecap="round"
-          fill="none"
-        />
-        <polygon points="37.2,17.5 30.1,9.5 26.8,19.7" fill="#FF7900" />
-        <path
-          d="M 37.5 25 Q 29 36.5 17 32.5"
+      <svg viewBox="0 0 100 100" className="h-full w-full">
+        <rect width="100" height="100" fill="#0D131A" />
+        {/* Left white thick rounded arrow pointing up-right */}
+        <g
           stroke="#FFFFFF"
-          strokeWidth="4.6"
+          strokeWidth="11"
           strokeLinecap="round"
+          strokeLinejoin="round"
           fill="none"
-        />
-        <polygon points="10.8,30.5 17.9,38.5 21.2,28.3" fill="#FFFFFF" />
+        >
+          <path d="M 22.5 26 L 43.5 28 L 43.5 53" />
+          <path d="M 17 56 L 41 31" />
+        </g>
+        {/* Right orange thick rounded arrow pointing down-left (180° mirror) */}
+        <g
+          transform="rotate(180 50 41.5)"
+          stroke="#F37916"
+          strokeWidth="11"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        >
+          <path d="M 22.5 26 L 43.5 28 L 43.5 53" />
+          <path d="M 17 56 L 41 31" />
+        </g>
+        <text
+          x="50"
+          y="80"
+          textAnchor="middle"
+          fill="#E87314"
+          fontSize="13.2"
+          fontWeight="600"
+          fontFamily="Plus Jakarta Sans, Arial, sans-serif"
+        >
+          Orange Money
+        </text>
       </svg>
     </span>
   );
