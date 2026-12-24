@@ -64,6 +64,49 @@ function resolveErrorLang(langOverride) {
   return 'fr';
 }
 
+export function formatCountdownLong(seconds, lang = 'fr') {
+  const total = Math.max(0, Math.ceil(Number(seconds) || 0));
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+
+  if (days > 0) {
+    return lang === 'en'
+      ? `${days}d ${hours}h ${String(minutes).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`
+      : `${days}j ${hours}h ${String(minutes).padStart(2, '0')}min ${String(secs).padStart(2, '0')}s`;
+  }
+  if (hours > 0) {
+    return lang === 'en'
+      ? `${hours}h ${String(minutes).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`
+      : `${hours}h ${String(minutes).padStart(2, '0')}min ${String(secs).padStart(2, '0')}s`;
+  }
+  return lang === 'en'
+    ? `${minutes}m ${String(secs).padStart(2, '0')}s`
+    : `${minutes} min ${String(secs).padStart(2, '0')}s`;
+}
+
+export function resolveWithdrawalPauseReason({ reasonKey, reason }, lang = 'fr') {
+  const presetKeys = [
+    'HIGH_DEMAND_SATURATION',
+    'OPERATOR_MAINTENANCE',
+    'SECURITY_AUDIT',
+    'LIQUIDITY_REBALANCING',
+  ];
+  const key = reasonKey && presetKeys.includes(reasonKey) ? reasonKey : null;
+  if (key) {
+    const presetFr = translate('fr', `withdrawals.preset.${key}`);
+    const trimmed = String(reason || '').trim();
+    if (!trimmed || trimmed === presetFr || lang === 'en') {
+      return translate(lang, `withdrawals.preset.${key}`);
+    }
+    return trimmed;
+  }
+  const custom = String(reason || '').trim();
+  if (custom) return custom;
+  return translate(lang, 'withdrawals.preset.HIGH_DEMAND_SATURATION');
+}
+
 function formatDurationCompact(seconds, lang = 'fr') {
   const total = Math.max(1, Math.ceil(Number(seconds) || 0));
   const hours = Math.floor(total / 3600);
@@ -250,6 +293,32 @@ export function getApiErrorMessage(err, fallback, langOverride) {
       return translate(lang, 'errors.DAILY_WITHDRAWAL_LIMIT', { max });
     }
     return translate(lang, 'errors.DAILY_WITHDRAWAL_LIMIT_GENERIC');
+  }
+
+  if (code === 'EXCEEDS_MAX_WITHDRAWABLE') {
+    const max = details && !Array.isArray(details) ? details.maxWithdrawable : null;
+    const bal = details && !Array.isArray(details) ? details.availableBalance : null;
+    if (max !== null && max !== undefined && bal !== null && bal !== undefined) {
+      return translate(lang, 'errors.EXCEEDS_MAX_WITHDRAWABLE', {
+        max: formatFCFA(max),
+        balance: formatFCFA(bal),
+      });
+    }
+    return translate(lang, 'errors.EXCEEDS_MAX_WITHDRAWABLE_GENERIC');
+  }
+
+  if (code === 'WITHDRAWALS_DISABLED') {
+    const reasonText =
+      details && !Array.isArray(details)
+        ? resolveWithdrawalPauseReason(
+            { reasonKey: details.reasonKey, reason: details.reason },
+            lang,
+          )
+        : '';
+    if (reasonText) {
+      return translate(lang, 'errors.WITHDRAWALS_DISABLED', { reason: reasonText });
+    }
+    return translate(lang, 'errors.WITHDRAWALS_DISABLED_GENERIC');
   }
 
   if (code === 'UNIQUE_CONSTRAINT') {

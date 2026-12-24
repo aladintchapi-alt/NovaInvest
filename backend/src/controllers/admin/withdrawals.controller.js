@@ -3,6 +3,31 @@ import { uploadBuffer } from '../../config/cloudinary.js';
 import prisma from '../../config/db.js';
 import { AppError } from '../../middlewares/errorHandler.js';
 import { notifyAdminsWithdrawal } from '../../services/whatsapp.service.js';
+import {
+  DEFAULT_WITHDRAWAL_DISABLE_REASON_KEY,
+  WITHDRAWAL_DISABLE_PRESETS,
+  ensureWithdrawalAutoReactivation,
+  invalidatePublicSettingsCache,
+  scheduleAutoReactivation,
+  serializeWithdrawalServiceStatus,
+} from '../../services/withdrawalStatus.service.js';
+
+const serviceStatusSchema = z.object({
+  enabled: z.boolean(),
+  reasonKey: z
+    .enum([
+      'HIGH_DEMAND_SATURATION',
+      'OPERATOR_MAINTENANCE',
+      'SECURITY_AUDIT',
+      'LIQUIDITY_REBALANCING',
+      'CUSTOM',
+    ])
+    .optional(),
+  reason: z.string().trim().max(500).optional().nullable(),
+  durationMode: z.enum(['TIMED', 'INDEFINITE']).optional(),
+  durationValue: z.coerce.number().int().min(1).max(10000).optional().nullable(),
+  durationUnit: z.enum(['MINUTES', 'HOURS', 'DAYS']).optional().nullable(),
+});
 
 const listQuerySchema = z.object({
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional(),
@@ -43,7 +68,8 @@ export async function listAdminWithdrawals(req, res) {
     }),
   };
 
-  const [total, withdrawals] = await Promise.all([
+  const [settings, total, withdrawals] = await Promise.all([
+    ensureWithdrawalAutoReactivation(),
     prisma.withdrawalRequest.count({ where }),
     prisma.withdrawalRequest.findMany({
       where,
@@ -66,6 +92,7 @@ export async function listAdminWithdrawals(req, res) {
   res.status(200).json({
     success: true,
     data: {
+      serviceStatus: serializeWithdrawalServiceStatus(settings),
       withdrawals: withdrawals.map((w) => ({
         ...w,
         amount: w.amount.toString(),
@@ -285,6 +312,92 @@ export async function resendWithdrawalWhatsApp(req, res) {
     data: {
       whatsappNotified,
       ...notifyResult,
+    },
+  });
+}
+
+export async function updateWithdrawalServiceStatus(req, res) {
+  const parsed = serviceStatusSchema.parse(req.body);
+  await prisma.siteSetting.upsert({
+    where: { id: 1 },
+    update: {},
+    create: { id: 1 },
+  });
+
+  const now = new Date();
+
+  if (parsed.enabled) {
+    const updated = await prisma.siteSetting.update({
+      where: { id: 1 },
+      data: {
+        withdrawalsEnabled: true,
+        withdrawalsDisabledReason: null,
+        withdrawalsDisabledReasonKey: null,
+        withdrawalsReenableAt: null,
+        withdrawalsStatusChangedAt: now,
+        withdrawalsStatusEventId: { increment: 1 },
+      },
+    });
+    scheduleAutoReactivation(null);
+    invalidatePublicSettingsCache();
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        serviceStatus: serializeWithdrawalServiceStatus(updated),
+      },
+    });
+  }
+
+  const reasonKey = parsed.reasonKey || DEFAULT_WITHDRAWAL_DISABLE_REASON_KEY;
+  const presetText = WITHDRAWAL_DISABLE_PRESETS[reasonKey] || '';
+  const finalReason = String(parsed.reason || '').trim() || presetText;
+
+  if (finalReason.length < 5) {
+    throw new AppError(
+      'Veuillez renseigner un motif d’indisponibilité clair (min 5 caractères).',
+      400,
+      'VALIDATION_ERROR',
+    );
+  }
+
+  let reenableAt = null;
+  if (parsed.durationMode === 'TIMED') {
+    const value = Number(parsed.durationValue);
+    const unit = parsed.durationUnit;
+    if (!Number.isFinite(value) || value < 1 || !unit) {
+      throw new AppError(
+        'Veuillez indiquer une durée valide et une unité (minutes, heures ou jours).',
+        400,
+        'VALIDATION_ERROR',
+      );
+    }
+    const unitMs =
+      unit === 'MINUTES' ? 60_000 : unit === 'HOURS' ? 3_600_000 : 86_400_000;
+    const maxMs = 365 * 86_400_000;
+    const durationMs = Math.min(Math.round(value) * unitMs, maxMs);
+    reenableAt = new Date(now.getTime() + durationMs);
+  }
+
+  const updated = await prisma.siteSetting.update({
+    where: { id: 1 },
+    data: {
+      withdrawalsEnabled: false,
+      withdrawalsDisabledReason: finalReason,
+      withdrawalsDisabledReasonKey: reasonKey,
+      withdrawalsReenableAt: reenableAt,
+      withdrawalsStatusChangedAt: now,
+      withdrawalsStatusEventId: { increment: 1 },
+    },
+  });
+
+  scheduleAutoReactivation(reenableAt);
+  invalidatePublicSettingsCache();
+
+  return res.status(200).json({
+    success: true,
+    data: {
+      serviceStatus: serializeWithdrawalServiceStatus(updated),
     },
   });
 }

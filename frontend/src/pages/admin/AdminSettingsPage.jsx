@@ -16,6 +16,7 @@ import {
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios.js';
+import WithdrawalServiceControl from '../../components/admin/WithdrawalServiceControl.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -70,6 +71,7 @@ export default function AdminSettingsPage() {
         if (!active) return;
         const s = settingsRes.data.data.settings;
         setIntegrations(settingsRes.data.data.integrations || null);
+        updateLocalSettings(s);
         setSiteName(s.siteName || 'NovaInvest');
         setAnnouncementBanner(s.announcementBanner || '');
         setMaintenanceMode(Boolean(s.maintenanceMode));
@@ -108,7 +110,7 @@ export default function AdminSettingsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [updateLocalSettings]);
 
   useEffect(() => {
     return () => {
@@ -616,6 +618,8 @@ export default function AdminSettingsPage() {
               className="tabular-nums"
             />
           </div>
+
+          <WithdrawalServiceControl compact />
         </Card>
 
         <Card className="p-6 space-y-4">

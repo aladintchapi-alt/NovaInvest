@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 export const TOKEN_STORAGE_KEY = 'novainvest_token';
+export const USER_STORAGE_KEY = 'novainvest_user';
 
 const LOCAL_HOST_REGEX = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 const configuredApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -14,7 +15,7 @@ const resolvedBaseURL = isRemoteBrowser && pointsToLocalBackend ? '/api' : confi
 
 const api = axios.create({
   baseURL: resolvedBaseURL,
-  timeout: 20000,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -36,15 +37,43 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const config = error?.config;
     const status = error?.response?.status;
-    const requestUrl = error?.config?.url || '';
+    const errorCode = error?.response?.data?.error?.code;
+    const requestUrl = config?.url || '';
+    const method = String(config?.method || 'get').toLowerCase();
     const isAuthEndpoint =
       requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
 
-    if (status === 401 && !isAuthEndpoint) {
+    // Retry transient network/timeout/gateway failures on idempotent GET requests only
+    const isTransient =
+      !error?.response || status === 502 || status === 503 || status === 504;
+    if (
+      config &&
+      method === 'get' &&
+      !config._noRetry &&
+      isTransient &&
+      (config._retryCount || 0) < 2
+    ) {
+      config._retryCount = (config._retryCount || 0) + 1;
+      const delayMs = 1000 * config._retryCount;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      return api(config);
+    }
+
+    const isExplicitSessionEnd =
+      !isAuthEndpoint &&
+      (status === 401 || (status === 403 && errorCode === 'ACCOUNT_BLOCKED'));
+
+    if (isExplicitSessionEnd) {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
-      window.dispatchEvent(new CustomEvent('novainvest:unauthorized'));
+      localStorage.removeItem(USER_STORAGE_KEY);
+      window.dispatchEvent(
+        new CustomEvent('novainvest:unauthorized', {
+          detail: { code: errorCode || 'SESSION_EXPIRED' },
+        }),
+      );
     }
 
     return Promise.reject(error);

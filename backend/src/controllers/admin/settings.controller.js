@@ -6,6 +6,11 @@ import { AppError } from '../../middlewares/errorHandler.js';
 import { toDecimal } from '../../services/task.service.js';
 import { isGreenApiConfigured, sendWhatsAppMessage } from '../../services/whatsapp.service.js';
 import { normalizeCameroonPhone } from '../../utils/phone.js';
+import {
+  ensureWithdrawalAutoReactivation,
+  invalidatePublicSettingsCache,
+  serializeWithdrawalServiceStatus,
+} from '../../services/withdrawalStatus.service.js';
 
 function parseBooleanInput(value) {
   if (typeof value === 'boolean') return value;
@@ -62,6 +67,7 @@ const settingsUpdateSchema = z.object({
 function serializeSettings(settings) {
   return {
     ...settings,
+    ...serializeWithdrawalServiceStatus(settings),
     defaultSimulatorPackSlug: settings.defaultSimulatorPackSlug || 'nova-starter',
     minWithdrawal: settings.minWithdrawal.toString(),
     withdrawalFeePercent: settings.withdrawalFeePercent.toString(),
@@ -83,11 +89,7 @@ function getIntegrationsStatus() {
 }
 
 export async function getAdminSettings(_req, res) {
-  const settings = await prisma.siteSetting.upsert({
-    where: { id: 1 },
-    update: {},
-    create: { id: 1 },
-  });
+  const settings = await ensureWithdrawalAutoReactivation();
 
   res.status(200).json({
     success: true,
@@ -169,6 +171,8 @@ export async function updateAdminSettings(req, res) {
       }),
     },
   });
+
+  invalidatePublicSettingsCache();
 
   res.status(200).json({
     success: true,

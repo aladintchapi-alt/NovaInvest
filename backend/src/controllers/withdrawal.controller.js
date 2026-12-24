@@ -4,6 +4,11 @@ import { AppError } from '../middlewares/errorHandler.js';
 import { toDecimal } from '../services/task.service.js';
 import { notifyAdminsWithdrawal } from '../services/whatsapp.service.js';
 import { normalizeCameroonPhone } from '../utils/phone.js';
+import {
+  computeMaxWithdrawable,
+  ensureWithdrawalAutoReactivation,
+  serializeWithdrawalServiceStatus,
+} from '../services/withdrawalStatus.service.js';
 
 const withdrawalRequestSchema = z.object({
   amount: z.union([z.number(), z.string()]).transform((val) => {
@@ -35,10 +40,11 @@ function getDoualaStartOfDayUtc(now = new Date()) {
 export async function listMyWithdrawals(req, res) {
   const dayStart = getDoualaStartOfDayUtc();
 
-  const [settings, withdrawals, todayCount] = await Promise.all([
-    prisma.siteSetting.findUnique({
-      where: { id: 1 },
-      select: { minWithdrawal: true, maxWithdrawalsPerDay: true, withdrawalFeePercent: true },
+  const [settings, currentUser, withdrawals, todayCount] = await Promise.all([
+    ensureWithdrawalAutoReactivation(),
+    prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { balance: true },
     }),
     prisma.withdrawalRequest.findMany({
       where: { userId: req.user.id },
@@ -53,16 +59,25 @@ export async function listMyWithdrawals(req, res) {
     }),
   ]);
 
+  const minWithdrawal = toDecimal(settings?.minWithdrawal ?? 1000);
+  const availableBalance = toDecimal(currentUser?.balance ?? 0);
+  const capInfo = computeMaxWithdrawable(availableBalance, minWithdrawal);
   const maxWithdrawalsPerDay = settings?.maxWithdrawalsPerDay ?? 2;
 
   res.status(200).json({
     success: true,
     data: {
-      minWithdrawal: (settings?.minWithdrawal ?? toDecimal(1000)).toString(),
+      minWithdrawal: minWithdrawal.toString(),
       maxWithdrawalsPerDay,
       withdrawalsUsedToday: todayCount,
       withdrawalsRemainingToday: Math.max(0, maxWithdrawalsPerDay - todayCount),
       withdrawalFeePercent: (settings?.withdrawalFeePercent ?? toDecimal(0)).toString(),
+      availableBalance: availableBalance.toString(),
+      maxWithdrawableAmount: capInfo.maxWithdrawable.toString(),
+      withdrawalCapActive: capInfo.capActive,
+      withdrawalCapPercent: capInfo.capPercent,
+      withdrawalCapThreshold: capInfo.capThreshold.toString(),
+      ...serializeWithdrawalServiceStatus(settings),
       withdrawals: withdrawals.map((w) => ({
         ...w,
         amount: w.amount.toString(),
@@ -76,6 +91,9 @@ export async function requestWithdrawal(req, res) {
   const recipientPhone = normalizeCameroonPhone(parsed.recipientPhone);
   const amount = parsed.amount;
   const dayStart = getDoualaStartOfDayUtc();
+
+  // Trigger any elapsed scheduled auto-reactivation before validating inside tx
+  await ensureWithdrawalAutoReactivation();
 
   const { withdrawal, user, remainingBalance } = await prisma.$transaction(async (tx) => {
     // Row lock on User to prevent concurrent double-spend withdrawals
@@ -108,11 +126,33 @@ export async function requestWithdrawal(req, res) {
         maxWithdrawalsPerDay: true,
         withdrawalFeePercent: true,
         maintenanceMode: true,
+        withdrawalsEnabled: true,
+        withdrawalsDisabledReason: true,
+        withdrawalsDisabledReasonKey: true,
+        withdrawalsReenableAt: true,
       },
     });
 
     if (settings?.maintenanceMode && lockedUser.role !== 'ADMIN') {
       throw new AppError('Platform is currently in maintenance mode.', 503, 'MAINTENANCE_MODE');
+    }
+
+    const pauseStillActive =
+      settings?.withdrawalsEnabled === false &&
+      (!settings.withdrawalsReenableAt || new Date(settings.withdrawalsReenableAt) > new Date());
+    if (pauseStillActive) {
+      throw new AppError(
+        settings.withdrawalsDisabledReason || 'Le service de retrait est momentanément indisponible.',
+        503,
+        'WITHDRAWALS_DISABLED',
+        {
+          reason: settings.withdrawalsDisabledReason || null,
+          reasonKey: settings.withdrawalsDisabledReasonKey || 'HIGH_DEMAND_SATURATION',
+          reenableAt: settings.withdrawalsReenableAt
+            ? new Date(settings.withdrawalsReenableAt).toISOString()
+            : null,
+        },
+      );
     }
 
     const minWithdrawal = toDecimal(settings?.minWithdrawal ?? 1000);
@@ -136,6 +176,21 @@ export async function requestWithdrawal(req, res) {
         availableBalance: currentBalance.toString(),
         requestedAmount: amount.toString(),
       });
+    }
+
+    const capInfo = computeMaxWithdrawable(currentBalance, minWithdrawal);
+    if (capInfo.capActive && amount.gt(capInfo.maxWithdrawable)) {
+      throw new AppError(
+        `Vous pouvez retirer au maximum ${capInfo.maxWithdrawable.toString()} FCFA (${capInfo.capPercent}% de votre solde).`,
+        400,
+        'EXCEEDS_MAX_WITHDRAWABLE',
+        {
+          maxWithdrawable: capInfo.maxWithdrawable.toString(),
+          availableBalance: currentBalance.toString(),
+          capPercent: capInfo.capPercent,
+          capThreshold: capInfo.capThreshold.toString(),
+        },
+      );
     }
 
     const todayWithdrawals = await tx.withdrawalRequest.count({

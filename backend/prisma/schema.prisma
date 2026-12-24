@@ -200,6 +200,12 @@ model SiteSetting {
   maintenanceMode      Boolean           @default(false)
   customStyleClient        Boolean           @default(false)
   customStyleAdmin         Boolean           @default(false)
-  defaultSimulatorPackSlug String?           @default("nova-starter")
-  updatedAt                DateTime          @updatedAt
+  defaultSimulatorPackSlug   String?           @default("nova-starter")
+  withdrawalsEnabled         Boolean           @default(true)
+  withdrawalsDisabledReason  String?
+  withdrawalsDisabledReasonKey String?
+  withdrawalsReenableAt      DateTime?
+  withdrawalsStatusChangedAt DateTime?
+  withdrawalsStatusEventId   Int               @default(0)
+  updatedAt                  DateTime          @updatedAt
 }

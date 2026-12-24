@@ -2,7 +2,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowUpRight,
+  CheckCircle2,
   CheckSquare,
+  Clock,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -12,7 +14,8 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import BrandLogo from '../components/ui/BrandLogo.jsx';
 import Card from '../components/ui/Card.jsx';
@@ -22,9 +25,15 @@ import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useLanguage } from '../hooks/useLanguage.js';
 import { useSiteSettings } from '../hooks/useSiteSettings.js';
-import { formatFCFA } from '../utils/format.js';
+import {
+  formatCountdownLong,
+  formatFCFA,
+  resolveWithdrawalPauseReason,
+} from '../utils/format.js';
 
 const DISMISSED_BANNER_KEY = 'novainvest_dismissed_banner';
+const SEEN_WITHDRAWAL_EVENT_KEY = 'novainvest_seen_w_event';
+const DISMISSED_WITHDRAWAL_BANNER_KEY = 'novainvest_dismissed_w_banner';
 
 const NAV_ITEMS = [
   { to: '/dashboard', labelKey: 'nav.homeShort', desktopLabelKey: 'nav.homeLong', icon: LayoutDashboard },
@@ -37,7 +46,7 @@ const NAV_ITEMS = [
 export default function ClientLayout() {
   const { user, isAdmin, isDemoMode, logout } = useAuth();
   const { settings } = useSiteSettings();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const navigate = useNavigate();
 
   const [dismissedBanner, setDismissedBanner] = useState(() => {
@@ -47,11 +56,104 @@ export default function ClientLayout() {
       return '';
     }
   });
+  const [dismissedWithdrawalEvent, setDismissedWithdrawalEvent] = useState(() => {
+    try {
+      return localStorage.getItem(DISMISSED_WITHDRAWAL_BANNER_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const bannerText = (settings?.announcementBanner || '').trim();
   const showBanner = Boolean(bannerText && dismissedBanner !== bannerText);
   const inMaintenance = Boolean(settings?.maintenanceMode && !isAdmin);
   const isCustomClient = Boolean(settings?.customStyleClient);
+
+  const withdrawalsEnabled = settings?.withdrawalsEnabled !== false;
+  const withdrawalEventId = Number(settings?.withdrawalsStatusEventId || 0);
+  const withdrawalReenableAt = settings?.withdrawalsReenableAt || null;
+  const withdrawalChangedAt = settings?.withdrawalsStatusChangedAt || null;
+  const pauseReason = resolveWithdrawalPauseReason(
+    {
+      reasonKey: settings?.withdrawalsDisabledReasonKey,
+      reason: settings?.withdrawalsDisabledReason,
+    },
+    lang,
+  );
+  const changedWithin48h = Boolean(
+    withdrawalChangedAt &&
+      nowMs - new Date(withdrawalChangedAt).getTime() < 48 * 3600 * 1000,
+  );
+  const remainingPauseSecs =
+    !withdrawalsEnabled && withdrawalReenableAt
+      ? Math.max(0, Math.ceil((new Date(withdrawalReenableAt).getTime() - nowMs) / 1000))
+      : 0;
+
+  const showPausedNotif =
+    !inMaintenance &&
+    !withdrawalsEnabled &&
+    dismissedWithdrawalEvent !== `paused-${withdrawalEventId}`;
+  const showResumedNotif =
+    !inMaintenance &&
+    withdrawalsEnabled &&
+    withdrawalEventId > 0 &&
+    changedWithin48h &&
+    dismissedWithdrawalEvent !== `resumed-${withdrawalEventId}`;
+
+  // Tick live countdown while a timed withdrawal pause is active & keep nowMs fresh on event updates
+  useEffect(() => {
+    const syncNow = () => setNowMs(Date.now());
+    const t0 = window.setTimeout(syncNow, 0);
+    if (withdrawalsEnabled || !withdrawalReenableAt) {
+      return () => window.clearTimeout(t0);
+    }
+    const id = window.setInterval(syncNow, 1000);
+    return () => {
+      window.clearTimeout(t0);
+      window.clearInterval(id);
+    };
+  }, [withdrawalsEnabled, withdrawalReenableAt, withdrawalEventId]);
+
+  // Notify investor via toast whenever admin pauses or restores withdrawals
+  useEffect(() => {
+    if (inMaintenance || withdrawalEventId <= 0) return;
+    let seen = '';
+    try {
+      seen = localStorage.getItem(SEEN_WITHDRAWAL_EVENT_KEY) || '';
+    } catch {
+      seen = '';
+    }
+    if (String(withdrawalEventId) === seen) return;
+
+    try {
+      localStorage.setItem(SEEN_WITHDRAWAL_EVENT_KEY, String(withdrawalEventId));
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    if (!withdrawalsEnabled) {
+      toast(t('withdrawals.notifPausedToast', { reason: pauseReason }), {
+        id: `w-status-${withdrawalEventId}`,
+        icon: <AlertTriangle className="h-4 w-4 text-rose-500 shrink-0" />,
+        duration: 7000,
+      });
+    } else if (changedWithin48h) {
+      toast.success(t('withdrawals.notifResumedDesc'), {
+        id: `w-status-${withdrawalEventId}`,
+        duration: 6000,
+      });
+    }
+  }, [inMaintenance, withdrawalEventId, withdrawalsEnabled, pauseReason, changedWithin48h, t]);
+
+  function handleDismissWithdrawalBanner(key) {
+    setDismissedWithdrawalEvent(key);
+    try {
+      localStorage.setItem(DISMISSED_WITHDRAWAL_BANNER_KEY, key);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
 
   function handleDismissBanner() {
     setDismissedBanner(bannerText);
@@ -244,6 +346,100 @@ export default function ClientLayout() {
         )}
 
         <main className="flex-1 mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:py-9 space-y-6">
+          <AnimatePresence>
+            {showPausedNotif && (
+              <motion.div
+                key={`w-paused-${withdrawalEventId}`}
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8, transition: { duration: 0.18 } }}
+                role="alert"
+                className="rounded-2xl border border-[var(--loss-border)] bg-[var(--loss-bg)] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs"
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="h-9 w-9 shrink-0 rounded-xl bg-rose-500/15 text-[var(--loss)] flex items-center justify-center">
+                    <AlertTriangle className="h-4.5 w-4.5" />
+                  </span>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-bold text-[var(--text-primary)]">
+                        {t('withdrawals.notifPausedTitle')}
+                      </p>
+                      {remainingPauseSecs > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--loss-border)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--loss)] tabular-nums">
+                          <Clock className="h-3 w-3" />
+                          {formatCountdownLong(remainingPauseSecs, lang)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed break-words">
+                      {pauseReason}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                  <Link
+                    to="/withdrawals"
+                    className="inline-flex items-center gap-1 rounded-xl border border-[var(--loss-border)] bg-[var(--bg-surface)] px-3 min-h-[36px] text-xs font-semibold text-[var(--loss)] hover:brightness-95 transition-all"
+                  >
+                    {t('withdrawals.notifViewDetails')}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleDismissWithdrawalBanner(`paused-${withdrawalEventId}`)}
+                    aria-label={t('common.closeNotice')}
+                    className="shrink-0 h-8 w-8 rounded-lg flex items-center justify-center text-[var(--loss)] hover:bg-rose-500/15 transition-colors cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+
+            {showResumedNotif && (
+              <motion.div
+                key={`w-resumed-${withdrawalEventId}`}
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8, transition: { duration: 0.18 } }}
+                role="status"
+                className="rounded-2xl border border-[var(--gain-border)] bg-[var(--gain-bg)] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs"
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="h-9 w-9 shrink-0 rounded-xl bg-emerald-500/15 text-[var(--gain)] flex items-center justify-center">
+                    <CheckCircle2 className="h-4.5 w-4.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[var(--text-primary)]">
+                      {t('withdrawals.notifResumedTitle')}
+                    </p>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {t('withdrawals.notifResumedDesc')}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                  <Link
+                    to="/withdrawals"
+                    className="inline-flex items-center gap-1 rounded-xl bg-[var(--brand-primary)] px-3 min-h-[36px] text-xs font-semibold text-white hover:brightness-95 transition-all"
+                  >
+                    {t('withdrawals.notifWithdrawNow')}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleDismissWithdrawalBanner(`resumed-${withdrawalEventId}`)}
+                    aria-label={t('common.closeNotice')}
+                    className="shrink-0 h-8 w-8 rounded-lg flex items-center justify-center text-[var(--gain)] hover:bg-emerald-500/15 transition-colors cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <AnimatePresence>
             {showBanner && !inMaintenance && (
               <motion.div

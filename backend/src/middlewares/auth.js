@@ -26,9 +26,13 @@ export async function authenticate(req, _res, next) {
       username: true,
       phone: true,
       role: true,
+      balance: true,
+      totalEarned: true,
+      totalWithdrawn: true,
       referralCode: true,
       hasActiveOrPastPack: true,
       isBlocked: true,
+      createdAt: true,
     },
   });
 

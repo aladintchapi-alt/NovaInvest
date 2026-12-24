@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios.js';
+import WithdrawalServiceControl from '../../components/admin/WithdrawalServiceControl.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -37,6 +38,7 @@ export default function AdminWithdrawalsPage() {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [withdrawals, setWithdrawals] = useState([]);
+  const [serviceStatus, setServiceStatus] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const [approveTarget, setApproveTarget] = useState(null);
@@ -65,6 +67,7 @@ export default function AdminWithdrawalsPage() {
       const { data } = await api.get(`/admin/withdrawals?${buildQueryParams()}`);
       setWithdrawals(data.data.withdrawals || []);
       setPagination(data.data.pagination || { page: 1, totalPages: 1, total: 0 });
+      if (data.data.serviceStatus) setServiceStatus(data.data.serviceStatus);
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Impossible de charger les retraits.'));
     } finally {
@@ -81,6 +84,7 @@ export default function AdminWithdrawalsPage() {
         if (!active) return;
         setWithdrawals(data.data.withdrawals || []);
         setPagination(data.data.pagination || { page: 1, totalPages: 1, total: 0 });
+        if (data.data.serviceStatus) setServiceStatus(data.data.serviceStatus);
       })
       .catch((err) => {
         if (active) toast.error(getApiErrorMessage(err, 'Impossible de charger les retraits.'));
@@ -250,6 +254,14 @@ export default function AdminWithdrawalsPage() {
           </Button>
         </div>
       </div>
+
+      {/* Dedicated Withdrawal Service Control Module */}
+      <WithdrawalServiceControl
+        serviceStatus={serviceStatus}
+        onUpdated={(next) => {
+          if (next) setServiceStatus(next);
+        }}
+      />
 
       {/* Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">

@@ -1,36 +1,42 @@
 import { Prisma } from '../../generated/prisma/client.ts';
 import prisma from '../config/db.js';
+import {
+  ensureWithdrawalAutoReactivation,
+  getCachedPublicSettings,
+  serializeWithdrawalServiceStatus,
+  setCachedPublicSettings,
+} from '../services/withdrawalStatus.service.js';
 
 export async function getPublicSettings(_req, res) {
-  const settings = await prisma.siteSetting.upsert({
-    where: { id: 1 },
-    update: {},
-    create: { id: 1 },
-    select: {
-      siteName: true,
-      logoUrl: true,
-      announcementBanner: true,
-      maintenanceMode: true,
-      customStyleClient: true,
-      customStyleAdmin: true,
-      defaultSimulatorPackSlug: true,
-      minWithdrawal: true,
-      maxWithdrawalsPerDay: true,
-      withdrawalFeePercent: true,
-      paymentAggregator: true,
-    },
-  });
+  const cached = getCachedPublicSettings();
+  if (cached) {
+    return res.status(200).json({
+      success: true,
+      data: { settings: cached },
+    });
+  }
 
-  res.status(200).json({
+  const settings = await ensureWithdrawalAutoReactivation();
+  const serialized = {
+    siteName: settings.siteName,
+    logoUrl: settings.logoUrl,
+    announcementBanner: settings.announcementBanner,
+    maintenanceMode: settings.maintenanceMode,
+    customStyleClient: settings.customStyleClient,
+    customStyleAdmin: settings.customStyleAdmin,
+    defaultSimulatorPackSlug: settings.defaultSimulatorPackSlug || 'nova-starter',
+    minWithdrawal: settings.minWithdrawal.toString(),
+    maxWithdrawalsPerDay: settings.maxWithdrawalsPerDay,
+    withdrawalFeePercent: settings.withdrawalFeePercent.toString(),
+    paymentAggregator: settings.paymentAggregator,
+    ...serializeWithdrawalServiceStatus(settings),
+  };
+
+  setCachedPublicSettings(serialized);
+
+  return res.status(200).json({
     success: true,
-    data: {
-      settings: {
-        ...settings,
-        defaultSimulatorPackSlug: settings.defaultSimulatorPackSlug || 'nova-starter',
-        minWithdrawal: settings.minWithdrawal.toString(),
-        withdrawalFeePercent: settings.withdrawalFeePercent.toString(),
-      },
-    },
+    data: { settings: serialized },
   });
 }
 

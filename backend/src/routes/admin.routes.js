@@ -38,6 +38,7 @@ import {
   listAdminWithdrawals,
   rejectAdminWithdrawal,
   resendWithdrawalWhatsApp,
+  updateWithdrawalServiceStatus,
 } from '../controllers/admin/withdrawals.controller.js';
 import { requireAdmin } from '../middlewares/admin.js';
 import { authenticate } from '../middlewares/auth.js';
@@ -68,6 +69,7 @@ router.patch('/subscriptions/:id/reset-cooldown', resetSubscriptionCooldown);
 
 // 4. Withdrawals management
 router.get('/withdrawals', listAdminWithdrawals);
+router.put('/withdrawals/service-status', updateWithdrawalServiceStatus);
 router.patch('/withdrawals/:id/approve', uploadImage.single('proof'), approveAdminWithdrawal);
 router.patch('/withdrawals/:id/reject', rejectAdminWithdrawal);
 router.post('/withdrawals/:id/resend-whatsapp', resendWithdrawalWhatsApp);

@@ -9,12 +9,31 @@ function createPrismaClient() {
     throw new Error('DATABASE_URL is not configured in environment variables.');
   }
 
-  const adapter = new PrismaPg({
-    connectionString: env.databaseUrl,
-  });
+  const adapter = new PrismaPg(
+    {
+      connectionString: env.databaseUrl,
+      max: 10,
+      idleTimeoutMillis: 15_000,
+      connectionTimeoutMillis: 25_000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 5_000,
+    },
+    {
+      onPoolError: (err) => {
+        console.warn('[PG Pool Error]', err?.message || err);
+      },
+      onConnectionError: (err) => {
+        console.warn('[PG Connection Error]', err?.message || err);
+      },
+    },
+  );
 
   return new PrismaClient({
     adapter,
+    transactionOptions: {
+      maxWait: 20_000,
+      timeout: 20_000,
+    },
     log: env.nodeEnv === 'development' ? ['warn', 'error'] : ['error'],
   });
 }

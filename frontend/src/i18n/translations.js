@@ -162,6 +162,8 @@ export const translations = {
     'login.openAccount': 'Ouvrir un compte gratuit',
     'login.offlineHint':
       'Vérifiez que npm run dev tourne dans /backend (port 5000) ou ouvrez un aperçu UI :',
+    'login.offlineHintRemote':
+      'La connexion au serveur est momentanément ralentie ou interrompue. Cliquez sur Réessayer dans quelques instants.',
     'login.demoClient': 'Démo Client',
     'login.demoAdmin': 'Démo Admin',
     'login.footer': 'Connexion protégée par jeton JWT • {siteName}',
@@ -465,6 +467,38 @@ export const translations = {
     'withdrawals.toastSuccessWa': 'Demande enregistrée et notification WhatsApp transmise.',
     'withdrawals.toastSuccess': 'Demande de retrait enregistrée.',
     'withdrawals.toastError': 'Échec de la demande de retrait.',
+    'withdrawals.kpiMaxWithdrawable': 'Plafond retirable',
+    'withdrawals.capRuleActive': 'De {min} à 80 % du solde (dès {threshold})',
+    'withdrawals.capRuleFree': 'Dès {min}, jusqu’à 100 % (< {threshold})',
+    'withdrawals.capInfoActive':
+      'Retrait minimum : {min} pour tous les comptes. Avec votre solde actuel, vous pouvez retirer entre {min} et {max} (80 % max afin de conserver 20 % sur le compte).',
+    'withdrawals.capInfoFree':
+      'Retrait minimum : {min} pour tous les comptes. En dessous de {threshold} de solde, vous pouvez retirer jusqu’à 100 % de votre solde. À partir de {threshold}, les retraits restent possibles dès {min} jusqu’à 80 % du solde.',
+    'withdrawals.toastExceedsCap': 'Montant maximum retirable : {max} (80 % de votre solde).',
+    'withdrawals.preset.HIGH_DEMAND_SATURATION':
+      'En raison d’une forte vague de retraits, le système est momentanément saturé. Nos équipes régulent actuellement les opérations afin de rétablir un traitement rapide et sécurisé pour tous.',
+    'withdrawals.preset.OPERATOR_MAINTENANCE':
+      'Une maintenance technique est actuellement en cours chez nos partenaires Orange Money et MTN MoMo. Les demandes de retrait reprendront dès la stabilisation complète des passerelles.',
+    'withdrawals.preset.SECURITY_AUDIT':
+      'Par mesure de sécurité et de contrôle de conformité, les demandes de retrait sont temporairement suspendues afin de vérifier l’intégrité des opérations en cours.',
+    'withdrawals.preset.LIQUIDITY_REBALANCING':
+      'Nos équipes procèdent actuellement à un rééquilibrage des comptes de règlement Mobile Money pour assurer le paiement rapide de toutes vos demandes.',
+    'withdrawals.pausedTitle': 'Service de retrait momentanément indisponible',
+    'withdrawals.pausedReasonLabel': 'Motif de l’indisponibilité',
+    'withdrawals.pausedCountdownLabel': 'Le service sera de nouveau disponible dans',
+    'withdrawals.pausedReopenDate': 'Prévue le {date}',
+    'withdrawals.pausedIndefinite':
+      'Nos équipes travaillent activement au rétablissement du service. Vous serez automatiquement notifié dès sa réouverture.',
+    'withdrawals.pausedFormDisabled':
+      'L’envoi de nouvelles demandes est temporairement suspendu. Votre solde reste en sécurité et votre historique ci-contre demeure consultable.',
+    'withdrawals.notifPausedTitle': 'Service de retrait suspendu',
+    'withdrawals.notifPausedToast':
+      'Information retraits : le service est momentanément indisponible. {reason}',
+    'withdrawals.notifResumedTitle': 'Service de retrait de nouveau disponible',
+    'withdrawals.notifResumedDesc':
+      'Bonne nouvelle ! Vous pouvez à nouveau soumettre vos demandes de retrait Mobile Money.',
+    'withdrawals.notifViewDetails': 'Voir les détails',
+    'withdrawals.notifWithdrawNow': 'Faire un retrait',
 
     // Errors (non-technical, contextual, bilingual)
     'errors.LOGIN_USERNAME_NOT_FOUND':
@@ -553,6 +587,14 @@ export const translations = {
       'Vous avez atteint votre limite quotidienne de {max} retrait(s). Réessayez demain.',
     'errors.DAILY_WITHDRAWAL_LIMIT_GENERIC':
       'Vous avez atteint votre limite quotidienne de retraits. Réessayez demain.',
+    'errors.EXCEEDS_MAX_WITHDRAWABLE':
+      'Vous pouvez retirer au maximum {max} (80 % de votre solde disponible de {balance}) afin de conserver 20 % sur votre compte.',
+    'errors.EXCEEDS_MAX_WITHDRAWABLE_GENERIC':
+      'Pour un solde de 1 250 FCFA ou plus, le retrait maximum est limité à 80 % du solde.',
+    'errors.WITHDRAWALS_DISABLED':
+      'Le service de retrait est momentanément indisponible. {reason}',
+    'errors.WITHDRAWALS_DISABLED_GENERIC':
+      'Le service de retrait est momentanément indisponible. Veuillez réessayer plus tard.',
     'errors.UPLOAD_ERROR':
       'Le fichier envoyé est trop volumineux ou son format n’est pas pris en charge (JPG, PNG, WebP).',
     'errors.LIMIT_FILE_SIZE':
@@ -742,6 +784,8 @@ export const translations = {
     'login.openAccount': 'Open a free account',
     'login.offlineHint':
       'Make sure npm run dev is running inside /backend (port 5000) or open a UI preview:',
+    'login.offlineHintRemote':
+      'Connection to the server is temporarily slow or interrupted. Please click Retry in a few moments.',
     'login.demoClient': 'Client Demo',
     'login.demoAdmin': 'Admin Demo',
     'login.footer': 'JWT-protected login • {siteName}',
@@ -1042,6 +1086,38 @@ export const translations = {
     'withdrawals.toastSuccessWa': 'Request submitted and WhatsApp alert sent.',
     'withdrawals.toastSuccess': 'Withdrawal request submitted.',
     'withdrawals.toastError': 'Withdrawal request failed.',
+    'withdrawals.kpiMaxWithdrawable': 'Max withdrawable',
+    'withdrawals.capRuleActive': 'From {min} up to 80% of balance (from {threshold})',
+    'withdrawals.capRuleFree': 'From {min}, up to 100% (< {threshold})',
+    'withdrawals.capInfoActive':
+      'Minimum withdrawal: {min} for all accounts. With your current balance, you can withdraw between {min} and {max} (80% max so 20% stays in your account).',
+    'withdrawals.capInfoFree':
+      'Minimum withdrawal: {min} for all accounts. Below a {threshold} balance, you can withdraw up to 100% of your balance. From {threshold} upwards, withdrawals remain available from {min} up to 80% of your balance.',
+    'withdrawals.toastExceedsCap': 'Maximum withdrawable amount: {max} (80% of your balance).',
+    'withdrawals.preset.HIGH_DEMAND_SATURATION':
+      'Due to a high wave of withdrawal requests, the system is temporarily saturated. Our teams are currently regulating operations to restore fast and secure processing for everyone.',
+    'withdrawals.preset.OPERATOR_MAINTENANCE':
+      'Technical maintenance is currently underway with our Orange Money and MTN MoMo partners. Withdrawal requests will resume once the gateways stabilize.',
+    'withdrawals.preset.SECURITY_AUDIT':
+      'As a security and compliance precaution, withdrawal requests are temporarily paused while we verify the integrity of ongoing operations.',
+    'withdrawals.preset.LIQUIDITY_REBALANCING':
+      'Our teams are currently rebalancing our Mobile Money settlement accounts to ensure fast payouts for all requests.',
+    'withdrawals.pausedTitle': 'Withdrawal service temporarily unavailable',
+    'withdrawals.pausedReasonLabel': 'Reason for pause',
+    'withdrawals.pausedCountdownLabel': 'The service will be available again in',
+    'withdrawals.pausedReopenDate': 'Scheduled for {date}',
+    'withdrawals.pausedIndefinite':
+      'Our teams are actively working to restore the service. You will be notified automatically as soon as it reopens.',
+    'withdrawals.pausedFormDisabled':
+      'Submitting new requests is temporarily paused. Your balance remains safe and your history remains accessible.',
+    'withdrawals.notifPausedTitle': 'Withdrawal service paused',
+    'withdrawals.notifPausedToast':
+      'Withdrawal notice: the service is temporarily unavailable. {reason}',
+    'withdrawals.notifResumedTitle': 'Withdrawal service is back online',
+    'withdrawals.notifResumedDesc':
+      'Good news! You can submit Mobile Money withdrawal requests again.',
+    'withdrawals.notifViewDetails': 'View details',
+    'withdrawals.notifWithdrawNow': 'Withdraw now',
 
     // Errors (non-technical, contextual, bilingual)
     'errors.LOGIN_USERNAME_NOT_FOUND':
@@ -1131,6 +1207,14 @@ export const translations = {
       'You have reached your daily limit of {max} withdrawal(s). Please try again tomorrow.',
     'errors.DAILY_WITHDRAWAL_LIMIT_GENERIC':
       'You have reached your daily withdrawal limit. Please try again tomorrow.',
+    'errors.EXCEEDS_MAX_WITHDRAWABLE':
+      'You can withdraw up to {max} (80% of your available balance of {balance}) so 20% remains in your account.',
+    'errors.EXCEEDS_MAX_WITHDRAWABLE_GENERIC':
+      'For balances of 1,250 FCFA or more, withdrawals are capped at 80% of your balance.',
+    'errors.WITHDRAWALS_DISABLED':
+      'The withdrawal service is temporarily unavailable. {reason}',
+    'errors.WITHDRAWALS_DISABLED_GENERIC':
+      'The withdrawal service is temporarily unavailable. Please try again later.',
     'errors.UPLOAD_ERROR':
       'The uploaded file is too large or its format is unsupported (JPG, PNG, WebP).',
     'errors.LIMIT_FILE_SIZE':

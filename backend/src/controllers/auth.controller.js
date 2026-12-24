@@ -277,19 +277,14 @@ export async function login(req, res) {
 }
 
 export async function getMe(req, res) {
-  const [user, packSummary] = await Promise.all([
-    prisma.user.findUnique({ where: { id: req.user.id } }),
-    loadActivePacksSummary(req.user.id),
-  ]);
-
-  if (!user) {
-    throw new AppError('Account no longer exists.', 404, 'USER_NOT_FOUND');
-  }
+  const packSummary = await loadActivePacksSummary(req.user.id);
+  const token = signToken(req.user);
 
   res.status(200).json({
     success: true,
     data: {
-      user: sanitizeUser(user, resolvePublicOrigin(req), packSummary),
+      token,
+      user: sanitizeUser(req.user, resolvePublicOrigin(req), packSummary),
     },
   });
 }

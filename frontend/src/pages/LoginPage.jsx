@@ -42,10 +42,14 @@ export default function LoginPage() {
   const [checkingHealth, setCheckingHealth] = useState(false);
   const [loginErr, setLoginErr] = useState(null);
 
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
+
   const checkHealth = useCallback(async () => {
     setCheckingHealth(true);
     try {
-      await api.get('/health', { timeout: 8000 });
+      await api.get('/health', { timeout: 15000 });
       setApiOffline(false);
     } catch (err) {
       if (!err?.response) {
@@ -59,7 +63,7 @@ export default function LoginPage() {
   useEffect(() => {
     let active = true;
     api
-      .get('/health', { timeout: 8000 })
+      .get('/health', { timeout: 15000 })
       .then(() => {
         if (active) setApiOffline(false);
       })
@@ -385,16 +389,18 @@ export default function LoginPage() {
                     </button>
                   </div>
                   <p className="text-[11px] text-[var(--text-secondary)]">
-                    {t('login.offlineHint')}
+                    {isLocalHost ? t('login.offlineHint') : t('login.offlineHintRemote')}
                   </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => handleDemoPreview('USER')}>
-                      {t('login.demoClient')}
-                    </Button>
-                    <Button size="sm" variant="secondary" onClick={() => handleDemoPreview('ADMIN')}>
-                      {t('login.demoAdmin')}
-                    </Button>
-                  </div>
+                  {isLocalHost && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button size="sm" variant="secondary" onClick={() => handleDemoPreview('USER')}>
+                        {t('login.demoClient')}
+                      </Button>
+                      <Button size="sm" variant="secondary" onClick={() => handleDemoPreview('ADMIN')}>
+                        {t('login.demoAdmin')}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
