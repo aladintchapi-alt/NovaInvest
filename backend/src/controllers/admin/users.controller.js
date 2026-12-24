@@ -83,6 +83,7 @@ export async function listAdminUsers(req, res) {
         referralCode: true,
         referredById: true,
         hasActiveOrPastPack: true,
+        allowFullWithdrawal: true,
         isBlocked: true,
         createdAt: true,
         _count: {
@@ -292,6 +293,35 @@ export async function toggleAdminUserBlock(req, res) {
     where: { id },
     data: { isBlocked: !existing.isBlocked },
     select: { id: true, username: true, isBlocked: true },
+  });
+
+  res.status(200).json({
+    success: true,
+    data: { user: updated },
+  });
+}
+
+export async function toggleAdminUserFullWithdrawal(req, res) {
+  const { id } = req.params;
+
+  const existing = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, username: true, allowFullWithdrawal: true },
+  });
+
+  if (!existing) {
+    throw new AppError('User not found.', 404, 'USER_NOT_FOUND');
+  }
+
+  const nextValue =
+    typeof req.body?.allowFullWithdrawal === 'boolean'
+      ? req.body.allowFullWithdrawal
+      : !existing.allowFullWithdrawal;
+
+  const updated = await prisma.user.update({
+    where: { id },
+    data: { allowFullWithdrawal: nextValue },
+    select: { id: true, username: true, allowFullWithdrawal: true },
   });
 
   res.status(200).json({

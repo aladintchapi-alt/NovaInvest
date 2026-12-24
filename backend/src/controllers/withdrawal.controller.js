@@ -44,7 +44,7 @@ export async function listMyWithdrawals(req, res) {
     ensureWithdrawalAutoReactivation(),
     prisma.user.findUnique({
       where: { id: req.user.id },
-      select: { balance: true },
+      select: { balance: true, allowFullWithdrawal: true },
     }),
     prisma.withdrawalRequest.findMany({
       where: { userId: req.user.id },
@@ -61,7 +61,13 @@ export async function listMyWithdrawals(req, res) {
 
   const minWithdrawal = toDecimal(settings?.minWithdrawal ?? 1000);
   const availableBalance = toDecimal(currentUser?.balance ?? 0);
-  const capInfo = computeMaxWithdrawable(availableBalance, minWithdrawal);
+  const showRules = Boolean(settings?.showWithdrawalRulesToClient);
+  const canEmptyAccount = Boolean(
+    settings?.allowFullWithdrawalGlobal || currentUser?.allowFullWithdrawal,
+  );
+  const capInfo = computeMaxWithdrawable(availableBalance, minWithdrawal, {
+    allowFullWithdrawal: canEmptyAccount,
+  });
   const maxWithdrawalsPerDay = settings?.maxWithdrawalsPerDay ?? 2;
 
   res.status(200).json({
@@ -75,10 +81,11 @@ export async function listMyWithdrawals(req, res) {
       availableBalance: availableBalance.toString(),
       maxWithdrawableAmount: capInfo.maxWithdrawable.toString(),
       withdrawalCapActive: capInfo.capActive,
-      withdrawalCapPercent: capInfo.capPercent,
-      withdrawalCapThreshold: capInfo.capThreshold.toString(),
-      ...serializeWithdrawalServiceStatus(settings),
-      withdrawals: withdrawals.map((w) => ({
+      withdrawalCapPercent: showRules ? capInfo.capPercent : null,
+      withdrawalCapThreshold: showRules ? capInfo.capThreshold.toString() : null,
+      allowFullWithdrawal: canEmptyAccount,
+      ...serializeWithdrawalServiceStatus(settings, { forClient: true }),
+      withdrawals: withdrawals.map(({ whatsappNotified: _wa, ...w }) => ({
         ...w,
         amount: w.amount.toString(),
       })),
@@ -111,6 +118,7 @@ export async function requestWithdrawal(req, res) {
         phone: true,
         role: true,
         balance: true,
+        allowFullWithdrawal: true,
         isBlocked: true,
       },
     });
@@ -130,6 +138,9 @@ export async function requestWithdrawal(req, res) {
         withdrawalsDisabledReason: true,
         withdrawalsDisabledReasonKey: true,
         withdrawalsReenableAt: true,
+        withdrawalsShowCountdownToClient: true,
+        showWithdrawalRulesToClient: true,
+        allowFullWithdrawalGlobal: true,
       },
     });
 
@@ -141,6 +152,7 @@ export async function requestWithdrawal(req, res) {
       settings?.withdrawalsEnabled === false &&
       (!settings.withdrawalsReenableAt || new Date(settings.withdrawalsReenableAt) > new Date());
     if (pauseStillActive) {
+      const showCountdown = settings.withdrawalsShowCountdownToClient !== false;
       throw new AppError(
         settings.withdrawalsDisabledReason || 'Le service de retrait est momentanément indisponible.',
         503,
@@ -148,9 +160,10 @@ export async function requestWithdrawal(req, res) {
         {
           reason: settings.withdrawalsDisabledReason || null,
           reasonKey: settings.withdrawalsDisabledReasonKey || 'HIGH_DEMAND_SATURATION',
-          reenableAt: settings.withdrawalsReenableAt
-            ? new Date(settings.withdrawalsReenableAt).toISOString()
-            : null,
+          reenableAt:
+            showCountdown && settings.withdrawalsReenableAt
+              ? new Date(settings.withdrawalsReenableAt).toISOString()
+              : null,
         },
       );
     }
@@ -178,17 +191,36 @@ export async function requestWithdrawal(req, res) {
       });
     }
 
-    const capInfo = computeMaxWithdrawable(currentBalance, minWithdrawal);
+    const showRules = Boolean(settings?.showWithdrawalRulesToClient);
+    const canEmptyAccount = Boolean(
+      settings?.allowFullWithdrawalGlobal || lockedUser.allowFullWithdrawal,
+    );
+    const capInfo = computeMaxWithdrawable(currentBalance, minWithdrawal, {
+      allowFullWithdrawal: canEmptyAccount,
+    });
     if (capInfo.capActive && amount.gt(capInfo.maxWithdrawable)) {
+      if (showRules) {
+        throw new AppError(
+          `Vous pouvez retirer au maximum ${capInfo.maxWithdrawable.toString()} FCFA (${capInfo.capPercent}% de votre solde).`,
+          400,
+          'EXCEEDS_MAX_WITHDRAWABLE',
+          {
+            maxWithdrawable: capInfo.maxWithdrawable.toString(),
+            availableBalance: currentBalance.toString(),
+            capPercent: capInfo.capPercent,
+            capThreshold: capInfo.capThreshold.toString(),
+            showRules: true,
+          },
+        );
+      }
       throw new AppError(
-        `Vous pouvez retirer au maximum ${capInfo.maxWithdrawable.toString()} FCFA (${capInfo.capPercent}% de votre solde).`,
+        'Vous ne pouvez pas vider complètement votre compte avant la fin de votre contrat de 48 jours.',
         400,
         'EXCEEDS_MAX_WITHDRAWABLE',
         {
           maxWithdrawable: capInfo.maxWithdrawable.toString(),
           availableBalance: currentBalance.toString(),
-          capPercent: capInfo.capPercent,
-          capThreshold: capInfo.capThreshold.toString(),
+          showRules: false,
         },
       );
     }
@@ -255,12 +287,10 @@ export async function requestWithdrawal(req, res) {
     };
   });
 
-  // Notify admins via WhatsApp without ever failing the withdrawal request
-  let whatsappNotified = false;
+  // Notify admins via WhatsApp silently without exposing it to the client or failing the request
   try {
     const notifyResult = await notifyAdminsWithdrawal(withdrawal, user, remainingBalance);
     if (notifyResult.notifiedCount > 0) {
-      whatsappNotified = true;
       await prisma.withdrawalRequest.update({
         where: { id: withdrawal.id },
         data: { whatsappNotified: true },
@@ -270,13 +300,14 @@ export async function requestWithdrawal(req, res) {
     console.error('[WhatsApp Notification Error]', err?.message || err);
   }
 
+  const { whatsappNotified: _wa, ...publicWithdrawal } = withdrawal;
+
   res.status(201).json({
     success: true,
     data: {
       withdrawal: {
-        ...withdrawal,
+        ...publicWithdrawal,
         amount: withdrawal.amount.toString(),
-        whatsappNotified,
       },
       remainingBalance,
     },

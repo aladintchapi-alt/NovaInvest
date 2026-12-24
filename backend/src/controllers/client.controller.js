@@ -29,10 +29,10 @@ export async function getPublicSettings(_req, res) {
     maxWithdrawalsPerDay: settings.maxWithdrawalsPerDay,
     withdrawalFeePercent: settings.withdrawalFeePercent.toString(),
     paymentAggregator: settings.paymentAggregator,
-    ...serializeWithdrawalServiceStatus(settings),
+    ...serializeWithdrawalServiceStatus(settings, { forClient: true }),
   };
 
-  setCachedPublicSettings(serialized);
+  setCachedPublicSettings(serialized, settings.withdrawalsReenableAt);
 
   return res.status(200).json({
     success: true,

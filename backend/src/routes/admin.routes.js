@@ -32,6 +32,7 @@ import {
   listAdminUsers,
   resetAdminUserPassword,
   toggleAdminUserBlock,
+  toggleAdminUserFullWithdrawal,
 } from '../controllers/admin/users.controller.js';
 import {
   approveAdminWithdrawal,
@@ -79,6 +80,7 @@ router.get('/users', listAdminUsers);
 router.get('/users/:id', getAdminUserDetail);
 router.patch('/users/:id/balance', adjustAdminUserBalance);
 router.patch('/users/:id/toggle-block', toggleAdminUserBlock);
+router.patch('/users/:id/toggle-full-withdrawal', toggleAdminUserFullWithdrawal);
 router.patch('/users/:id/role', changeAdminUserRole);
 router.patch('/users/:id/reset-password', resetAdminUserPassword);
 router.post('/users/:id/assign-pack', assignAdminPackToUser);

@@ -13,7 +13,10 @@ import {
 } from '../../services/withdrawalStatus.service.js';
 
 const serviceStatusSchema = z.object({
-  enabled: z.boolean(),
+  enabled: z.boolean().optional(),
+  showCountdownToClient: z.boolean().optional(),
+  showWithdrawalRulesToClient: z.boolean().optional(),
+  allowFullWithdrawalGlobal: z.boolean().optional(),
   reasonKey: z
     .enum([
       'HIGH_DEMAND_SATURATION',
@@ -318,15 +321,51 @@ export async function resendWithdrawalWhatsApp(req, res) {
 
 export async function updateWithdrawalServiceStatus(req, res) {
   const parsed = serviceStatusSchema.parse(req.body);
-  await prisma.siteSetting.upsert({
+  const current = await prisma.siteSetting.upsert({
     where: { id: 1 },
     update: {},
     create: { id: 1 },
   });
 
   const now = new Date();
+  const extraToggleData = {
+    ...(parsed.showCountdownToClient !== undefined && {
+      withdrawalsShowCountdownToClient: parsed.showCountdownToClient,
+    }),
+    ...(parsed.showWithdrawalRulesToClient !== undefined && {
+      showWithdrawalRulesToClient: parsed.showWithdrawalRulesToClient,
+    }),
+    ...(parsed.allowFullWithdrawalGlobal !== undefined && {
+      allowFullWithdrawalGlobal: parsed.allowFullWithdrawalGlobal,
+    }),
+  };
 
-  if (parsed.enabled) {
+  if (parsed.enabled === undefined) {
+    if (Object.keys(extraToggleData).length === 0) {
+      return res.status(200).json({
+        success: true,
+        data: {
+          serviceStatus: serializeWithdrawalServiceStatus(current),
+        },
+      });
+    }
+
+    const updated = await prisma.siteSetting.update({
+      where: { id: 1 },
+      data: extraToggleData,
+    });
+    invalidatePublicSettingsCache();
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        serviceStatus: serializeWithdrawalServiceStatus(updated),
+      },
+    });
+  }
+
+  if (parsed.enabled === true) {
+    const wasDisabled = current.withdrawalsEnabled === false;
     const updated = await prisma.siteSetting.update({
       where: { id: 1 },
       data: {
@@ -334,8 +373,11 @@ export async function updateWithdrawalServiceStatus(req, res) {
         withdrawalsDisabledReason: null,
         withdrawalsDisabledReasonKey: null,
         withdrawalsReenableAt: null,
-        withdrawalsStatusChangedAt: now,
-        withdrawalsStatusEventId: { increment: 1 },
+        ...extraToggleData,
+        ...(wasDisabled && {
+          withdrawalsStatusChangedAt: now,
+          withdrawalsStatusEventId: { increment: 1 },
+        }),
       },
     });
     scheduleAutoReactivation(null);
@@ -379,6 +421,16 @@ export async function updateWithdrawalServiceStatus(req, res) {
     reenableAt = new Date(now.getTime() + durationMs);
   }
 
+  const prevReenableIso = current.withdrawalsReenableAt
+    ? new Date(current.withdrawalsReenableAt).toISOString()
+    : null;
+  const nextReenableIso = reenableAt ? reenableAt.toISOString() : null;
+  const pauseChanged =
+    current.withdrawalsEnabled !== false ||
+    current.withdrawalsDisabledReason !== finalReason ||
+    current.withdrawalsDisabledReasonKey !== reasonKey ||
+    prevReenableIso !== nextReenableIso;
+
   const updated = await prisma.siteSetting.update({
     where: { id: 1 },
     data: {
@@ -386,8 +438,11 @@ export async function updateWithdrawalServiceStatus(req, res) {
       withdrawalsDisabledReason: finalReason,
       withdrawalsDisabledReasonKey: reasonKey,
       withdrawalsReenableAt: reenableAt,
-      withdrawalsStatusChangedAt: now,
-      withdrawalsStatusEventId: { increment: 1 },
+      ...extraToggleData,
+      ...(pauseChanged && {
+        withdrawalsStatusChangedAt: now,
+        withdrawalsStatusEventId: { increment: 1 },
+      }),
     },
   });
 

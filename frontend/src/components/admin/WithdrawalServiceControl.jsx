@@ -3,9 +3,12 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
   Power,
   ShieldCheck,
   SlidersHorizontal,
+  Unlock,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -21,6 +24,7 @@ import {
 import Badge from '../ui/Badge.jsx';
 import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
+import ConfirmModal from '../ui/ConfirmModal.jsx';
 
 const REASON_PRESETS = [
   {
@@ -76,16 +80,22 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
   const reenableAt = effective?.withdrawalsReenableAt || null;
   const currentReason = effective?.withdrawalsDisabledReason || '';
   const currentReasonKey = effective?.withdrawalsDisabledReasonKey || 'HIGH_DEMAND_SATURATION';
+  const showCountdownSetting = effective?.withdrawalsShowCountdownToClient !== false;
+  const showRulesSetting = Boolean(effective?.showWithdrawalRulesToClient);
+  const allowFullGlobalSetting = Boolean(effective?.allowFullWithdrawalGlobal);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [modalMode, setModalMode] = useState(null); // 'disable' | 'enable' | null
   const [saving, setSaving] = useState(false);
+  const [savingToggle, setSavingToggle] = useState('');
+  const [confirmGlobalFull, setConfirmGlobalFull] = useState(null); // true | false | null
 
   const [reasonKey, setReasonKey] = useState('HIGH_DEMAND_SATURATION');
   const [reasonText, setReasonText] = useState(REASON_PRESETS[0].message);
   const [durationMode, setDurationMode] = useState('TIMED'); // 'TIMED' | 'INDEFINITE'
   const [durationValue, setDurationValue] = useState('2');
   const [durationUnit, setDurationUnit] = useState('HOURS');
+  const [showCountdownToClient, setShowCountdownToClient] = useState(true);
 
   const secondsLeft =
     !isEnabled && reenableAt
@@ -140,6 +150,7 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
     setDurationMode(!isEnabled && !reenableAt ? 'INDEFINITE' : 'TIMED');
     setDurationValue('2');
     setDurationUnit('HOURS');
+    setShowCountdownToClient(showCountdownSetting);
     setNowMs(Date.now());
     setModalMode('disable');
   }
@@ -176,6 +187,7 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
         reasonKey,
         reason: cleanedReason,
         durationMode,
+        showCountdownToClient,
         ...(durationMode === 'TIMED'
           ? { durationValue: Math.round(Number(durationValue)), durationUnit }
           : {}),
@@ -194,6 +206,23 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
       toast.error(getApiErrorMessage(err, 'Impossible de modifier le statut des retraits.', 'fr'));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleToggleSetting(field, nextValue, successMsg) {
+    setSavingToggle(field);
+    try {
+      const { data } = await api.put('/admin/withdrawals/service-status', {
+        [field]: nextValue,
+      });
+      const updatedStatus = data.data.serviceStatus;
+      updateLocalSettings(updatedStatus);
+      onUpdated?.(updatedStatus);
+      toast.success(successMsg);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Impossible de mettre à jour ce réglage.', 'fr'));
+    } finally {
+      setSavingToggle('');
     }
   }
 
@@ -288,14 +317,132 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
       </div>
 
       {!isEnabled && currentReason && (
-        <div className="rounded-xl border border-[var(--loss-border)] bg-[var(--bg-surface)] px-4 py-3 text-xs text-[var(--text-primary)] leading-relaxed flex items-start gap-2.5">
-          <Clock className="h-4 w-4 text-[var(--loss)] shrink-0 mt-0.5" />
-          <div className="min-w-0">
-            <span className="font-bold text-[var(--loss)]">Motif affiché aux clients : </span>
-            <span>{currentReason}</span>
+        <div className="rounded-xl border border-[var(--loss-border)] bg-[var(--bg-surface)] px-4 py-3 text-xs text-[var(--text-primary)] leading-relaxed flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <Clock className="h-4 w-4 text-[var(--loss)] shrink-0 mt-0.5" />
+            <div className="min-w-0 space-y-1.5">
+              <div>
+                <span className="font-bold text-[var(--loss)]">Motif affiché aux clients : </span>
+                <span>{currentReason}</span>
+              </div>
+              {reenableAt && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={showCountdownSetting ? 'blue' : 'neutral'} size="xs">
+                    {showCountdownSetting ? (
+                      <Eye className="h-3 w-3" />
+                    ) : (
+                      <EyeOff className="h-3 w-3" />
+                    )}
+                    {showCountdownSetting
+                      ? 'Décompte visible clients'
+                      : 'Décompte masqué aux clients'}
+                  </Badge>
+                </div>
+              )}
+            </div>
           </div>
+          {reenableAt && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              loading={savingToggle === 'showCountdownToClient'}
+              onClick={() =>
+                handleToggleSetting(
+                  'showCountdownToClient',
+                  !showCountdownSetting,
+                  !showCountdownSetting
+                    ? 'Compte à rebours désormais visible côté client.'
+                    : 'Compte à rebours masqué côté client (réactivation auto maintenue).',
+                )
+              }
+            >
+              {showCountdownSetting ? (
+                <>
+                  <EyeOff className="h-3.5 w-3.5" />
+                  Masquer décompte
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3.5 w-3.5" />
+                  Afficher décompte
+                </>
+              )}
+            </Button>
+          )}
         </div>
       )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-[var(--text-primary)]">
+                Règles de retrait côté client
+              </span>
+              <Badge tone={showRulesSetting ? 'blue' : 'neutral'} size="xs">
+                {showRulesSetting ? 'Visibles' : 'Masquées'}
+              </Badge>
+            </div>
+            <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
+              Affiche ou masque le plafond de 80 % et le seuil de 1 250 FCFA dans l’espace client.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant={showRulesSetting ? 'blue' : 'secondary'}
+            loading={savingToggle === 'showWithdrawalRulesToClient'}
+            onClick={() =>
+              handleToggleSetting(
+                'showWithdrawalRulesToClient',
+                !showRulesSetting,
+                !showRulesSetting
+                  ? 'Règles de retrait désormais visibles côté client.'
+                  : 'Règles de retrait masquées côté client.',
+              )
+            }
+          >
+            {showRulesSetting ? (
+              <>
+                <EyeOff className="h-3.5 w-3.5" />
+                Masquer
+              </>
+            ) : (
+              <>
+                <Eye className="h-3.5 w-3.5" />
+                Afficher
+              </>
+            )}
+          </Button>
+        </div>
+
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-[var(--text-primary)]">
+                Retrait complet (100 %) global
+              </span>
+              <Badge tone={allowFullGlobalSetting ? 'gold' : 'neutral'} size="xs">
+                {allowFullGlobalSetting ? 'Autorisé 100 %' : 'Restreint 48j'}
+              </Badge>
+            </div>
+            <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
+              Autorise tous les clients à vider leur solde (min. 1 000 FCFA), sans attendre 48j.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant={allowFullGlobalSetting ? 'gold' : 'secondary'}
+            loading={savingToggle === 'allowFullWithdrawalGlobal'}
+            onClick={() => setConfirmGlobalFull(!allowFullGlobalSetting)}
+          >
+            <Unlock className="h-3.5 w-3.5" />
+            {allowFullGlobalSetting ? 'Restreindre' : 'Autoriser'}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 
@@ -512,6 +659,22 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
                             {formatDateTime(previewReopenDate.toISOString(), 'fr')}
                           </p>
                         )}
+
+                        <label className="flex items-start gap-2.5 pt-2 border-t border-[var(--border-subtle)] cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={showCountdownToClient}
+                            onChange={(e) => setShowCountdownToClient(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 accent-[var(--brand-secondary)] cursor-pointer"
+                          />
+                          <span className="text-xs text-[var(--text-primary)] leading-snug">
+                            <strong>Afficher le compte à rebours aux clients investisseurs</strong>
+                            <span className="block text-[11px] text-[var(--text-secondary)]">
+                              Si décoché, les clients ne voient pas le décompte ni la date, mais
+                              la réactivation automatique reste active côté serveur.
+                            </span>
+                          </span>
+                        </label>
                       </div>
                     ) : (
                       <p className="text-[11px] text-[var(--text-secondary)]">
@@ -548,10 +711,42 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
     </AnimatePresence>
   );
 
+  const confirmModalNode = (
+    <ConfirmModal
+      open={confirmGlobalFull !== null}
+      tone={confirmGlobalFull ? 'warning' : 'info'}
+      title={
+        confirmGlobalFull
+          ? 'Autoriser le retrait complet (100 %) pour tous ?'
+          : 'Rétablir la restriction globale de retrait ?'
+      }
+      description={
+        confirmGlobalFull
+          ? 'Tous les investisseurs pourront vider 100 % de leur solde (minimum 1 000 FCFA), indépendamment du contrat de 48 jours.'
+          : 'Les comptes sans autorisation individuelle ne pourront plus vider complètement leur solde.'
+      }
+      confirmLabel={confirmGlobalFull ? 'Autoriser pour tous' : 'Rétablir la restriction'}
+      loading={savingToggle === 'allowFullWithdrawalGlobal'}
+      onCancel={() => setConfirmGlobalFull(null)}
+      onConfirm={async () => {
+        const nextVal = Boolean(confirmGlobalFull);
+        await handleToggleSetting(
+          'allowFullWithdrawalGlobal',
+          nextVal,
+          nextVal
+            ? 'Retrait complet (100 %) autorisé globalement.'
+            : 'Restriction globale de retrait rétablie.',
+        );
+        setConfirmGlobalFull(null);
+      }}
+    />
+  );
+
   return (
     <>
       {compact ? <div className={wrapperClass}>{Inner}</div> : <Card className={wrapperClass}>{Inner}</Card>}
       {typeof document !== 'undefined' ? createPortal(modalNode, document.body) : null}
+      {typeof document !== 'undefined' ? createPortal(confirmModalNode, document.body) : null}
     </>
   );
 }

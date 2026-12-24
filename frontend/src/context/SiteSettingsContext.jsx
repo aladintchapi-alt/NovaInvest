@@ -21,6 +21,9 @@ function normalizeSettings(raw) {
     withdrawalsReenableAt: raw.withdrawalsReenableAt || null,
     withdrawalsStatusChangedAt: raw.withdrawalsStatusChangedAt || null,
     withdrawalsStatusEventId: Number(raw.withdrawalsStatusEventId || 0),
+    withdrawalsShowCountdownToClient: raw.withdrawalsShowCountdownToClient !== false,
+    showWithdrawalRulesToClient: Boolean(raw.showWithdrawalRulesToClient),
+    allowFullWithdrawalGlobal: Boolean(raw.allowFullWithdrawalGlobal),
     minWithdrawal: String(raw.minWithdrawal ?? DEFAULT_SITE_SETTINGS.minWithdrawal),
     maxWithdrawalsPerDay: Number(
       raw.maxWithdrawalsPerDay ?? DEFAULT_SITE_SETTINGS.maxWithdrawalsPerDay,

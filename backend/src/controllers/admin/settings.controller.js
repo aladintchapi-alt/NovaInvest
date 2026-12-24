@@ -51,6 +51,9 @@ const settingsUpdateSchema = z.object({
   maintenanceMode: z.preprocess(parseBooleanInput, z.boolean()).optional(),
   customStyleClient: z.preprocess(parseBooleanInput, z.boolean()).optional(),
   customStyleAdmin: z.preprocess(parseBooleanInput, z.boolean()).optional(),
+  withdrawalsShowCountdownToClient: z.preprocess(parseBooleanInput, z.boolean()).optional(),
+  showWithdrawalRulesToClient: z.preprocess(parseBooleanInput, z.boolean()).optional(),
+  allowFullWithdrawalGlobal: z.preprocess(parseBooleanInput, z.boolean()).optional(),
   defaultSimulatorPackSlug: z.preprocess(
     (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
     z.string().trim().max(100).optional().nullable(),
@@ -150,6 +153,15 @@ export async function updateAdminSettings(req, res) {
       }),
       ...(parsed.customStyleAdmin !== undefined && {
         customStyleAdmin: parsed.customStyleAdmin,
+      }),
+      ...(parsed.withdrawalsShowCountdownToClient !== undefined && {
+        withdrawalsShowCountdownToClient: parsed.withdrawalsShowCountdownToClient,
+      }),
+      ...(parsed.showWithdrawalRulesToClient !== undefined && {
+        showWithdrawalRulesToClient: parsed.showWithdrawalRulesToClient,
+      }),
+      ...(parsed.allowFullWithdrawalGlobal !== undefined && {
+        allowFullWithdrawalGlobal: parsed.allowFullWithdrawalGlobal,
       }),
       ...(parsed.defaultSimulatorPackSlug !== undefined && {
         defaultSimulatorPackSlug: parsed.defaultSimulatorPackSlug || 'nova-starter',

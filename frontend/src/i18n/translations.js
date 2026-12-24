@@ -443,19 +443,21 @@ export const translations = {
     'withdrawals.nameLabel': 'Nom complet exact du titulaire',
     'withdrawals.namePlaceholder': 'ex: Jean Paul Kamga',
     'withdrawals.checkHint':
-      'Vérifiez l’orthographe exacte du nom enregistré sur votre compte Mobile Money.',
+      'Vérifiez l’orthographe exacte du nom enregistré sur votre compte Mobile Money. Après soumission, vos informations sont vérifiées et votre paiement est versé sous 24h maximum si tout est conforme.',
     'withdrawals.submit': 'Soumettre la demande',
     'withdrawals.submitting': 'Transmission...',
     'withdrawals.historyTitle': 'Historique',
     'withdrawals.historyCount': '{count} demande(s)',
     'withdrawals.emptyTitle': 'Aucune demande de retrait',
     'withdrawals.emptyDesc': 'Vos demandes apparaîtront ici avec leur statut de traitement.',
-    'withdrawals.waStatus': 'WhatsApp : {status}',
-    'withdrawals.waNotified': 'Notifié',
-    'withdrawals.waPending': 'En attente',
+    'withdrawals.pendingVerificationNote':
+      'Vérification des informations en cours • Traitement sous 24h maximum',
+    'withdrawals.submittedBannerTitle': 'Demande de retrait enregistrée',
+    'withdrawals.submittedBannerDesc':
+      'La vérification de vos informations est en cours. Votre retrait de {amount} sera traité et versé directement sur votre compte Mobile Money sous 24h maximum si toutes les informations sont exactes.',
     'withdrawals.rejectReason': 'Motif :',
     'withdrawals.refundedNote': '(solde recrédité)',
-    'withdrawals.paidNote': 'Paiement exécuté',
+    'withdrawals.paidNote': 'Versé sur votre compte',
     'withdrawals.proofLink': 'Preuve de paiement',
     'withdrawals.toastLoadError': 'Impossible de charger les retraits.',
     'withdrawals.toastDemo': 'Démarrez le backend pour enregistrer une demande réelle.',
@@ -464,8 +466,8 @@ export const translations = {
     'withdrawals.toastQuota': 'Quota journalier atteint ({max} retraits max/jour).',
     'withdrawals.toastPhone': 'Numéro bénéficiaire invalide.',
     'withdrawals.toastName': 'Renseignez le nom complet exact du titulaire du compte.',
-    'withdrawals.toastSuccessWa': 'Demande enregistrée et notification WhatsApp transmise.',
-    'withdrawals.toastSuccess': 'Demande de retrait enregistrée.',
+    'withdrawals.toastSuccess':
+      'Demande enregistrée. Vérification en cours — versement sous 24h maximum si les informations sont conformes.',
     'withdrawals.toastError': 'Échec de la demande de retrait.',
     'withdrawals.kpiMaxWithdrawable': 'Plafond retirable',
     'withdrawals.capRuleActive': 'De {min} à 80 % du solde (dès {threshold})',
@@ -475,6 +477,8 @@ export const translations = {
     'withdrawals.capInfoFree':
       'Retrait minimum : {min} pour tous les comptes. En dessous de {threshold} de solde, vous pouvez retirer jusqu’à 100 % de votre solde. À partir de {threshold}, les retraits restent possibles dès {min} jusqu’à 80 % du solde.',
     'withdrawals.toastExceedsCap': 'Montant maximum retirable : {max} (80 % de votre solde).',
+    'withdrawals.toastCannotEmpty48':
+      'Vous ne pouvez pas vider complètement votre compte avant la fin de votre contrat de 48 jours.',
     'withdrawals.preset.HIGH_DEMAND_SATURATION':
       'En raison d’une forte vague de retraits, le système est momentanément saturé. Nos équipes régulent actuellement les opérations afin de rétablir un traitement rapide et sécurisé pour tous.',
     'withdrawals.preset.OPERATOR_MAINTENANCE':
@@ -487,6 +491,8 @@ export const translations = {
     'withdrawals.pausedReasonLabel': 'Motif de l’indisponibilité',
     'withdrawals.pausedCountdownLabel': 'Le service sera de nouveau disponible dans',
     'withdrawals.pausedReopenDate': 'Prévue le {date}',
+    'withdrawals.pausedNoCountdown':
+      'Le service est momentanément interrompu. Vous serez automatiquement notifié dès sa réouverture.',
     'withdrawals.pausedIndefinite':
       'Nos équipes travaillent activement au rétablissement du service. Vous serez automatiquement notifié dès sa réouverture.',
     'withdrawals.pausedFormDisabled':
@@ -590,7 +596,7 @@ export const translations = {
     'errors.EXCEEDS_MAX_WITHDRAWABLE':
       'Vous pouvez retirer au maximum {max} (80 % de votre solde disponible de {balance}) afin de conserver 20 % sur votre compte.',
     'errors.EXCEEDS_MAX_WITHDRAWABLE_GENERIC':
-      'Pour un solde de 1 250 FCFA ou plus, le retrait maximum est limité à 80 % du solde.',
+      'Vous ne pouvez pas vider complètement votre compte avant la fin de votre contrat de 48 jours.',
     'errors.WITHDRAWALS_DISABLED':
       'Le service de retrait est momentanément indisponible. {reason}',
     'errors.WITHDRAWALS_DISABLED_GENERIC':
@@ -1062,19 +1068,21 @@ export const translations = {
     'withdrawals.nameLabel': 'Exact account holder name',
     'withdrawals.namePlaceholder': 'e.g. Jean Paul Kamga',
     'withdrawals.checkHint':
-      'Double-check the exact spelling of the name registered on your Mobile Money account.',
+      'Double-check the exact spelling of the name registered on your Mobile Money account. Once submitted, your details are verified and your payout is sent within 24h maximum if everything matches.',
     'withdrawals.submit': 'Submit request',
     'withdrawals.submitting': 'Sending...',
     'withdrawals.historyTitle': 'History',
     'withdrawals.historyCount': '{count} request(s)',
     'withdrawals.emptyTitle': 'No withdrawal requests',
     'withdrawals.emptyDesc': 'Your requests will appear here with their processing status.',
-    'withdrawals.waStatus': 'WhatsApp: {status}',
-    'withdrawals.waNotified': 'Notified',
-    'withdrawals.waPending': 'Pending',
+    'withdrawals.pendingVerificationNote':
+      'Details verification in progress • Processed within 24h maximum',
+    'withdrawals.submittedBannerTitle': 'Withdrawal request recorded',
+    'withdrawals.submittedBannerDesc':
+      'We are verifying your account details. Your {amount} withdrawal will be processed and sent directly to your Mobile Money account within 24h maximum if all details are accurate.',
     'withdrawals.rejectReason': 'Reason:',
     'withdrawals.refundedNote': '(balance refunded)',
-    'withdrawals.paidNote': 'Payment completed',
+    'withdrawals.paidNote': 'Sent to your account',
     'withdrawals.proofLink': 'Payment proof',
     'withdrawals.toastLoadError': 'Unable to load withdrawals.',
     'withdrawals.toastDemo': 'Start the backend server to submit a real request.',
@@ -1083,8 +1091,8 @@ export const translations = {
     'withdrawals.toastQuota': 'Daily quota reached ({max} withdrawals max/day).',
     'withdrawals.toastPhone': 'Invalid beneficiary phone number.',
     'withdrawals.toastName': 'Enter the exact full name of the account holder.',
-    'withdrawals.toastSuccessWa': 'Request submitted and WhatsApp alert sent.',
-    'withdrawals.toastSuccess': 'Withdrawal request submitted.',
+    'withdrawals.toastSuccess':
+      'Request submitted. Verification in progress — payout sent within 24h maximum if details are accurate.',
     'withdrawals.toastError': 'Withdrawal request failed.',
     'withdrawals.kpiMaxWithdrawable': 'Max withdrawable',
     'withdrawals.capRuleActive': 'From {min} up to 80% of balance (from {threshold})',
@@ -1094,6 +1102,8 @@ export const translations = {
     'withdrawals.capInfoFree':
       'Minimum withdrawal: {min} for all accounts. Below a {threshold} balance, you can withdraw up to 100% of your balance. From {threshold} upwards, withdrawals remain available from {min} up to 80% of your balance.',
     'withdrawals.toastExceedsCap': 'Maximum withdrawable amount: {max} (80% of your balance).',
+    'withdrawals.toastCannotEmpty48':
+      'You cannot completely empty your account before the end of your 48-day contract.',
     'withdrawals.preset.HIGH_DEMAND_SATURATION':
       'Due to a high wave of withdrawal requests, the system is temporarily saturated. Our teams are currently regulating operations to restore fast and secure processing for everyone.',
     'withdrawals.preset.OPERATOR_MAINTENANCE':
@@ -1106,6 +1116,8 @@ export const translations = {
     'withdrawals.pausedReasonLabel': 'Reason for pause',
     'withdrawals.pausedCountdownLabel': 'The service will be available again in',
     'withdrawals.pausedReopenDate': 'Scheduled for {date}',
+    'withdrawals.pausedNoCountdown':
+      'The service is temporarily paused. You will be notified automatically as soon as it reopens.',
     'withdrawals.pausedIndefinite':
       'Our teams are actively working to restore the service. You will be notified automatically as soon as it reopens.',
     'withdrawals.pausedFormDisabled':
@@ -1210,7 +1222,7 @@ export const translations = {
     'errors.EXCEEDS_MAX_WITHDRAWABLE':
       'You can withdraw up to {max} (80% of your available balance of {balance}) so 20% remains in your account.',
     'errors.EXCEEDS_MAX_WITHDRAWABLE_GENERIC':
-      'For balances of 1,250 FCFA or more, withdrawals are capped at 80% of your balance.',
+      'You cannot completely empty your account before the end of your 48-day contract.',
     'errors.WITHDRAWALS_DISABLED':
       'The withdrawal service is temporarily unavailable. {reason}',
     'errors.WITHDRAWALS_DISABLED_GENERIC':

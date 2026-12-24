@@ -160,10 +160,16 @@ export async function getAdminFinance(_req, res) {
     prisma.withdrawalRequest.findMany({
       where: { status: 'PENDING' },
       orderBy: { createdAt: 'desc' },
-      take: 10,
+      take: 50,
       include: {
         user: {
-          select: { id: true, username: true, phone: true, balance: true },
+          select: {
+            id: true,
+            username: true,
+            phone: true,
+            balance: true,
+            totalWithdrawn: true,
+          },
         },
       },
     }),
@@ -182,6 +188,44 @@ export async function getAdminFinance(_req, res) {
       },
     }),
   ]);
+
+  const pendingUserIds = Array.from(new Set(pendingQueue.map((w) => w.userId)));
+  const pendingIdsSet = new Set(pendingQueue.map((w) => w.id));
+  const [pendingUserInvestedRows, pendingTxRows] =
+    pendingQueue.length > 0
+      ? await Promise.all([
+          prisma.userSubscription.groupBy({
+            by: ['userId'],
+            where: {
+              userId: { in: pendingUserIds },
+              status: { in: ['ACTIVE', 'COMPLETED'] },
+            },
+            _sum: { investedAmount: true },
+          }),
+          prisma.transaction.findMany({
+            where: {
+              type: 'WITHDRAWAL',
+              status: 'PENDING',
+              userId: { in: pendingUserIds },
+            },
+            select: { metadata: true },
+          }),
+        ])
+      : [[], []];
+
+  const userInvestedMap = new Map(
+    pendingUserInvestedRows.map((row) => [row.userId, dec(row._sum.investedAmount)]),
+  );
+  const pendingFeeMap = new Map();
+  for (const tx of pendingTxRows) {
+    const reqId = tx?.metadata?.withdrawalRequestId;
+    if (reqId && pendingIdsSet.has(reqId)) {
+      pendingFeeMap.set(reqId, {
+        feeAmount: dec(tx.metadata.feeAmount),
+        netAmount: dec(tx.metadata.netAmount),
+      });
+    }
+  }
 
   // Subscriptions & pack exposure
   let activeInvested = ZERO;
@@ -527,21 +571,36 @@ export async function getAdminFinance(_req, res) {
         dailyObligation: p.dailyObligation.toFixed(2),
         remainingLiability: p.remainingLiability.toFixed(2),
       })),
-      pendingQueue: pendingQueue.map((w) => ({
-        id: w.id,
-        amount: w.amount.toString(),
-        operator: w.operator,
-        recipientPhone: w.recipientPhone,
-        recipientAccountName: w.recipientAccountName,
-        whatsappNotified: w.whatsappNotified,
-        createdAt: w.createdAt,
-        user: {
-          id: w.user.id,
-          username: w.user.username,
-          phone: w.user.phone,
-          balance: w.user.balance.toString(),
-        },
-      })),
+      pendingQueue: pendingQueue.map((w) => {
+        const feeMeta = pendingFeeMap.get(w.id);
+        const amountDec = dec(w.amount);
+        const computedFee = feeMeta
+          ? feeMeta.feeAmount
+          : amountDec.mul(withdrawalFeePercentDec).div(100).toDecimalPlaces(2);
+        const netPayout = feeMeta
+          ? feeMeta.netAmount
+          : amountDec.sub(computedFee).toDecimalPlaces(2);
+        const investedDec = userInvestedMap.get(w.userId) ?? ZERO;
+        return {
+          id: w.id,
+          amount: amountDec.toFixed(2),
+          feeAmount: computedFee.toFixed(2),
+          netPayout: netPayout.toFixed(2),
+          operator: w.operator,
+          recipientPhone: w.recipientPhone,
+          recipientAccountName: w.recipientAccountName,
+          whatsappNotified: w.whatsappNotified,
+          createdAt: w.createdAt,
+          user: {
+            id: w.user.id,
+            username: w.user.username,
+            phone: w.user.phone,
+            balance: w.user.balance.toString(),
+            totalInvested: investedDec.toFixed(2),
+            totalWithdrawn: dec(w.user.totalWithdrawn).toFixed(2),
+          },
+        };
+      }),
       topBalances: topBalancesRows.map((u) => ({
         id: u.id,
         username: u.username,

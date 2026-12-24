@@ -96,6 +96,7 @@ export function sanitizeUser(user, baseUrl = env.frontendUrl, packSummary = null
     totalEarned: user.totalEarned.toString(),
     totalWithdrawn: user.totalWithdrawn.toString(),
     hasActiveOrPastPack: user.hasActiveOrPastPack,
+    allowFullWithdrawal: Boolean(user.allowFullWithdrawal),
     referralCode: canExposeReferral ? user.referralCode : null,
     referralLink: canExposeReferral
       ? `${origin}/register?ref=${user.referralCode}`

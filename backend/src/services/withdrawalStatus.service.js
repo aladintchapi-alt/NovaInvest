@@ -18,6 +18,7 @@ const PUBLIC_SETTINGS_CACHE_TTL_MS = 10_000;
 const MAX_SAFE_TIMEOUT_MS = 2_147_483_647;
 
 let cachedPublicSettings = null;
+let cachedPublicReenableAt = null;
 let cachedPublicSettingsAt = 0;
 let autoReactivationTimer = null;
 
@@ -25,41 +26,52 @@ export function getCachedPublicSettings() {
   if (!cachedPublicSettings) return null;
   if (Date.now() - cachedPublicSettingsAt > PUBLIC_SETTINGS_CACHE_TTL_MS) {
     cachedPublicSettings = null;
+    cachedPublicReenableAt = null;
     return null;
   }
+  const effectiveReenableAt =
+    cachedPublicReenableAt || cachedPublicSettings.withdrawalsReenableAt;
   if (
     cachedPublicSettings.withdrawalsEnabled === false &&
-    cachedPublicSettings.withdrawalsReenableAt &&
-    new Date(cachedPublicSettings.withdrawalsReenableAt) <= new Date()
+    effectiveReenableAt &&
+    new Date(effectiveReenableAt) <= new Date()
   ) {
     cachedPublicSettings = null;
+    cachedPublicReenableAt = null;
     return null;
   }
   return cachedPublicSettings;
 }
 
-export function setCachedPublicSettings(payload) {
+export function setCachedPublicSettings(payload, rawReenableAt = null) {
   cachedPublicSettings = payload;
+  cachedPublicReenableAt = rawReenableAt ? new Date(rawReenableAt).toISOString() : null;
   cachedPublicSettingsAt = Date.now();
 }
 
 export function invalidatePublicSettingsCache() {
   cachedPublicSettings = null;
+  cachedPublicReenableAt = null;
   cachedPublicSettingsAt = 0;
 }
 
-export function serializeWithdrawalServiceStatus(settings) {
+export function serializeWithdrawalServiceStatus(settings, { forClient = false } = {}) {
+  const showCountdown = settings?.withdrawalsShowCountdownToClient !== false;
+  const rawReenableAt = settings?.withdrawalsReenableAt
+    ? new Date(settings.withdrawalsReenableAt).toISOString()
+    : null;
   return {
     withdrawalsEnabled: settings?.withdrawalsEnabled !== false,
     withdrawalsDisabledReason: settings?.withdrawalsDisabledReason || null,
     withdrawalsDisabledReasonKey: settings?.withdrawalsDisabledReasonKey || null,
-    withdrawalsReenableAt: settings?.withdrawalsReenableAt
-      ? new Date(settings.withdrawalsReenableAt).toISOString()
-      : null,
+    withdrawalsReenableAt: forClient && !showCountdown ? null : rawReenableAt,
     withdrawalsStatusChangedAt: settings?.withdrawalsStatusChangedAt
       ? new Date(settings.withdrawalsStatusChangedAt).toISOString()
       : null,
     withdrawalsStatusEventId: Number(settings?.withdrawalsStatusEventId || 0),
+    withdrawalsShowCountdownToClient: showCountdown,
+    showWithdrawalRulesToClient: Boolean(settings?.showWithdrawalRulesToClient),
+    allowFullWithdrawalGlobal: Boolean(settings?.allowFullWithdrawalGlobal),
   };
 }
 
@@ -142,11 +154,25 @@ export async function initWithdrawalAutoReactivationScheduler() {
  * - If balance >= max(1250, minWithdrawal / 0.80): max withdrawable = 80% of balance (rounded down to 2 decimals).
  * - If balance < threshold: user may withdraw up to 100% of their balance (still subject to minWithdrawal).
  */
-export function computeMaxWithdrawable(balanceInput, minWithdrawalInput = 1000) {
+export function computeMaxWithdrawable(
+  balanceInput,
+  minWithdrawalInput = 1000,
+  { allowFullWithdrawal = false } = {},
+) {
   const balance = new Prisma.Decimal(balanceInput ?? 0).toDecimalPlaces(2);
   const minWithdrawal = new Prisma.Decimal(minWithdrawalInput ?? 1000).toDecimalPlaces(2);
   const computedThreshold = minWithdrawal.div('0.80').toDecimalPlaces(2);
   const capThreshold = Prisma.Decimal.max(new Prisma.Decimal(1250), computedThreshold);
+
+  if (allowFullWithdrawal) {
+    return {
+      maxWithdrawable: balance,
+      capActive: false,
+      capPercent: 80,
+      capThreshold,
+      allowFullWithdrawal: true,
+    };
+  }
 
   if (balance.gte(capThreshold)) {
     const maxWithdrawable = balance
@@ -158,6 +184,7 @@ export function computeMaxWithdrawable(balanceInput, minWithdrawalInput = 1000) 
       capActive: true,
       capPercent: 80,
       capThreshold,
+      allowFullWithdrawal: false,
     };
   }
 
@@ -166,5 +193,6 @@ export function computeMaxWithdrawable(balanceInput, minWithdrawalInput = 1000) 
     capActive: false,
     capPercent: 80,
     capThreshold,
+    allowFullWithdrawal: false,
   };
 }

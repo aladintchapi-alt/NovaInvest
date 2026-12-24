@@ -31,6 +31,7 @@ import {
   YAxis,
 } from 'recharts';
 import api from '../../api/axios.js';
+import WithdrawalDecisionSimulator from '../../components/admin/WithdrawalDecisionSimulator.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -1593,6 +1594,22 @@ export default function AdminFinancePage() {
           </table>
         </div>
       </Card>
+
+      <WithdrawalDecisionSimulator
+        pendingQueue={finance?.pendingQueue || []}
+        baseNetRevenue={
+          effectiveBase.totalInvested +
+          sim.expectedDepositsAdded -
+          sim.paidDeducted -
+          sim.balancesDeducted -
+          sim.futureDeducted -
+          sim.aggregatorFeeCost -
+          sim.fixedExpenses
+        }
+        grossInflows={sim.grossInflows}
+        withdrawalFeePct={withdrawalFeePct}
+        circulatingBalances={effectiveBase.circulatingBalances}
+      />
 
       {/* Bottom 2-Column Operational Audit */}
       <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">

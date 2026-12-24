@@ -152,7 +152,6 @@ export const DEMO_WITHDRAWALS = {
       recipientAccountName: 'Demo Client',
       status: 'APPROVED',
       adminNote: 'Paiement démo simulé',
-      whatsappNotified: true,
       createdAt: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString(),
     },
   ],

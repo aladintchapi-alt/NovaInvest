@@ -70,6 +70,7 @@ model User {
   referralCode        String   @unique
   referredById        String?
   hasActiveOrPastPack Boolean  @default(false)
+  allowFullWithdrawal Boolean  @default(false)
   isBlocked           Boolean  @default(false)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
@@ -207,5 +208,8 @@ model SiteSetting {
   withdrawalsReenableAt      DateTime?
   withdrawalsStatusChangedAt DateTime?
   withdrawalsStatusEventId   Int               @default(0)
+  withdrawalsShowCountdownToClient Boolean     @default(true)
+  showWithdrawalRulesToClient      Boolean     @default(false)
+  allowFullWithdrawalGlobal        Boolean     @default(false)
   updatedAt                  DateTime          @updatedAt
 }

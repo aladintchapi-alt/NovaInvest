@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Unlock,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -173,6 +174,50 @@ export default function AdminUsersPage() {
         try {
           await api.patch(`/admin/users/${user.id}/toggle-block`);
           toast.success(willBlock ? 'Compte bloqué.' : 'Compte débloqué.');
+          setConfirmState(null);
+          await fetchUsers();
+          if (drawerUser?.id === user.id) {
+            openUserDetail(user.id);
+          }
+        } catch (err) {
+          toast.error(getApiErrorMessage(err, 'Action impossible.'));
+        } finally {
+          setConfirmLoading(false);
+        }
+      },
+    });
+  }
+
+  function handleToggleFullWithdrawal(user) {
+    const willAllow = !user.allowFullWithdrawal;
+    setConfirmState({
+      tone: willAllow ? 'warning' : 'info',
+      title: willAllow
+        ? 'Autoriser le retrait complet (100 %) ?'
+        : 'Restreindre le retrait complet ?',
+      description: willAllow
+        ? 'Cet investisseur pourra vider 100 % de son solde (minimum 1 000 FCFA), indépendamment de son contrat de 48 jours.'
+        : 'Cet investisseur sera de nouveau soumis à la règle de rétention tant que l’autorisation globale reste désactivée.',
+      details: [
+        { label: 'Investisseur', value: user.username },
+        { label: 'Solde actuel', value: formatFCFA(user.balance) },
+        {
+          label: 'Nouveau droit',
+          value: willAllow ? 'Retrait 100 % autorisé' : 'Restreint (règle 48j)',
+        },
+      ],
+      confirmLabel: willAllow ? 'Autoriser 100 %' : 'Restreindre',
+      onConfirm: async () => {
+        setConfirmLoading(true);
+        try {
+          await api.patch(`/admin/users/${user.id}/toggle-full-withdrawal`, {
+            allowFullWithdrawal: willAllow,
+          });
+          toast.success(
+            willAllow
+              ? `Retrait complet autorisé pour ${user.username}.`
+              : `Retrait complet restreint pour ${user.username}.`,
+          );
           setConfirmState(null);
           await fetchUsers();
           if (drawerUser?.id === user.id) {
@@ -605,17 +650,25 @@ export default function AdminUsersPage() {
                         filleul(s)
                       </td>
                       <td className="px-4 py-3.5">
-                        {u.isBlocked ? (
-                          <Badge tone="loss">
-                            <ShieldAlert className="h-3 w-3" />
-                            Bloqué
-                          </Badge>
-                        ) : (
-                          <Badge tone="gain">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Actif
-                          </Badge>
-                        )}
+                        <div className="flex flex-col items-start gap-1">
+                          {u.isBlocked ? (
+                            <Badge tone="loss">
+                              <ShieldAlert className="h-3 w-3" />
+                              Bloqué
+                            </Badge>
+                          ) : (
+                            <Badge tone="gain">
+                              <CheckCircle2 className="h-3 w-3" />
+                              Actif
+                            </Badge>
+                          )}
+                          {u.allowFullWithdrawal && (
+                            <Badge tone="gold" size="xs">
+                              <Wallet className="h-2.5 w-2.5" />
+                              Retrait 100 % autorisé
+                            </Badge>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
@@ -626,6 +679,22 @@ export default function AdminUsersPage() {
                             className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                           >
                             <Eye className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFullWithdrawal(u)}
+                            title={
+                              u.allowFullWithdrawal
+                                ? 'Restreindre le retrait complet (règle 48j)'
+                                : 'Autoriser le retrait complet (100 %)'
+                            }
+                            className={`rounded-lg border p-2 cursor-pointer ${
+                              u.allowFullWithdrawal
+                                ? 'border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] text-[var(--brand-gold)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--brand-gold)]'
+                            }`}
+                          >
+                            <Wallet className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
@@ -906,6 +975,34 @@ export default function AdminUsersPage() {
                       </p>
                     </div>
                   </div>
+
+                  {drawerUser.role !== 'ADMIN' && (
+                    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="space-y-0.5 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-[var(--text-primary)]">
+                            Retrait complet (100 %)
+                          </span>
+                          <Badge tone={drawerUser.allowFullWithdrawal ? 'gold' : 'neutral'} size="xs">
+                            {drawerUser.allowFullWithdrawal ? 'Autorisé' : 'Restreint 48j'}
+                          </Badge>
+                        </div>
+                        <p className="text-[11px] text-[var(--text-secondary)]">
+                          {drawerUser.allowFullWithdrawal
+                            ? 'Peut vider 100 % de son solde (minimum 1 000 FCFA).'
+                            : 'Ne peut pas vider son compte avant autorisation admin.'}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant={drawerUser.allowFullWithdrawal ? 'secondary' : 'gold'}
+                        onClick={() => handleToggleFullWithdrawal(drawerUser)}
+                      >
+                        <Wallet className="h-3.5 w-3.5" />
+                        {drawerUser.allowFullWithdrawal ? 'Restreindre' : 'Autoriser 100 %'}
+                      </Button>
+                    </div>
+                  )}
 
                   {/* Drawer Tabs */}
                   <div className="flex gap-2 overflow-x-auto pb-1">

@@ -2,11 +2,13 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Check,
+  CheckCircle2,
   Clock,
   ExternalLink,
   Info,
   ShieldCheck,
   Wallet,
+  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -72,6 +74,7 @@ export default function WithdrawalsPage() {
   const [recipientAccountName, setRecipientAccountName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [wErr, setWErr] = useState(null);
+  const [justSubmitted, setJustSubmitted] = useState(null);
 
   function clearFieldError(field) {
     setWErr((prev) => {
@@ -96,6 +99,8 @@ export default function WithdrawalsPage() {
           maxWithdrawableAmount: Number(d.maxWithdrawableAmount),
           capActive: Boolean(d.withdrawalCapActive),
           capThreshold: Number(d.withdrawalCapThreshold ?? 1250),
+          allowFullWithdrawal: Boolean(d.allowFullWithdrawal),
+          showRules: Boolean(d.showWithdrawalRulesToClient),
         });
       }
 
@@ -107,6 +112,9 @@ export default function WithdrawalsPage() {
           withdrawalsReenableAt: d.withdrawalsReenableAt || null,
           withdrawalsStatusChangedAt: d.withdrawalsStatusChangedAt || null,
           withdrawalsStatusEventId: Number(d.withdrawalsStatusEventId || 0),
+          withdrawalsShowCountdownToClient: d.withdrawalsShowCountdownToClient !== false,
+          showWithdrawalRulesToClient: Boolean(d.showWithdrawalRulesToClient),
+          allowFullWithdrawalGlobal: Boolean(d.allowFullWithdrawalGlobal),
         });
       }
     },
@@ -147,12 +155,21 @@ export default function WithdrawalsPage() {
 
   const availableBalance = serverCap?.availableBalance ?? Number(user?.balance || 0);
   const minAmountNum = Number(minWithdrawal || 1000);
+  const showRules = Boolean(settings?.showWithdrawalRulesToClient);
+  const allowFull = Boolean(
+    settings?.allowFullWithdrawalGlobal ||
+      serverCap?.allowFullWithdrawal ||
+      user?.allowFullWithdrawal,
+  );
+  const showCountdown = settings?.withdrawalsShowCountdownToClient !== false;
   const capThreshold =
     serverCap?.capThreshold ?? Math.max(1250, Number((minAmountNum / 0.8).toFixed(2)));
-  const capActive = availableBalance >= capThreshold;
-  const maxWithdrawable = capActive
-    ? Math.floor(availableBalance * 80) / 100
-    : availableBalance;
+  const capActive = !allowFull && availableBalance >= capThreshold;
+  const maxWithdrawable = allowFull
+    ? availableBalance
+    : capActive
+      ? Math.floor(availableBalance * 80) / 100
+      : availableBalance;
   const feePercentNum = Number(feePercent || 0);
   const parsedAmount = Number(amount || 0);
   const feePreview =
@@ -234,13 +251,18 @@ export default function WithdrawalsPage() {
       return;
     }
     if (capActive && numericAmount > maxWithdrawable) {
-      setWErr({
-        type: 'local',
-        field: 'amount',
-        key: 'withdrawals.toastExceedsCap',
-        vars: { max: formatFCFA(maxWithdrawable) },
-      });
-      toast.error(t('withdrawals.toastExceedsCap', { max: formatFCFA(maxWithdrawable) }));
+      if (showRules) {
+        setWErr({
+          type: 'local',
+          field: 'amount',
+          key: 'withdrawals.toastExceedsCap',
+          vars: { max: formatFCFA(maxWithdrawable) },
+        });
+        toast.error(t('withdrawals.toastExceedsCap', { max: formatFCFA(maxWithdrawable) }));
+      } else {
+        setWErr({ type: 'local', field: 'amount', key: 'withdrawals.toastCannotEmpty48' });
+        toast.error(t('withdrawals.toastCannotEmpty48'));
+      }
       return;
     }
     if (remainingToday <= 0) {
@@ -265,6 +287,7 @@ export default function WithdrawalsPage() {
     }
 
     setWErr(null);
+    setJustSubmitted(null);
     setSubmitting(true);
     try {
       const { data } = await api.post('/withdrawals/request', {
@@ -275,11 +298,13 @@ export default function WithdrawalsPage() {
       });
 
       const created = data.data.withdrawal;
-      toast.success(
-        created.whatsappNotified
-          ? t('withdrawals.toastSuccessWa')
-          : t('withdrawals.toastSuccess'),
-      );
+      setJustSubmitted({
+        amount: created.amount,
+        operator: created.operator,
+        recipientPhone: created.recipientPhone,
+        createdAt: created.createdAt,
+      });
+      toast.success(t('withdrawals.toastSuccess'), { duration: 6000 });
 
       setAmount('');
       setRecipientAccountName('');
@@ -335,7 +360,9 @@ export default function WithdrawalsPage() {
       </div>
 
       {/* KPIs */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <section
+        className={`grid grid-cols-1 sm:grid-cols-2 ${showRules ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-4`}
+      >
         <Card interactive className="p-5 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -350,30 +377,32 @@ export default function WithdrawalsPage() {
           </div>
         </Card>
 
-        <Card interactive className="p-5 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-[var(--text-secondary)]">
-              {t('withdrawals.kpiMaxWithdrawable')}
-            </p>
-            <p className="mt-1.5 font-display text-2xl font-bold text-[var(--brand-primary)] tabular-nums">
-              {formatFCFA(maxWithdrawable)}
-            </p>
-            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-              {capActive
-                ? t('withdrawals.capRuleActive', {
-                    min: formatFCFA(minAmountNum),
-                    threshold: formatFCFA(capThreshold),
-                  })
-                : t('withdrawals.capRuleFree', {
-                    min: formatFCFA(minAmountNum),
-                    threshold: formatFCFA(capThreshold),
-                  })}
-            </p>
-          </div>
-          <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--brand-primary-soft)] border border-[var(--gain-border)] text-[var(--brand-primary)] flex items-center justify-center">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-        </Card>
+        {showRules && (
+          <Card interactive className="p-5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[var(--text-secondary)]">
+                {t('withdrawals.kpiMaxWithdrawable')}
+              </p>
+              <p className="mt-1.5 font-display text-2xl font-bold text-[var(--brand-primary)] tabular-nums">
+                {formatFCFA(maxWithdrawable)}
+              </p>
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                {capActive
+                  ? t('withdrawals.capRuleActive', {
+                      min: formatFCFA(minAmountNum),
+                      threshold: formatFCFA(capThreshold),
+                    })
+                  : t('withdrawals.capRuleFree', {
+                      min: formatFCFA(minAmountNum),
+                      threshold: formatFCFA(capThreshold),
+                    })}
+              </p>
+            </div>
+            <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--brand-primary-soft)] border border-[var(--gain-border)] text-[var(--brand-primary)] flex items-center justify-center">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+          </Card>
+        )}
 
         <Card interactive className="p-5 flex items-start justify-between gap-3">
           <div>
@@ -438,7 +467,7 @@ export default function WithdrawalsPage() {
                 </p>
               </div>
 
-              {withdrawalsReenableAt ? (
+              {showCountdown && withdrawalsReenableAt ? (
                 <div className="rounded-2xl border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] p-4 text-center space-y-1.5">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-gold)]">
                     {t('withdrawals.pausedCountdownLabel')}
@@ -454,7 +483,9 @@ export default function WithdrawalsPage() {
                 </div>
               ) : (
                 <div className="rounded-2xl border border-[var(--brand-gold-border)] bg-[var(--brand-gold-soft)] p-4 text-xs text-[var(--text-primary)] leading-relaxed">
-                  {t('withdrawals.pausedIndefinite')}
+                  {showCountdown
+                    ? t('withdrawals.pausedIndefinite')
+                    : t('withdrawals.pausedNoCountdown')}
                 </div>
               )}
 
@@ -470,20 +501,51 @@ export default function WithdrawalsPage() {
               </h2>
 
               <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-3 text-xs text-[var(--text-secondary)] flex items-start gap-2.5">
-                  <Info className="h-4 w-4 text-[var(--brand-secondary)] shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">
-                    {capActive
-                      ? t('withdrawals.capInfoActive', {
-                          min: formatFCFA(minAmountNum),
-                          max: formatFCFA(maxWithdrawable),
-                        })
-                      : t('withdrawals.capInfoFree', {
-                          min: formatFCFA(minAmountNum),
-                          threshold: formatFCFA(capThreshold),
-                        })}
-                  </span>
-                </div>
+                {justSubmitted && (
+                  <div
+                    role="status"
+                    className="rounded-2xl border border-[var(--gain-border)] bg-[var(--gain-bg)] p-3.5 text-xs text-[var(--text-primary)] flex items-start justify-between gap-2.5"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <CheckCircle2 className="h-4.5 w-4.5 text-[var(--gain)] shrink-0 mt-0.5" />
+                      <div className="space-y-0.5 min-w-0">
+                        <p className="font-bold text-[var(--gain)]">
+                          {t('withdrawals.submittedBannerTitle')}
+                        </p>
+                        <p className="text-[var(--text-secondary)] leading-relaxed">
+                          {t('withdrawals.submittedBannerDesc', {
+                            amount: formatFCFA(justSubmitted.amount),
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setJustSubmitted(null)}
+                      aria-label={t('common.closeNotice')}
+                      className="h-6 w-6 shrink-0 rounded-lg flex items-center justify-center text-[var(--gain)] hover:bg-emerald-500/15 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {showRules && (
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-3 text-xs text-[var(--text-secondary)] flex items-start gap-2.5">
+                    <Info className="h-4 w-4 text-[var(--brand-secondary)] shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">
+                      {capActive
+                        ? t('withdrawals.capInfoActive', {
+                            min: formatFCFA(minAmountNum),
+                            max: formatFCFA(maxWithdrawable),
+                          })
+                        : t('withdrawals.capInfoFree', {
+                            min: formatFCFA(minAmountNum),
+                            threshold: formatFCFA(capThreshold),
+                          })}
+                    </span>
+                  </div>
+                )}
             <div>
               <span className="block text-xs font-semibold text-[var(--text-primary)] mb-2">
                 {t('withdrawals.operatorLabel')}
@@ -688,13 +750,16 @@ export default function WithdrawalsPage() {
 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
                       <span>{formatDateTime(w.createdAt, lang)}</span>
-                      <span>
-                        {t('withdrawals.waStatus', {
-                          status: w.whatsappNotified
-                            ? t('withdrawals.waNotified')
-                            : t('withdrawals.waPending'),
-                        })}
-                      </span>
+                      {w.status === 'PENDING' && (
+                        <span className="font-medium text-[var(--brand-gold)]">
+                          {t('withdrawals.pendingVerificationNote')}
+                        </span>
+                      )}
+                      {w.status === 'APPROVED' && (
+                        <span className="font-medium text-[var(--gain)]">
+                          {t('withdrawals.paidNote')}
+                        </span>
+                      )}
                     </div>
 
                     {w.status === 'REJECTED' && w.adminNote && (

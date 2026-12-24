@@ -296,9 +296,10 @@ export function getApiErrorMessage(err, fallback, langOverride) {
   }
 
   if (code === 'EXCEEDS_MAX_WITHDRAWABLE') {
+    const showRules = details && !Array.isArray(details) && details.showRules === true;
     const max = details && !Array.isArray(details) ? details.maxWithdrawable : null;
     const bal = details && !Array.isArray(details) ? details.availableBalance : null;
-    if (max !== null && max !== undefined && bal !== null && bal !== undefined) {
+    if (showRules && max !== null && max !== undefined && bal !== null && bal !== undefined) {
       return translate(lang, 'errors.EXCEEDS_MAX_WITHDRAWABLE', {
         max: formatFCFA(max),
         balance: formatFCFA(bal),

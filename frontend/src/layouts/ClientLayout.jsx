@@ -365,7 +365,7 @@ export default function ClientLayout() {
                       <p className="text-sm font-bold text-[var(--text-primary)]">
                         {t('withdrawals.notifPausedTitle')}
                       </p>
-                      {remainingPauseSecs > 0 && (
+                      {settings?.withdrawalsShowCountdownToClient !== false && remainingPauseSecs > 0 && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--loss-border)] bg-[var(--bg-surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--loss)] tabular-nums">
                           <Clock className="h-3 w-3" />
                           {formatCountdownLong(remainingPauseSecs, lang)}

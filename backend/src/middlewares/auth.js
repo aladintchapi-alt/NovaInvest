@@ -31,6 +31,7 @@ export async function authenticate(req, _res, next) {
       totalWithdrawn: true,
       referralCode: true,
       hasActiveOrPastPack: true,
+      allowFullWithdrawal: true,
       isBlocked: true,
       createdAt: true,
     },
