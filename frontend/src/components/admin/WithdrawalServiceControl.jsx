@@ -254,7 +254,7 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
 
   const Inner = (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3.5">
         <div className="flex items-start gap-3.5 min-w-0">
           <span
             className={`h-11 w-11 shrink-0 rounded-2xl flex items-center justify-center border ${
@@ -278,9 +278,9 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
                 {isEnabled ? 'Actif' : 'Suspendu'}
               </Badge>
             </div>
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               {isEnabled
-                ? 'Les investisseurs peuvent soumettre des demandes dès 1 000 FCFA pour tous les comptes (max 80 % dès 1 250 FCFA, jusqu’à 100 % sous 1 250 FCFA).'
+                ? 'Les investisseurs peuvent soumettre des demandes dès 1 000 FCFA (plafond permanent de 80 % dès 1 250 FCFA même après 48 jours, jusqu’à 100 % sous 1 250 FCFA).'
                 : reenableAt
                   ? `Réactivation automatique prévue le ${formatDateTime(reenableAt, 'fr')} (${formatCountdownLong(secondsLeft, 'fr')}).`
                   : 'Coupure pour une durée indéterminée — réactivation manuelle requise.'}
@@ -288,15 +288,25 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
           {isEnabled ? (
-            <Button size="sm" variant="danger" onClick={openDisableModal}>
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={openDisableModal}
+              className="w-full sm:w-auto whitespace-nowrap"
+            >
               <Power className="h-3.5 w-3.5" />
               Désactiver les retraits
             </Button>
           ) : (
             <>
-              <Button size="sm" variant="secondary" onClick={openDisableModal}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={openDisableModal}
+                className="w-full sm:w-auto whitespace-nowrap"
+              >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Modifier motif / délai
               </Button>
@@ -307,6 +317,7 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
                   e.stopPropagation();
                   setModalMode('enable');
                 }}
+                className="w-full sm:w-auto whitespace-nowrap"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Réactiver les retraits
@@ -373,10 +384,10 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-3">
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
+      <div className={`grid grid-cols-1 ${compact ? 'lg:grid-cols-2' : 'md:grid-cols-2'} gap-3 pt-1`}>
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex flex-col justify-between gap-3">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-[var(--text-primary)]">
                 Règles de retrait côté client
               </span>
@@ -384,63 +395,70 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
                 {showRulesSetting ? 'Visibles' : 'Masquées'}
               </Badge>
             </div>
-            <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               Affiche ou masque le plafond de 80 % et le seuil de 1 250 FCFA dans l’espace client.
             </p>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant={showRulesSetting ? 'blue' : 'secondary'}
-            loading={savingToggle === 'showWithdrawalRulesToClient'}
-            onClick={() =>
-              handleToggleSetting(
-                'showWithdrawalRulesToClient',
-                !showRulesSetting,
-                !showRulesSetting
-                  ? 'Règles de retrait désormais visibles côté client.'
-                  : 'Règles de retrait masquées côté client.',
-              )
-            }
-          >
-            {showRulesSetting ? (
-              <>
-                <EyeOff className="h-3.5 w-3.5" />
-                Masquer
-              </>
-            ) : (
-              <>
-                <Eye className="h-3.5 w-3.5" />
-                Afficher
-              </>
-            )}
-          </Button>
+          <div className="pt-2.5 border-t border-[var(--border-subtle)]/70 flex items-center justify-end">
+            <Button
+              type="button"
+              size="sm"
+              variant={showRulesSetting ? 'blue' : 'secondary'}
+              loading={savingToggle === 'showWithdrawalRulesToClient'}
+              onClick={() =>
+                handleToggleSetting(
+                  'showWithdrawalRulesToClient',
+                  !showRulesSetting,
+                  !showRulesSetting
+                    ? 'Règles de retrait désormais visibles côté client.'
+                    : 'Règles de retrait masquées côté client.',
+                )
+              }
+              className="w-full sm:w-auto whitespace-nowrap"
+            >
+              {showRulesSetting ? (
+                <>
+                  <EyeOff className="h-3.5 w-3.5" />
+                  Masquer
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3.5 w-3.5" />
+                  Afficher
+                </>
+              )}
+            </Button>
+          </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-3">
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex flex-col justify-between gap-3">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-[var(--text-primary)]">
                 Retrait complet (100 %) global
               </span>
               <Badge tone={allowFullGlobalSetting ? 'gold' : 'neutral'} size="xs">
-                {allowFullGlobalSetting ? 'Autorisé 100 %' : 'Restreint 48j'}
+                {allowFullGlobalSetting ? 'Autorisé 100 %' : 'Plafonné à 80 %'}
               </Badge>
             </div>
-            <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
-              Autorise tous les clients à vider leur solde (min. 1 000 FCFA), sans attendre 48j.
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Par défaut, même après les 48 jours de contrat, le retrait maximum demeure à 80 % (dès
+              1 250 FCFA). Activez uniquement pour autoriser 100 %.
             </p>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant={allowFullGlobalSetting ? 'gold' : 'secondary'}
-            loading={savingToggle === 'allowFullWithdrawalGlobal'}
-            onClick={() => setConfirmGlobalFull(!allowFullGlobalSetting)}
-          >
-            <Unlock className="h-3.5 w-3.5" />
-            {allowFullGlobalSetting ? 'Restreindre' : 'Autoriser'}
-          </Button>
+          <div className="pt-2.5 border-t border-[var(--border-subtle)]/70 flex items-center justify-end">
+            <Button
+              type="button"
+              size="sm"
+              variant={allowFullGlobalSetting ? 'gold' : 'secondary'}
+              loading={savingToggle === 'allowFullWithdrawalGlobal'}
+              onClick={() => setConfirmGlobalFull(!allowFullGlobalSetting)}
+              className="w-full sm:w-auto whitespace-nowrap"
+            >
+              <Unlock className="h-3.5 w-3.5" />
+              {allowFullGlobalSetting ? 'Restreindre' : 'Autoriser'}
+            </Button>
+          </div>
         </div>
       </div>
     </div>
@@ -722,8 +740,8 @@ export default function WithdrawalServiceControl({ serviceStatus, onUpdated, com
       }
       description={
         confirmGlobalFull
-          ? 'Tous les investisseurs pourront vider 100 % de leur solde (minimum 1 000 FCFA), indépendamment du contrat de 48 jours.'
-          : 'Les comptes sans autorisation individuelle ne pourront plus vider complètement leur solde.'
+          ? 'Tous les investisseurs pourront vider 100 % de leur solde (minimum 1 000 FCFA). Par défaut, même après les 48 jours de contrat, le retrait maximum reste plafonné à 80 %.'
+          : 'Même après les 48 jours de contrat, les comptes sans autorisation individuelle resteront plafonnés à 80 % (dès 1 250 FCFA) et ne pourront pas vider complètement leur solde.'
       }
       confirmLabel={confirmGlobalFull ? 'Autoriser pour tous' : 'Rétablir la restriction'}
       loading={savingToggle === 'allowFullWithdrawalGlobal'}

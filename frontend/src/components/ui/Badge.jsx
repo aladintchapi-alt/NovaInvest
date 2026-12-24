@@ -16,7 +16,7 @@ const SIZE_CLASSES = {
 export default function Badge({ children, tone = 'neutral', size = 'sm', className = '' }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold ${
+      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap shrink-0 ${
         SIZE_CLASSES[size] || SIZE_CLASSES.sm
       } ${TONES[tone] || TONES.neutral} ${className}`}
     >

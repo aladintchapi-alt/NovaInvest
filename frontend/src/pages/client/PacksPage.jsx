@@ -491,11 +491,11 @@ export default function PacksPage() {
                       <span className="block text-xs font-semibold text-[var(--text-primary)] mb-2">
                         {t('packs.chooseOperator')}
                       </span>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 sm:gap-3">
                         <button
                           type="button"
                           onClick={() => setOperator('ORANGE_MONEY')}
-                          className={`relative rounded-2xl border-2 p-3 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                          className={`relative rounded-2xl border-2 p-3 pr-7 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                             operator === 'ORANGE_MONEY'
                               ? 'border-[#FF7900] bg-orange-500/8 text-[var(--text-primary)] shadow-sm'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#FF7900]/45'
@@ -520,7 +520,7 @@ export default function PacksPage() {
                         <button
                           type="button"
                           onClick={() => setOperator('MTN_MOMO')}
-                          className={`relative rounded-2xl border-2 p-3 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                          className={`relative rounded-2xl border-2 p-3 pr-7 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                             operator === 'MTN_MOMO'
                               ? 'border-[#E5B800] bg-yellow-400/12 text-[var(--text-primary)] shadow-sm'
                               : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#E5B800]/60'

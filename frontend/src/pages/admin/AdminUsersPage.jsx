@@ -196,14 +196,14 @@ export default function AdminUsersPage() {
         ? 'Autoriser le retrait complet (100 %) ?'
         : 'Restreindre le retrait complet ?',
       description: willAllow
-        ? 'Cet investisseur pourra vider 100 % de son solde (minimum 1 000 FCFA), indépendamment de son contrat de 48 jours.'
-        : 'Cet investisseur sera de nouveau soumis à la règle de rétention tant que l’autorisation globale reste désactivée.',
+        ? 'Cet investisseur pourra vider 100 % de son solde (minimum 1 000 FCFA). Par défaut, même après les 48 jours de contrat, le retrait maximum reste plafonné à 80 %.'
+        : 'Même après les 48 jours de contrat, cet investisseur sera de nouveau plafonné à 80 % (dès 1 250 FCFA) tant que l’autorisation globale reste désactivée.',
       details: [
         { label: 'Investisseur', value: user.username },
         { label: 'Solde actuel', value: formatFCFA(user.balance) },
         {
           label: 'Nouveau droit',
-          value: willAllow ? 'Retrait 100 % autorisé' : 'Restreint (règle 48j)',
+          value: willAllow ? 'Retrait 100 % autorisé' : 'Plafonné à 80 %',
         },
       ],
       confirmLabel: willAllow ? 'Autoriser 100 %' : 'Restreindre',
@@ -685,7 +685,7 @@ export default function AdminUsersPage() {
                             onClick={() => handleToggleFullWithdrawal(u)}
                             title={
                               u.allowFullWithdrawal
-                                ? 'Restreindre le retrait complet (règle 48j)'
+                                ? 'Rétablir le plafond permanent de 80 %'
                                 : 'Autoriser le retrait complet (100 %)'
                             }
                             className={`rounded-lg border p-2 cursor-pointer ${
@@ -984,13 +984,13 @@ export default function AdminUsersPage() {
                             Retrait complet (100 %)
                           </span>
                           <Badge tone={drawerUser.allowFullWithdrawal ? 'gold' : 'neutral'} size="xs">
-                            {drawerUser.allowFullWithdrawal ? 'Autorisé' : 'Restreint 48j'}
+                            {drawerUser.allowFullWithdrawal ? 'Autorisé' : 'Plafonné à 80 %'}
                           </Badge>
                         </div>
                         <p className="text-[11px] text-[var(--text-secondary)]">
                           {drawerUser.allowFullWithdrawal
                             ? 'Peut vider 100 % de son solde (minimum 1 000 FCFA).'
-                            : 'Ne peut pas vider son compte avant autorisation admin.'}
+                            : 'Plafonné à 80 % (dès 1 250 FCFA) même après 48 jours de contrat, sauf autorisation admin.'}
                         </p>
                       </div>
                       <Button

@@ -443,7 +443,7 @@ export default function WithdrawalsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Form or Service Paused Panel */}
-        <Card className="lg:col-span-2 p-6">
+        <Card className="lg:col-span-2 p-4 sm:p-6">
           {!withdrawalsEnabled ? (
             <div className="space-y-5">
               <div className="flex items-start gap-3 border-b border-[var(--border-subtle)] pb-4">
@@ -550,11 +550,11 @@ export default function WithdrawalsPage() {
               <span className="block text-xs font-semibold text-[var(--text-primary)] mb-2">
                 {t('withdrawals.operatorLabel')}
               </span>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setOperator('ORANGE_MONEY')}
-                  className={`relative rounded-2xl border-2 p-3 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                  className={`relative rounded-2xl border-2 p-3 pr-7 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                     operator === 'ORANGE_MONEY'
                       ? 'border-[#FF7900] bg-orange-500/8 text-[var(--text-primary)] shadow-sm'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#FF7900]/45'
@@ -576,7 +576,7 @@ export default function WithdrawalsPage() {
                 <button
                   type="button"
                   onClick={() => setOperator('MTN_MOMO')}
-                  className={`relative rounded-2xl border-2 p-3 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                  className={`relative rounded-2xl border-2 p-3 pr-7 text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                     operator === 'MTN_MOMO'
                       ? 'border-[#E5B800] bg-yellow-400/12 text-[var(--text-primary)] shadow-sm'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#E5B800]/60'
@@ -697,12 +697,12 @@ export default function WithdrawalsPage() {
         </Card>
 
         {/* History */}
-        <Card className="lg:col-span-3 p-6">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4 mb-5">
+        <Card className="lg:col-span-3 p-4 sm:p-6">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4 mb-5">
             <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
               {t('withdrawals.historyTitle')}
             </h2>
-            <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
+            <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums whitespace-nowrap">
               {t('withdrawals.historyCount', { count: withdrawals.length })}
             </span>
           </div>
@@ -726,37 +726,40 @@ export default function WithdrawalsPage() {
                 return (
                   <div
                     key={w.id}
-                    className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-4 space-y-2.5"
+                    className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-3.5 sm:p-4 space-y-2.5"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <OperatorLogo operator={w.operator} size="sm" />
-                        <div className="min-w-0">
-                          <p className="font-display text-xl font-bold text-[var(--text-primary)] tabular-nums">
-                            {formatFCFA(w.amount)}
-                          </p>
-                          <p className="text-xs text-[var(--text-secondary)] truncate">
-                            {w.operator === 'ORANGE_MONEY'
-                              ? t('common.orangeMoney')
-                              : t('common.mtnMomo')}{' '}
-                            •{' '}
-                            <span className="tabular-nums font-medium">{w.recipientPhone}</span> (
-                            {w.recipientAccountName})
-                          </p>
-                        </div>
+                        <p className="font-display text-lg sm:text-xl font-bold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                          {formatFCFA(w.amount)}
+                        </p>
                       </div>
                       <Badge tone={meta.tone}>{t(meta.labelKey)}</Badge>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
-                      <span>{formatDateTime(w.createdAt, lang)}</span>
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[var(--text-secondary)]">
+                      <span>
+                        {w.operator === 'ORANGE_MONEY'
+                          ? t('common.orangeMoney')
+                          : t('common.mtnMomo')}
+                      </span>
+                      <span aria-hidden="true">•</span>
+                      <span className="tabular-nums font-semibold text-[var(--text-primary)]">
+                        {w.recipientPhone}
+                      </span>
+                      <span className="break-words">({w.recipientAccountName})</span>
+                    </div>
+
+                    <div className="pt-2 border-t border-[var(--border-subtle)]/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[11px] text-[var(--text-muted)]">
+                      <span className="whitespace-nowrap">{formatDateTime(w.createdAt, lang)}</span>
                       {w.status === 'PENDING' && (
-                        <span className="font-medium text-[var(--brand-gold)]">
+                        <span className="font-medium text-[var(--brand-gold)] leading-snug">
                           {t('withdrawals.pendingVerificationNote')}
                         </span>
                       )}
                       {w.status === 'APPROVED' && (
-                        <span className="font-medium text-[var(--gain)]">
+                        <span className="font-medium text-[var(--gain)] leading-snug">
                           {t('withdrawals.paidNote')}
                         </span>
                       )}

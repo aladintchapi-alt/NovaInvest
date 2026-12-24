@@ -47,31 +47,26 @@ export default function OperatorLogo({ operator, size = 'md', className = '' }) 
   return (
     <span
       aria-hidden="true"
-      className={`${box} shrink-0 inline-flex items-center justify-center overflow-hidden shadow-xs border border-[#EA580C]/40 ${className}`}
+      className={`${box} shrink-0 inline-flex items-center justify-center overflow-hidden shadow-xs border border-neutral-800/80 ${className}`}
     >
-      <svg viewBox="0 0 40 40" className="h-full w-full">
-        <rect width="40" height="40" fill="#FF7900" />
+      <svg viewBox="0 0 48 48" className="h-full w-full">
+        <rect width="48" height="48" fill="#000000" />
         <path
-          d="M7 14.5h15.5l-3.6-3.6M33 25.5H17.5l3.6 3.6"
-          stroke="#FFFFFF"
-          strokeWidth="2.4"
+          d="M 10.5 23 Q 19 11.5 31 15.5"
+          stroke="#FF7900"
+          strokeWidth="4.6"
           strokeLinecap="round"
-          strokeLinejoin="round"
           fill="none"
         />
-        <rect x="6" y="17.5" width="28" height="10.5" rx="3" fill="#111111" fillOpacity="0.88" />
-        <text
-          x="20"
-          y="25.2"
-          textAnchor="middle"
-          fill="#FFFFFF"
-          fontSize="8.8"
-          fontWeight="800"
-          fontFamily="Plus Jakarta Sans, Arial, sans-serif"
-          letterSpacing="0.6"
-        >
-          OM
-        </text>
+        <polygon points="37.2,17.5 30.1,9.5 26.8,19.7" fill="#FF7900" />
+        <path
+          d="M 37.5 25 Q 29 36.5 17 32.5"
+          stroke="#FFFFFF"
+          strokeWidth="4.6"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <polygon points="10.8,30.5 17.9,38.5 21.2,28.3" fill="#FFFFFF" />
       </svg>
     </span>
   );
